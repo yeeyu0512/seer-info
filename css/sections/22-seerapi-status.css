@@ -1,0 +1,31 @@
+#seerapi-status-dialog {
+    box-sizing: border-box; width: min(480px, calc(100vw - 32px)); max-width: none;
+    max-height: calc(100dvh - 32px); margin: auto; padding: 28px;
+    border: 1px solid rgba(234, 181, 98, .3); border-radius: 14px;
+    background: #1c2332; color: var(--text); box-shadow: 0 24px 80px #0009;
+    overflow-y: auto; overscroll-behavior: contain;
+}
+#seerapi-status-dialog::backdrop { background: #050e1bc4; }
+#seerapi-status-dialog .seerapi-status-label { margin: 0 0 10px; color: #f0c888; font-size: 12px; font-weight: 700; }
+#seerapi-status-dialog h2 { margin: 0 0 16px; font-size: 21px; line-height: 1.5; }
+#seerapi-status-dialog p { line-height: 1.8; overflow-wrap: anywhere; }
+#seerapi-status-description { margin: 0 0 12px; font-size: 14px; }
+#seerapi-status-dialog .seerapi-status-note { margin: 0; color: var(--text-secondary); font-size: 13px; }
+#seerapi-status-result { color: #f0c888; font-size: 13px; margin: 16px 0 0; }
+#seerapi-status-result:empty { display: none; }
+.seerapi-status-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+#seerapi-status-dialog button {
+    width: auto; min-height: 44px; margin: 0; padding: 10px 16px; border-radius: 8px;
+    border: 1px solid rgba(196,191,255,.25); background: #30364c; color: var(--text);
+    font-size: 14px; font-weight: 700; box-shadow: none;
+}
+#seerapi-status-dialog #seerapi-status-retry { background: transparent; color: var(--text-secondary); }
+#seerapi-status-dialog button:hover { border-color: #b8abff; }
+#seerapi-status-dialog button:focus-visible { outline: 2px solid #b8abff; outline-offset: 3px; }
+#seerapi-status-dialog button:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 400px) {
+    #seerapi-status-dialog { padding: 22px; }
+    #seerapi-status-dialog h2 { font-size: 19px; }
+    .seerapi-status-actions { display: grid; grid-template-columns: 1fr 1fr; }
+    #seerapi-status-dialog button { width: 100%; padding: 10px 8px; }
+}

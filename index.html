@@ -41,13 +41,26 @@
     <link rel="icon" href="./favicon.ico?v=20261104" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128">
     <link rel="icon" href="./assets/site/favicon-32.png?v=20261104" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" href="./assets/site/apple-touch-icon.png?v=20261104" sizes="180x180">
-    <link rel="stylesheet" href="./css/style.css?v=20261104_site_icon">
+    <link rel="stylesheet" href="./css/style.css?v=20261201_seerapi_status">
     <link rel="stylesheet" href="./css/public-background.css?v=20261103_mobile_background">
 
 
+    <script type="importmap">
+        {
+            "imports": {
+                "./js/account/auth-view.js": "./js/account/auth-view.js?v=20261103_login_only",
+                "./js/shared/chinese.js": "./js/shared/chinese.js?v=20261102_name_policy",
+                "./js/app/navigation.js": "./js/app/navigation.js?v=20261103_competitive_list",
+                "./js/competitive/view-controller.js": "./js/competitive/view-controller.js?v=20261103_competitive_list",
+                "./js/competitive/votes-view.js": "./js/competitive/votes-view.js?v=20261103_vote_layout",
+                "./js/player-lookup.js": "./js/player-lookup.js?v=20261103_query_hint"
+            }
+        }
+    </script>
 </head>
 
 <body>
+    <script type="module" async src="./js/seerapi-status.js?v=20261201_fast"></script>
 
 
     <!-- ==================== -->
@@ -824,18 +837,7 @@
 
     <!-- Application -->
 
-    <script type="importmap">
-        {
-            "imports": {
-                "./js/account/auth-view.js": "./js/account/auth-view.js?v=20261103_login_only",
-                "./js/shared/chinese.js": "./js/shared/chinese.js?v=20261102_name_policy",
-                "./js/app/navigation.js": "./js/app/navigation.js?v=20261103_competitive_list",
-                "./js/competitive/view-controller.js": "./js/competitive/view-controller.js?v=20261103_competitive_list",
-                "./js/competitive/votes-view.js": "./js/competitive/votes-view.js?v=20261103_vote_layout",
-                "./js/player-lookup.js": "./js/player-lookup.js?v=20261103_query_hint"
-            }
-        }
-    </script>
+
     <script type="module" src="./js/main.js?v=20261102_name_policy"></script>
 
     <dialog id="bot-guide" class="changelog-dialog" aria-labelledby="bot-guide-title">
