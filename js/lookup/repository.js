@@ -78,7 +78,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
                 if (!Number.isSafeInteger(count) || count < 0 || count > 20000) {
                     throw new Error("SeerAPI 回傳的精靈筆數無效。");
                 }
-                const pets = firstPage.results.map(toSeerPetCatalogEntry);
+                const pets = await completePetCatalogPage(firstPage, 0, count);
                 onProgress(pets.length, count);
                 const offsets = [];
                 for (let offset = 200; offset < count; offset += 200) offsets.push(offset);
@@ -89,13 +89,16 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
                             `https://api.seerapi.com/v1/pet?offset=${offset}&limit=200&expand=true`
                         );
                         if (!Array.isArray(page.results)) throw new Error("SeerAPI 回傳的精靈分頁格式無效。");
-                        pets.push(...page.results.map(toSeerPetCatalogEntry));
+                        pets.push(...await completePetCatalogPage(page, offset, count));
                         onProgress(pets.length, count);
                     }
                 });
                 await Promise.all(workers);
                 if (pets.length !== count) {
                     throw new Error(`SeerAPI 精靈資料不完整（收到 ${pets.length}／${count} 筆）。`);
+                }
+                if (new Set(pets.map(pet => pet.id)).size !== pets.length) {
+                    throw new Error("SeerAPI 回傳重複的精靈資料，請重試。");
                 }
                 pets.sort((first, second) => second.id - first.id);
                 return pets;
@@ -105,6 +108,33 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
             });
         }
         return seerPetCatalogPromise;
+    }
+
+    async function completePetCatalogPage(page, offset, count) {
+        const pets = page.results.map(toSeerPetCatalogEntry);
+        const expectedLength = Math.min(200, count - offset);
+        if (pets.length === expectedLength) return pets;
+
+        // Expanded pages can omit records still available in the index and detail API.
+        // Recover only from a complete index; never cache a silently truncated catalog.
+        const index = await fetchCatalogPage(`https://api.seerapi.com/v1/pet?offset=${offset}&limit=200`);
+        if (Number(index.count) !== count || !Array.isArray(index.results)
+            || index.results.length !== expectedLength) {
+            throw new Error("SeerAPI 精靈索引不完整或已變動，請重試。");
+        }
+        const ids = index.results.map(item => toSeerPetCatalogEntry(item).id);
+        const petsById = new Map(pets.map(pet => [pet.id, pet]));
+        const indexedIds = new Set(ids);
+        if (indexedIds.size !== ids.length || petsById.size !== pets.length
+            || pets.some(pet => !indexedIds.has(pet.id))) {
+            throw new Error("SeerAPI 精靈分頁資料不一致，請重試。");
+        }
+        return mapWithConcurrency(ids, 4, async id => {
+            if (petsById.has(id)) return petsById.get(id);
+            const pet = toSeerPetCatalogEntry(await fetchCatalogPage(`https://api.seerapi.com/v1/pet/${id}`));
+            if (pet.id !== id) throw new Error("SeerAPI 回傳的精靈 ID 不符。");
+            return pet;
+        });
     }
 
     function toSeerPetCatalogEntry(pet) {

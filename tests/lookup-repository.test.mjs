@@ -23,6 +23,58 @@ test("pet catalog stays separate from full details and duplicate consumers share
     assert.equal(calls.length, 2);
 });
 
+test("pet catalog repairs 4959 expanded records from the complete 4960-record index", async () => {
+    const records = Array.from({length:4960}, (_, i) => ({id:i+1, name:`精靈${i+1}`, type:{id:2}}));
+    const calls = [];
+    const progress = [];
+    const repo = repository(async url => {
+        calls.push(url);
+        const parsed = new URL(url);
+        if (parsed.pathname === '/v1/pet/4950') return records[4949];
+        const offset = Number(parsed.searchParams.get('offset'));
+        const expanded = parsed.searchParams.get('expand') === 'true';
+        const results = records.slice(offset, offset+200);
+        return {count:expanded && offset > 0 ? 4959 : 4960,
+            results:expanded ? results.filter(pet => pet.id !== 4950) : results.map(({id}) => ({id}))};
+    });
+    const [first, second] = await Promise.all([
+        repo.fetchSeerPetCatalog((loaded, total) => progress.push([loaded, total])), repo.fetchSeerPetCatalog()
+    ]);
+    assert.equal(first, second);
+    assert.equal(first.length, 4960);
+    assert.equal(new Set(first.map(pet => pet.id)).size, 4960);
+    assert.equal(first.find(pet => pet.id === 4950).name, '精靈4950');
+    assert.equal(first[0].id, 4960);
+    assert.deepEqual(progress.at(-1), [4960, 4960]);
+    assert.equal(await repo.fetchSeerPetCatalog(), first);
+    assert.equal(calls.length, 27, 'only the incomplete page needs an index and one detail request');
+});
+
+test("incomplete pet indexes fail without caching and a later complete load can retry", async () => {
+    let complete = false;
+    const repo = repository(async () => ({count:2, results:complete ? [{id:1}, {id:2}] : [{id:1}]}));
+    await assert.rejects(repo.fetchSeerPetCatalog(), /索引不完整/);
+    complete = true;
+    assert.equal((await repo.fetchSeerPetCatalog()).length, 2);
+});
+
+test("pet catalog recovery rejects changed indexes, duplicate indexes and wrong detail IDs", async () => {
+    for (const mode of ['changed', 'duplicate', 'wrong-detail']) {
+        const repo = repository(async url => {
+            const parsed = new URL(url);
+            if (parsed.pathname === '/v1/pet/2') return {id:3};
+            if (parsed.searchParams.has('expand')) return {count:2, results:[{id:1}]};
+            return {count:mode === 'changed' ? 3 : 2, results:[{id:1}, {id:mode === 'duplicate' ? 1 : 2}]};
+        });
+        await assert.rejects(repo.fetchSeerPetCatalog(), /不完整|不一致|ID 不符/);
+    }
+});
+
+test("pet catalogs reject duplicate IDs even when the total count matches", async () => {
+    const repo = repository(async () => ({count:2, results:[{id:1}, {id:1}]}));
+    await assert.rejects(repo.fetchSeerPetCatalog(), /重複/);
+});
+
 test("failed details and paginated catalogs can be retried", async () => {
     let failures = 2;
     const repo = repository(async url => {
