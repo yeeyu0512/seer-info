@@ -204,3 +204,58 @@ test("catalogs retry transient failures but do not retry permanent HTTP errors",
     await assert.rejects(limited.fetchSeerSkinCatalog(), /busy/);
     assert.equal(calls, 3, 'retries are bounded');
 });
+
+test("pet catalog recovers IDs across shifted expanded pages without using stale extras", async () => {
+    const ids = Array.from({ length: 402 }, (_, index) => index + 1);
+    const pet = id => ({ id, name: `pet ${id}`, type: { id: 2 } });
+    // A stale ID replaces 401; 400 lands on the short final page.
+    const expanded = [ids.slice(0, 200), [...ids.slice(201, 399), 9999], [400]];
+    const details = [];
+    const repo = repository(async url => {
+        const parsed = new URL(url);
+        const match = parsed.pathname.match(/\/pet\/(\d+)$/);
+        if (match) {
+            const id = Number(match[1]);
+            details.push(id);
+            return pet(id);
+        }
+        const offset = Number(parsed.searchParams.get("offset"));
+        const count = ids.length;
+        if (parsed.searchParams.has("expand")) return { count, results: expanded[offset / 200].map(pet) };
+        return { count, hash: "current", results: ids.slice(offset, offset + 200).map(id => ({ id })) };
+    });
+
+    const pets = await repo.fetchSeerPetCatalog();
+    assert.deepEqual(pets.map(pet => pet.id), ids.toReversed());
+    assert.deepEqual(details.sort((a, b) => a - b), [201, 401, 402]);
+    assert.equal(pets.find(pet => pet.id === 201).typeId, 2);
+});
+
+test("pet catalog compares revisions even when expanded pages have the expected length", async () => {
+    const repo = repository(async url => {
+        const parsed = new URL(url);
+        if (parsed.pathname.endsWith("/201")) return { id: 201, name: "new pet" };
+        const offset = Number(parsed.searchParams.get("offset"));
+        const expanded = parsed.searchParams.has("expand");
+        const ids = offset === 0 ? Array.from({ length: 200 }, (_, i) => i + 1) : [expanded ? 9999 : 201];
+        return { count: 201, hash: expanded && offset > 0 ? "old" : "current", results: ids.map(id => ({ id })) };
+    });
+    assert.equal((await repo.fetchSeerPetCatalog())[0].name, "new pet");
+});
+
+test("pet catalog refuses to combine mismatched compact-index revisions", async () => {
+    let coherent = false;
+    const repo = repository(async url => {
+        const parsed = new URL(url);
+        const offset = Number(parsed.searchParams.get("offset"));
+        const expanded = parsed.searchParams.has("expand");
+        return {
+            count: 201,
+            hash: !coherent && offset > 0 ? (expanded ? "old expanded" : "old index") : "current",
+            results: (offset === 0 ? Array.from({ length: 200 }, (_, i) => i + 1) : [201]).map(id => ({ id }))
+        };
+    });
+    await assert.rejects(repo.fetchSeerPetCatalog(), /索引不完整或已變動/);
+    coherent = true;
+    assert.equal((await repo.fetchSeerPetCatalog()).length, 201);
+});

@@ -71,37 +71,58 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
         if (!seerPetCatalogPromise) {
             seerPetCatalogPromise = (async () => {
                 const firstPage = await fetchCatalogPage(
-                    "https://api.seerapi.com/v1/pet?offset=0&limit=200&expand=true"
+                    petPageUrl(0, true)
                 );
-                if (!Array.isArray(firstPage.results)) throw new Error("SeerAPI 回傳的精靈清單格式無效。");
-                const count = Number(firstPage.count);
-                if (!Number.isSafeInteger(count) || count < 0 || count > 20000) {
-                    throw new Error("SeerAPI 回傳的精靈筆數無效。");
-                }
-                const pets = await completePetCatalogPage(firstPage, 0, count);
-                onProgress(pets.length, count);
-                const offsets = [];
-                for (let offset = 200; offset < count; offset += 200) offsets.push(offset);
-                const workers = Array.from({ length: Math.min(4, offsets.length) }, async () => {
-                    while (offsets.length > 0) {
-                        const offset = offsets.shift();
-                        const page = await fetchCatalogPage(
-                            `https://api.seerapi.com/v1/pet?offset=${offset}&limit=200&expand=true`
-                        );
-                        if (!Array.isArray(page.results)) throw new Error("SeerAPI 回傳的精靈分頁格式無效。");
-                        pets.push(...await completePetCatalogPage(page, offset, count));
-                        onProgress(pets.length, count);
+                const count = readPetCatalogCount(firstPage);
+                const offsets = Array.from({ length: Math.max(0, Math.ceil(count / 200) - 1) },
+                    (_, i) => (i + 1) * 200);
+                const first = readExpandedPetPage(firstPage, 0);
+                let loaded = first.pets.length;
+                onProgress(Math.min(loaded, count), count);
+                const pages = [first, ...await mapWithConcurrency(offsets, 4, async offset => {
+                    const page = readExpandedPetPage(await fetchCatalogPage(petPageUrl(offset, true)), offset);
+                    loaded += page.pets.length;
+                    onProgress(Math.min(loaded, count), count);
+                    return page;
+                })];
+
+                const petsById = new Map();
+                let needsFullIndex = false;
+                for (const page of pages) {
+                    if (first.hash && page.hash && first.hash !== page.hash) needsFullIndex = true;
+                    for (const pet of page.pets) {
+                        if (petsById.has(pet.id)) needsFullIndex = true;
+                        petsById.set(pet.id, pet);
                     }
-                });
-                await Promise.all(workers);
-                if (pets.length !== count) {
-                    throw new Error(`SeerAPI 精靈資料不完整（收到 ${pets.length}／${count} 筆）。`);
                 }
-                if (new Set(pets.map(pet => pet.id)).size !== pets.length) {
-                    throw new Error("SeerAPI 回傳重複的精靈資料，請重試。");
+                const indexes = new Map();
+                if (!needsFullIndex) {
+                    for (const page of pages) {
+                        const expected = Math.min(200, count - page.offset);
+                        if (page.pets.length === expected) continue;
+
+                        const index = await fetchCatalogPage(petPageUrl(page.offset));
+                        indexes.set(page.offset, index);
+                        const ids = readPetIndexPage(index, page.offset, count, first.hash);
+                        const pageIds = new Set(page.pets.map(pet => pet.id));
+                        const indexedIds = ids && new Set(ids);
+                        if (!ids || page.pets.some(pet => !indexedIds.has(pet.id))
+                            || ids.some(id => !pageIds.has(id) && petsById.has(id))) {
+                            needsFullIndex = true;
+                            break;
+                        }
+                        const missing = ids.filter(id => !petsById.has(id));
+                        for (const pet of await fetchMissingPets(missing)) petsById.set(pet.id, pet);
+                        onProgress(petsById.size, count);
+                    }
                 }
-                pets.sort((first, second) => second.id - first.id);
-                return pets;
+
+                // A missing record or a newer API revision can shift later offsets.
+                // Reconcile by ID across the whole index rather than trusting page boundaries.
+                const pets = needsFullIndex
+                    ? await reconcilePetCatalog(petsById, indexes, onProgress)
+                    : [...petsById.values()];
+                return pets.sort((first, second) => second.id - first.id);
             })().catch((error) => {
                 seerPetCatalogPromise = null;
                 throw error;
@@ -110,31 +131,65 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
         return seerPetCatalogPromise;
     }
 
-    async function completePetCatalogPage(page, offset, count) {
-        const pets = page.results.map(toSeerPetCatalogEntry);
-        const expectedLength = Math.min(200, count - offset);
-        if (pets.length === expectedLength) return pets;
+    function petPageUrl(offset, expanded = false) {
+        return `https://api.seerapi.com/v1/pet?offset=${offset}&limit=200${expanded ? "&expand=true" : ""}`;
+    }
 
-        // Expanded pages can omit records still available in the index and detail API.
-        // Recover only from a complete index; never cache a silently truncated catalog.
-        const index = await fetchCatalogPage(`https://api.seerapi.com/v1/pet?offset=${offset}&limit=200`);
-        if (Number(index.count) !== count || !Array.isArray(index.results)
-            || index.results.length !== expectedLength) {
-            throw new Error("SeerAPI 精靈索引不完整或已變動，請重試。");
+    function readPetCatalogCount(page) {
+        const count = Number(page.count);
+        if (!Number.isSafeInteger(count) || count < 0 || count > 20000) {
+            throw new Error("SeerAPI 回傳的精靈筆數無效。");
         }
-        const ids = index.results.map(item => toSeerPetCatalogEntry(item).id);
-        const petsById = new Map(pets.map(pet => [pet.id, pet]));
-        const indexedIds = new Set(ids);
-        if (indexedIds.size !== ids.length || petsById.size !== pets.length
-            || pets.some(pet => !indexedIds.has(pet.id))) {
-            throw new Error("SeerAPI 精靈分頁資料不一致，請重試。");
+        return count;
+    }
+
+    function readExpandedPetPage(page, offset) {
+        if (!Array.isArray(page.results)) throw new Error("SeerAPI 回傳的精靈分頁格式無效。");
+        const pets = page.results.map(toSeerPetCatalogEntry);
+        if (new Set(pets.map(pet => pet.id)).size !== pets.length) {
+            throw new Error("SeerAPI 回傳重複的精靈資料，請重試。");
         }
+        return { offset, pets, hash: page.hash };
+    }
+
+    function readPetIndexPage(page, offset, count, hash) {
+        if (Number(page.count) !== count || (hash && page.hash && hash !== page.hash)
+            || !Array.isArray(page.results) || page.results.length !== Math.min(200, count - offset)) return null;
+        const ids = page.results.map(item => toSeerPetCatalogEntry(item).id);
+        return new Set(ids).size === ids.length ? ids : null;
+    }
+
+    async function fetchMissingPets(ids) {
         return mapWithConcurrency(ids, 4, async id => {
-            if (petsById.has(id)) return petsById.get(id);
             const pet = toSeerPetCatalogEntry(await fetchCatalogPage(`https://api.seerapi.com/v1/pet/${id}`));
             if (pet.id !== id) throw new Error("SeerAPI 回傳的精靈 ID 不符。");
             return pet;
         });
+    }
+
+    async function reconcilePetCatalog(petsById, indexes, onProgress) {
+        const first = indexes.get(0) ?? await fetchCatalogPage(petPageUrl(0));
+        const count = readPetCatalogCount(first);
+        const firstIds = readPetIndexPage(first, 0, count, first.hash);
+        const badIndex = () => new Error("SeerAPI 精靈索引不完整或已變動，請重試。");
+        if (!firstIds || (count === 0 && petsById.size > 0)) throw badIndex();
+        const offsets = Array.from({ length: Math.max(0, Math.ceil(count / 200) - 1) }, (_, i) => (i + 1) * 200);
+        const pages = await mapWithConcurrency(offsets, 4, async offset => {
+            const cached = indexes.get(offset);
+            const ids = (cached && readPetIndexPage(cached, offset, count, first.hash))
+                || readPetIndexPage(await fetchCatalogPage(petPageUrl(offset)), offset, count, first.hash);
+            if (!ids) throw badIndex();
+            return ids;
+        });
+        const ids = firstIds.concat(...pages);
+        if (ids.length !== count || new Set(ids).size !== count) throw badIndex();
+
+        const missing = ids.filter(id => !petsById.has(id));
+        // Do not turn an upstream outage into thousands of individual requests.
+        if (missing.length > 200) throw badIndex();
+        for (const pet of await fetchMissingPets(missing)) petsById.set(pet.id, pet);
+        onProgress(count, count);
+        return ids.map(id => petsById.get(id));
     }
 
     function toSeerPetCatalogEntry(pet) {
