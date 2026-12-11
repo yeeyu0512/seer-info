@@ -59,6 +59,9 @@ jobs:
           MINTMARK_REFRESH: ${{ inputs.refresh_mintmarks == true }}
         run: node tools/prepare-mintmarks.mjs
 
+      - name: Prepare complete pet catalog
+        run: node tools/prepare-pet-catalog.mjs
+
       - uses: actions/configure-pages@v6
       - name: Prepare static website
         shell: bash

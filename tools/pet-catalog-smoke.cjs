@@ -5,6 +5,7 @@ const pet = id => ({ id, name: `測試精靈 ${id}`, type: { id: id === 27 ? 2 :
 const spPet = { ...pet(13311), name: '聖光靈神SP', type: { id: 65 }, base_stats: { ...pet(13311).base_stats, hp: 181 } };
 const pets = [...Array.from({ length: 28 }, (_, i) => pet(i + 1)), spPet];
 const skins = Array.from({ length: 24 }, (_, i) => ({ id:817+i, name:`測試皮膚 ${817+i}`, resource_id:1400817+i, pet:{id:1}, category:{id:i%2} }));
+const combinations = [{ id: 1, name: '草', is_double: false }, { id: 2, name: '火', is_double: false }, { id: 3, name: '草火', is_double: true }, { id: 65, name: '聖靈', is_double: false }];
 const server = http.createServer((req, res) => {
     const file = path.resolve(root, '.' + decodeURIComponent(new URL(req.url, 'http://localhost').pathname));
     if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
@@ -24,13 +25,20 @@ const server = http.createServer((req, res) => {
             await context.route('**/*', async route => {
                 const url = new URL(route.request().url());
                 if (url.origin === base && url.pathname === '/data/mintmarks/manifest.json') return route.fulfill({ status: 503 });
+                if (url.origin === base && url.pathname === '/data/pet-catalog.json') {
+                    return route.fulfill({ json: {
+                        schema: 1, sourceCommit: 'a'.repeat(40), sourceUpdatedAt: '2026-12-11T04:06:42Z',
+                        petHash: '11111111', typeHash: '22222222', petCount: pets.length, typeCount: combinations.length,
+                        pets: pets.map(pet => ({ id: pet.id, name: pet.name, typeId: pet.type.id })).toSorted((a, b) => b.id - a.id),
+                        types: combinations.map(type => ({ id: type.id, name: type.name, isDouble: type.is_double })),
+                    } });
+                }
                 if (url.origin === base) return route.continue();
                 if (url.href.includes('opencc-js')) return route.fulfill({ contentType: 'text/javascript', body: 'export const Converter = () => value => value;' });
                 if (url.href.includes('@supabase/supabase-js')) return route.fulfill({ contentType: 'text/javascript', body: `window.supabase={createClient(){return {auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){}},from(table){const result={data:table==='seer_server_settings'?{latest_pet_id:8,latest_skin_id:840}:[],error:null};const q=new Proxy({}, {get(t,k){return k==='then'?Promise.resolve(result).then.bind(Promise.resolve(result)):()=>q;}});return q;}}}};` });
                 if (url.hostname === 'api.seerapi.com') {
                     apiRequests.push(url);
                     const [, resource, id] = url.pathname.split('/').slice(1);
-                    const combinations = [{ id: 1, name: '草', is_double: false }, { id: 2, name: '火', is_double: false }, { id: 3, name: '草火', is_double: true }, { id: 65, name: '聖靈', is_double: false }];
                     const records = {
                         pet: pets, element_type_combination: combinations, element_type: combinations,
                         mintmark: [

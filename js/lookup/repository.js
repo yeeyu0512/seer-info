@@ -1,14 +1,15 @@
 import { mapWithConcurrency } from "../shared/concurrency.js";
+import { loadPublishedPetCatalog } from "../data/pet-catalog-snapshot.js";
 
 const sharedRepositories = new WeakMap();
 export function getSharedLookupRepository(dependencies) {
     const key = dependencies.fetchSeerJson;
-    if (!sharedRepositories.has(key)) sharedRepositories.set(key,createLookupRepository(dependencies));
+    if (!sharedRepositories.has(key)) sharedRepositories.set(key,createLookupRepository({loadPetCatalogSnapshot: loadPublishedPetCatalog, ...dependencies}));
     return sharedRepositories.get(key);
 }
 
 // Data caches belong to this instance; no UI or DOM dependency.
-export function createLookupRepository({ fetchSeerJson, convertToTraditionalChinese, convertToSimplifiedChinese }) {
+export function createLookupRepository({ fetchSeerJson, convertToTraditionalChinese, convertToSimplifiedChinese, loadPetCatalogSnapshot }) {
     const elementTypeDetailsCache = new Map();
     const seerPetDetailsCache = new Map();
     const seerSkillDetailsCache = new Map();
@@ -17,6 +18,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
     const seerPetAdvanceCache = new Map();
     let seerSkinCatalogPromise = null;
     let seerPetCatalogPromise = null;
+    let petCatalogSnapshotPromise = null;
     let seerSkinEntriesPromise = null;
     let seerElementTypeCombinationsPromise = null;
     let seerElementTypeCombinations = [];
@@ -33,11 +35,27 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
         }
     }
 
+    function getPetCatalogSnapshot() {
+        if (!loadPetCatalogSnapshot) return Promise.resolve(null);
+        if (!petCatalogSnapshotPromise) {
+            petCatalogSnapshotPromise = loadPetCatalogSnapshot().catch(() => {
+                petCatalogSnapshotPromise = null;
+                return null;
+            });
+        }
+        return petCatalogSnapshotPromise;
+    }
+
     function fetchSeerElementTypeCombinations() {
         if (!seerElementTypeCombinationsPromise) {
-            seerElementTypeCombinationsPromise = fetchSeerJson(
-                "https://api.seerapi.com/v1/element_type_combination?offset=0&limit=200&expand=true"
-            ).then((page) => {
+            seerElementTypeCombinationsPromise = getPetCatalogSnapshot().then(async snapshot => {
+                if (snapshot) {
+                    seerElementTypeCombinations = snapshot.types;
+                    return snapshot.types;
+                }
+                const page = await fetchSeerJson(
+                    "https://api.seerapi.com/v1/element_type_combination?offset=0&limit=200&expand=true"
+                );
                 if (!Array.isArray(page.results)) throw new Error("SeerAPI 回傳的屬性清單格式無效。");
                 const combinations = page.results.map((item) => {
                     const id = Number(item && item.id);
@@ -70,6 +88,11 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
     function fetchSeerPetCatalog(onProgress = () => {}) {
         if (!seerPetCatalogPromise) {
             seerPetCatalogPromise = (async () => {
+                const snapshot = await getPetCatalogSnapshot();
+                if (snapshot) {
+                    onProgress(snapshot.petCount, snapshot.petCount);
+                    return snapshot.pets;
+                }
                 const firstPage = await fetchCatalogPage(
                     petPageUrl(0, true)
                 );
