@@ -7,7 +7,7 @@ const validCommit = value => typeof value === "string" && /^[a-f0-9]{40}$/i.test
 
 export function validatePetCatalogSnapshot(value) {
     const invalid = () => new Error("精靈圖鑑快照格式或筆數不完整。");
-    if (value?.schema !== 1 || !validCommit(value.sourceCommit)
+    if (![1, 2].includes(value?.schema) || !validCommit(value.sourceCommit)
         || !Number.isFinite(Date.parse(value.sourceUpdatedAt))
         || !validHash(value.petHash) || !validHash(value.typeHash)
         || !Array.isArray(value.pets) || !Array.isArray(value.types)
@@ -24,6 +24,24 @@ export function validatePetCatalogSnapshot(value) {
             || (pet.typeId !== null && !typeIds.has(pet.typeId))
             || (pet.advance !== undefined && !validId(pet.advance?.id))) throw invalid();
         petIds.add(pet.id);
+    }
+    if (value.schema === 2) {
+        const { skins, skinCategoryIds } = value;
+        if (!validHash(value.skinHash) || !validHash(value.skinCategoryHash)
+            || !Array.isArray(skins) || !Array.isArray(skinCategoryIds)
+            || skins.length !== value.skinCount || skinCategoryIds.length !== value.skinCategoryCount
+            || skins.length < 1 || skins.length > 5000 || skinCategoryIds.length < 1 || skinCategoryIds.length > 200) throw invalid();
+        const categories = new Set(skinCategoryIds);
+        if (categories.size !== skinCategoryIds.length
+            || skinCategoryIds.some(id => !Number.isSafeInteger(id) || id < 0)) throw invalid();
+        const skinIds = new Set();
+        for (const skin of skins) {
+            if (!validId(skin?.id) || !validName(skin.name) || skinIds.has(skin.id)
+                || !petIds.has(skin.pet?.id)
+                || (skin.resource_id !== null && !validId(skin.resource_id))
+                || (skin.category !== null && !categories.has(skin.category?.id))) throw invalid();
+            skinIds.add(skin.id);
+        }
     }
     return value;
 }

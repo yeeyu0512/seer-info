@@ -16,6 +16,9 @@ const sample = { schema: 1, sourceCommit: older, sourceUpdatedAt: oldDate, petHa
     typeHash: '33333333', petCount: 1, typeCount: 1,
     pets: [{ id: 1, name: '精靈', typeId: 2 }], types: [{ id: 2, name: '火', isDouble: false }] };
 const types = { 2: { id: 2, name: '火', is_double: false }, hash: '88888888' };
+const skins = { 10: { id: 10, name: '現有皮膚', resource_id: 1400010, pet: { id: 1 }, category: { id: 0 } },
+    11: { id: 11, name: '新皮膚', resource_id: 1400011, pet: { id: 4974 }, category: { id: 0 } }, hash: '88888888' };
+const categories = { 0: { id: 0, name: '普通' }, hash: '77777777' };
 const pets = { 1: { id: 1, name: '精靈', type: { id: 2 } }, 4974: { id: 4974, name: '新精靈', type: { id: 2 }, advance: { id: 12 } }, hash: '99999999' };
 const shardIndex = (rows, hash) => {
     const ids = Object.keys(rows).filter(key => key !== 'hash');
@@ -26,9 +29,12 @@ const shardIndex = (rows, hash) => {
 const source = (records = pets) => async url => {
     if (url.endsWith('/commits/main')) return { sha: newer, commit: { committer: { date: newDate } } };
     assert(url.includes('/' + newer + '/'), 'each data file is fetched by the same immutable Git revision');
-    const isPet = url.includes('/pet/');
-    if (url.endsWith('/id-index.json')) return isPet ? shardIndex(pets, '22222222') : shardIndex(types, '33333333');
-    if (url.endsWith('/id/shards/0000.json')) return isPet ? records : types;
+    const resource = url.match(/sharded_data\/([^/]+)\//)[1];
+    const fixtures = { pet: [pets, '22222222'], element_type_combination: [types, '33333333'],
+        pet_skin: [skins, '44444444'], pet_skin_category: [categories, '55555555'] };
+    const [rows, hash] = fixtures[resource];
+    if (url.endsWith('/id-index.json')) return shardIndex(rows, hash);
+    if (url.endsWith('/id/shards/0000.json')) return resource === 'pet' ? records : rows;
     throw new Error('Unexpected request');
 };
 
@@ -38,6 +44,8 @@ test('checked-in pet snapshot includes the new ID and exact unique totals', asyn
     assert.equal(published.pets.length, published.petCount);
     assert.equal(new Set(published.pets.map(pet => pet.id)).size, published.petCount);
     assert.ok(published.pets.some(pet => pet.id === 4974));
+    assert.equal(new Set(published.skins.map(skin => skin.id)).size, published.skinCount);
+    assert.ok(published.skinCategoryIds.includes(0));
 });
 
 test('a cold visitor reads the pet catalog and filter types without relying on SeerAPI', async () => {
@@ -64,6 +72,8 @@ test('updater combines only a complete pinned data revision', async () => {
     const snapshot = await buildPetCatalogSnapshot({ getJson: source(), previous: sample });
     assert.equal(snapshot.sourceCommit, newer);
     assert.equal(snapshot.petCount, 2);
+    assert.equal(snapshot.skinCount, 2);
+    assert.deepEqual(snapshot.skinCategoryIds, [0]);
     assert.deepEqual(snapshot.pets[0], { id: 4974, name: '新精靈', typeId: 2, advance: { id: 12 } });
     await assert.rejects(buildPetCatalogSnapshot({
         getJson: source({ 1: pets[1] }), previous: sample,
@@ -113,4 +123,49 @@ test('the actual browse controller renders the published catalog when live API c
     assert.equal(results.hidden, false);
     assert.equal(previews.length, 20);
     assert.equal(status.textContent, `共 ${snapshot.petCount} 隻精靈 · 已顯示 20 隻`);
+});
+
+test('one snapshot provides skins, their categories and linked pets without live API calls', async () => {
+    const snapshot = await buildPetCatalogSnapshot({ getJson: source() });
+    const repo = createLookupRepository({
+        loadPetCatalogSnapshot: async () => snapshot,
+        fetchSeerJson: async () => assert.fail('The skin list should not use the live API'),
+    });
+    const [entries, categoryIds] = await Promise.all([repo.fetchSeerSkinEntries(), repo.fetchSeerSkinCategoryIds()]);
+    assert.equal(entries.length, 2);
+    assert.deepEqual(categoryIds, [0]);
+    assert.equal(entries[0].skin.id, 11);
+    assert.equal(entries[0].pet.id, 4974);
+    assert.equal(entries[0].pet.name, '新精靈');
+    assert.throws(() => validatePetCatalogSnapshot({
+        ...snapshot, skins: [{ ...snapshot.skins[0], pet: { id: 9999 } }, snapshot.skins[1]],
+    }), /快照/);
+});
+
+test('the actual skin browse controller shows the whole list without live API pagination', async t => {
+    const [{ createLookupBrowseController }, snapshot] = await Promise.all([
+        import('../js/lookup/browse-controller.js'),
+        readFile(new URL('../data/pet-catalog.json', import.meta.url), 'utf8').then(JSON.parse),
+    ]);
+    const failOnLive = async () => assert.fail('Skin browse must not use the live API');
+    const repo = createLookupRepository({ loadPetCatalogSnapshot: async () => snapshot, fetchSeerJson: failOnLive });
+    const previousObserver = globalThis.IntersectionObserver;
+    globalThis.IntersectionObserver = class {};
+    t.after(() => { globalThis.IntersectionObserver = previousObserver; });
+    const status = {};
+    const results = { replaceChildren() {} };
+    const rendered = [];
+    const controller = createLookupBrowseController({
+        seerLookupResults: results, seerLookupIdInput: { value: '' },
+        seerLookupMessage: status, seerLookupPreview: {}, resetSeerPetInfo() {},
+        getTaiwanProgressSettings: async () => ({}), fetchSeerJson: failOnLive,
+        fetchSeerSkinEntries: repo.fetchSeerSkinEntries, matchesSelectedSkinCategory: () => true,
+        convertToSimplifiedChinese: value => value, matchesTaiwanSkinProgress: () => true,
+        renderSeerSkinSearchResults: entries => rendered.push(...entries),
+        getLookupRequestId: () => 1, getLookupMode: () => 'skin', getSkinSearchMode: () => 'skin',
+    });
+    await controller.startLatestSeerBrowse(1);
+    assert.equal(results.hidden, false);
+    assert.equal(rendered.length, snapshot.skinCount);
+    assert.equal(status.textContent, `共 ${snapshot.skinCount} 款皮膚`);
 });

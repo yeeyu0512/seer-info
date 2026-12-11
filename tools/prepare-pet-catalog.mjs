@@ -16,7 +16,7 @@ async function fetchJson(url) {
     return response.json();
 }
 
-export function readShardIndex(index) {
+export function readShardIndex(index, { allowZero = false } = {}) {
     if (index?.format !== 'sharded-v1' || !hashPattern.test(index.resource_hash || '')
         || !index.by_id || !index.shards) throw new Error('Invalid SeerAPI shard index');
     const shards = Object.entries(index.shards);
@@ -30,7 +30,7 @@ export function readShardIndex(index) {
         expectedIds.set(key, []);
     }
     for (const [id, shard] of ids) {
-        if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id)) || !expectedIds.has(shard)) throw new Error('Invalid SeerAPI shard membership');
+        if (((!allowZero || id !== "0") && !/^[1-9]\d*$/.test(id)) || !Number.isSafeInteger(Number(id)) || !expectedIds.has(shard)) throw new Error('Invalid SeerAPI shard membership');
         expectedIds.get(shard).push(id);
     }
     if (shards.some(([key, item]) => expectedIds.get(key).length !== item.count)) throw new Error('SeerAPI index is incomplete');
@@ -52,14 +52,19 @@ export async function buildPetCatalogSnapshot({ getJson = fetchJson, previous })
     const sourceCommit = revision?.sha;
     const sourceUpdatedAt = revision?.commit?.committer?.date;
     if (!commitPattern.test(sourceCommit || '') || !Number.isFinite(Date.parse(sourceUpdatedAt))) throw new Error('Invalid SeerAPI source revision');
-    if (previous && (previous.sourceCommit === sourceCommit
+    if (previous?.schema === 2 && (previous.sourceCommit === sourceCommit
         || Date.parse(previous.sourceUpdatedAt) > Date.parse(sourceUpdatedAt))) return previous;
     const base = `${rawRoot}${sourceCommit}/data/v1/sharded_data/`;
-    const petBase = `${base}pet/`;
-    const typeBase = `${base}element_type_combination/`;
-    const [petIndex, typeIndex] = await Promise.all([getJson(`${petBase}id-index.json`), getJson(`${typeBase}id-index.json`)]).then(indexes => indexes.map(readShardIndex));
-    if (previous?.petHash === petIndex.hash && previous?.typeHash === typeIndex.hash) return previous;
-    const [petRows, typeRows] = await Promise.all([readAllShards(petBase, petIndex, getJson), readAllShards(typeBase, typeIndex, getJson)]);
+    const resources = ['pet', 'element_type_combination', 'pet_skin', 'pet_skin_category'];
+    const bases = resources.map(resource => `${base}${resource}/`);
+    const indexes = await Promise.all(bases.map(async (resourceBase, i) => readShardIndex(
+        await getJson(`${resourceBase}id-index.json`), { allowZero: resources[i] === 'pet_skin_category' },
+    )));
+    const [petHash, typeHash, skinHash, skinCategoryHash] = indexes.map(index => index.hash);
+    if (previous?.schema === 2 && previous.petHash === petHash && previous.typeHash === typeHash
+        && previous.skinHash === skinHash && previous.skinCategoryHash === skinCategoryHash) return previous;
+    const [petRows, typeRows, skinRows, categoryRows] = await Promise.all(bases.map((resourceBase, i) =>
+        readAllShards(resourceBase, indexes[i], getJson)));
     const pets = petRows.map(record => ({
         id: record.id,
         name: record.name,
@@ -68,8 +73,14 @@ export async function buildPetCatalogSnapshot({ getJson = fetchJson, previous })
     })).sort((first, second) => second.id - first.id);
     const types = typeRows.map(record => ({ id: record.id, name: record.name, isDouble: record.is_double }))
         .sort((first, second) => first.id - second.id);
-    return validatePetCatalogSnapshot({ schema: 1, sourceCommit, sourceUpdatedAt, petHash: petIndex.hash,
-        typeHash: typeIndex.hash, petCount: pets.length, typeCount: types.length, pets, types });
+    const skins = skinRows.map(record => ({ id: record.id, name: record.name,
+        resource_id: record.resource_id ?? null, pet: { id: record.pet?.id },
+        category: record.category == null ? null : { id: record.category.id },
+    })).sort((first, second) => second.id - first.id);
+    const skinCategoryIds = categoryRows.map(record => record.id).sort((first, second) => first - second);
+    return validatePetCatalogSnapshot({ schema: 2, sourceCommit, sourceUpdatedAt, petHash, typeHash, skinHash,
+        skinCategoryHash, petCount: pets.length, typeCount: types.length, skinCount: skins.length,
+        skinCategoryCount: skinCategoryIds.length, pets, types, skins, skinCategoryIds });
 }
 
 async function usable(promise) {
@@ -81,7 +92,8 @@ export async function preparePetCatalog({ getJson = fetchJson, path = destinatio
         usable(readFile(path, 'utf8').then(JSON.parse)),
         published ? usable(getJson(published)) : null,
     ]);
-    const previous = live && (!bundled || Date.parse(live.sourceUpdatedAt) >= Date.parse(bundled.sourceUpdatedAt)) ? live : bundled;
+    const previous = live && (!bundled || (live.schema >= bundled.schema
+        && Date.parse(live.sourceUpdatedAt) >= Date.parse(bundled.sourceUpdatedAt))) ? live : bundled;
     let snapshot;
     try {
         snapshot = await buildPetCatalogSnapshot({ getJson, previous });
@@ -94,7 +106,7 @@ export async function preparePetCatalog({ getJson = fetchJson, path = destinatio
     // Atomic replace only after the next complete or last known good snapshot was validated.
     await writeFile(temp, JSON.stringify(snapshot) + '\n');
     await rename(temp, path);
-    log.info(`精靈目錄：${snapshot.petCount} 隻，來源 ${snapshot.sourceCommit.slice(0, 7)}。`);
+    log.info(`精靈目錄：${snapshot.petCount} 隻、${snapshot.skinCount ?? 0} 款皮膚，來源 ${snapshot.sourceCommit.slice(0, 7)}。`);
     return snapshot;
 }
 

@@ -27,10 +27,12 @@ const server = http.createServer((req, res) => {
                 if (url.origin === base && url.pathname === '/data/mintmarks/manifest.json') return route.fulfill({ status: 503 });
                 if (url.origin === base && url.pathname === '/data/pet-catalog.json') {
                     return route.fulfill({ json: {
-                        schema: 1, sourceCommit: 'a'.repeat(40), sourceUpdatedAt: '2026-12-11T04:06:42Z',
+                        schema: 2, sourceCommit: 'a'.repeat(40), sourceUpdatedAt: '2026-12-11T04:06:42Z',
                         petHash: '11111111', typeHash: '22222222', petCount: pets.length, typeCount: combinations.length,
                         pets: pets.map(pet => ({ id: pet.id, name: pet.name, typeId: pet.type.id })).toSorted((a, b) => b.id - a.id),
                         types: combinations.map(type => ({ id: type.id, name: type.name, isDouble: type.is_double })),
+                        skinHash: '33333333', skinCategoryHash: '44444444', skinCount: skins.length, skinCategoryCount: 2,
+                        skins, skinCategoryIds: [0, 1],
                     } });
                 }
                 if (url.origin === base) return route.continue();
@@ -412,7 +414,7 @@ const server = http.createServer((req, res) => {
                 assert.equal(await skinResults.count(), 24, 'all matching skins are available together');
                 const requests = () => apiRequests.slice(since);
                 const catalogCalls = requests().filter(url => url.pathname === '/v1/pet_skin').length;
-                assert.equal(catalogCalls, 1, 'cold skin list loads the catalog once');
+                assert.equal(catalogCalls, 0, 'cold skin list uses the published snapshot');
                 assert.equal(requests().filter(url => url.pathname === '/v1/pet/1').length, 0, 'skin names reuse the shared pet catalog');
                 assert((await cold.locator('#seer-lookup-results .seer-lookup-result-pet').allTextContents()).every(text => text === '綁定精靈：測試精靈 1'), 'linked pet names are present before selecting any skin');
                 await cold.locator('#seer-lookup-results').evaluate(node => { node.scrollTop = node.scrollHeight; });

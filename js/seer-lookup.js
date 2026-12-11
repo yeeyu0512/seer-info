@@ -11,6 +11,7 @@ import { getRelatedTypeOptions } from "./shared/type-options.js";
 import { getSharedLookupRepository } from "./lookup/repository.js";
 import { petSkinOwnerId, relatedPetForms } from "./lookup/pet-forms.js";
 import { createPetInfoView } from "./lookup/pet-info-view.js";
+import { loadPetInfoSections } from "./lookup/pet-info-loader.js";
 import { createSoulmarkImageResolver } from "./lookup/wiki.js";
 import { hasPetTypeFilter, matchesPetTypeFilter, matchesPetSearchQuery } from "./lookup/pet-filters.js";
 import { initSortPicker } from "./lookup/sort-picker.js";
@@ -125,7 +126,7 @@ export function initSeerLookup(dependencies) {
 
     const { activateTab, convertToTraditionalChinese, convertToSimplifiedChinese, fetchSeerJson } = dependencies;
 
-    const { fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords, getElementTypeCombinations, getCachedElementTypeDetails } = getSharedLookupRepository(dependencies);
+    const { fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerSkinCategoryIds, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords, getElementTypeCombinations, getCachedElementTypeDetails } = getSharedLookupRepository(dependencies);
     const resolveSeerWikiSoulmarkImage = createSoulmarkImageResolver(fetchSeerJson);
     const { startLatestSeerBrowse, startSeerPetTypeFilter, sortSeerPetResults, loadMoreSeerPetTypeFilterResults, loadMoreSeerBrowseResults, updateSeerBrowseLoadingProgress, loadSeerBrowsePage, updateSeerBrowseSentinel, clearSeerBrowseSentinel, getBrowseState, resetBrowseState } = createLookupBrowseController({
         seerLookupResults,
@@ -182,7 +183,7 @@ export function initSeerLookup(dependencies) {
         getTaiwanOnlyEnabled: () => seerTaiwanOnlyEnabled
     });
 
-    const { renderSeerPetInfo, renderSeerPetInfoIdentity } = createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetInfoAvatar, seerPetInfoMeta, convertToTraditionalChinese, openTypeLookup, closeSeerPetInfoModal: (...args) => closeSeerPetInfoModal(...args), resolveSeerWikiSoulmarkImage });
+    const { beginSeerPetInfoSections, renderSeerPetInfoIdentity } = createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetInfoAvatar, seerPetInfoMeta, convertToTraditionalChinese, openTypeLookup, closeSeerPetInfoModal: (...args) => closeSeerPetInfoModal(...args), resolveSeerWikiSoulmarkImage });
 
     function setSeerLookupMode(mode) {
         if (mode !== "pet" && mode !== "skin") return;
@@ -310,15 +311,7 @@ export function initSeerLookup(dependencies) {
 
     async function loadSeerSkinCategoryOptions() {
         if (!seerSkinCategoriesPromise) {
-            seerSkinCategoriesPromise = fetchSeerJson(
-                "https://api.seerapi.com/v1/pet_skin_category?offset=0&limit=100"
-            ).then((page) => {
-                if (!Array.isArray(page.results)) throw new Error("SeerAPI 回傳的皮膚種類格式無效。");
-                return [...new Set(page.results
-                    .map((category) => Number(category && category.id))
-                    .filter((id) => Number.isSafeInteger(id) && id >= 0))]
-                    .sort((first, second) => first - second);
-            }).catch((error) => {
+            seerSkinCategoriesPromise = fetchSeerSkinCategoryIds().catch((error) => {
                 seerSkinCategoriesPromise = null;
                 throw error;
             });
@@ -999,76 +992,55 @@ export function initSeerLookup(dependencies) {
         seerPetInfoPanel.replaceChildren();
         const loading = document.createElement("p");
         loading.className = "seer-pet-info-message";
+        loading.setAttribute("role", "status");
         loading.textContent = "正在載入精靈資料…";
         seerPetInfoPanel.append(loading);
 
-        try {
-            const [details, form] = await Promise.all([
-                fetchSeerPetInfo(petId),
-                getAvailablePetForm(petId, dialogFromCatalog)
-            ]);
-            if (requestId !== seerPetInfoRequestId || petId !== dialogPetId) return;
-            updateDialogPetActions(form);
-            const skillRefs = Array.isArray(details.skill) ? details.skill : [];
-            const activationItemRefs = skillRefs
-                .map((reference) => reference && reference.skill_activation_item)
-                .filter((reference) => reference && reference.id !== undefined && reference.id !== null);
-            const soulmarkRefs = Array.isArray(details.soulmark) ? details.soulmark : [];
-            const [skills, activationItems, soulmarks, typeDetails] = await Promise.all([
-                fetchSeerPetRelatedRecords(skillRefs, "skill"),
-                fetchSeerPetRelatedRecords(
-                    activationItemRefs,
-                    "skill_activation_item"
-                ).catch((error) => {
-                    console.warn(`Load Seer pet skill activation items ${petId} error:`, error);
-                    return [];
-                }),
-                fetchSeerPetRelatedRecords(soulmarkRefs, "soulmark"),
-                details.type && details.type.id
-                    ? fetchSeerElementTypeDetails(details.type.id).catch((error) => {
-                        console.warn(`Load Seer pet type ${petId} error:`, error);
-                        return null;
-                    })
-                    : Promise.resolve(null)
-            ]);
-            if (requestId !== seerPetInfoRequestId || petId !== dialogPetId) return;
-            let advanceStats = null;
-            let advanceLoadError = null;
-            if (details.advance) {
-                try {
-                    const [advance] = await fetchSeerPetRelatedRecords(
-                        [details.advance],
-                        "pet_advance"
-                    );
-                    advanceStats = advance && advance.record && advance.record.base_stats || null;
-                } catch (error) {
-                    advanceLoadError = error;
-                    console.warn(`Load Seer pet advance ${petId} error:`, error);
-                }
+        const isCurrent = () => requestId === seerPetInfoRequestId && petId === dialogPetId
+            && !seerPetInfoModal.hidden && !seerPetInfoModal.classList.contains("is-closing");
+        let view;
+        let knownType;
+        const showError = (section, error) => {
+            if (!isCurrent()) return;
+            console.warn(`Load Seer pet ${petId} (${section}) error:`, error);
+            if (section === "form" || section === "type") return;
+            if (section === "base") {
+                loading.textContent = `精靈資料載入失敗：${error.message}`;
+            } else if (section === "render") {
+                const message = document.createElement("p");
+                message.className = "seer-pet-info-message";
+                message.setAttribute("role", "status");
+                message.textContent = "部分精靈資訊無法顯示，請重試。";
+                seerPetInfoPanel.append(message);
+            } else {
+                view?.showError(section);
             }
-            if (requestId !== seerPetInfoRequestId || petId !== dialogPetId) return;
-            const activationItemsById = new Map(activationItems
-                .filter(({ record }) => record && record.id !== undefined && record.id !== null)
-                .map(({ record }) => [String(record.id), record]));
-            dialogPetData = details;
-            renderSeerPetInfo(
-                details,
-                skills,
-                soulmarks,
-                advanceStats,
-                advanceLoadError,
-                typeDetails,
-                activationItemsById
-            );
-        } catch (error) {
-            if (requestId !== seerPetInfoRequestId || petId !== dialogPetId) return;
-            console.error(`Load Seer pet info ${petId} error:`, error);
-            seerPetInfoPanel.replaceChildren();
-            const message = document.createElement("p");
-            message.className = "seer-pet-info-message";
-            message.textContent = `精靈資料載入失敗：${error.message}`;
-            seerPetInfoPanel.append(message);
             seerPetInfoRetry.hidden = false;
+        };
+        try {
+            await loadPetInfoSections({
+                petId, isCurrent, fetchDetails: fetchSeerPetInfo,
+                fetchForm: id => getAvailablePetForm(id, dialogFromCatalog),
+                fetchType: id => knownType || fetchSeerElementTypeDetails(id),
+                fetchRelated: fetchSeerPetRelatedRecords,
+                onBase(details) {
+                    dialogPetData = details;
+                    const type = getElementTypeCombinations().find(entry => entry.id === Number(details.type?.id));
+                    if (type) knownType = { id: type.id, name: convertToTraditionalChinese(type.name) };
+                    view = beginSeerPetInfoSections(details, knownType);
+                },
+                onForm: updateDialogPetActions,
+                onType(type) {
+                    if (!knownType) renderSeerPetInfoIdentity(dialogPetData, type);
+                },
+                onSkills: records => view.showSkills(records),
+                onItems: records => view.showActivationItems(records),
+                onSoulmarks: records => view.showSoulmarks(records),
+                onAdvance: records => view.showAdvance(records[0]?.record?.base_stats ?? null, null),
+                onError: showError,
+            });
+        } catch (error) {
+            showError(view ? "render" : "base", error);
         }
     }
 

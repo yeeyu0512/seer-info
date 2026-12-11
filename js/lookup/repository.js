@@ -1,4 +1,4 @@
-import { mapWithConcurrency } from "../shared/concurrency.js";
+import { createConcurrencyLimiter, mapWithConcurrency } from "../shared/concurrency.js";
 import { loadPublishedPetCatalog } from "../data/pet-catalog-snapshot.js";
 
 const sharedRepositories = new WeakMap();
@@ -22,6 +22,8 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
     let seerSkinEntriesPromise = null;
     let seerElementTypeCombinationsPromise = null;
     let seerElementTypeCombinations = [];
+    // Details are split into sections, but share a single small upstream request budget.
+    const runRelatedRequest = createConcurrencyLimiter(4);
     const relatedCaches = { skill: seerSkillDetailsCache, skill_activation_item: seerSkillActivationItemCache, soulmark: seerSoulmarkDetailsCache, pet_advance: seerPetAdvanceCache };
 
     async function fetchCatalogPage(url) {
@@ -230,6 +232,8 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
     function fetchSeerSkinCatalog() {
         if (!seerSkinCatalogPromise) {
             seerSkinCatalogPromise = (async () => {
+                const snapshot = await getPetCatalogSnapshot();
+                if (snapshot?.skins) return snapshot.skins;
                 const skins = [];
                 const seenIds = new Set();
                 let expectedCount = null;
@@ -281,6 +285,16 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
         return seerSkinCatalogPromise;
     }
 
+    async function fetchSeerSkinCategoryIds() {
+        const snapshot = await getPetCatalogSnapshot();
+        if (snapshot?.skinCategoryIds) return snapshot.skinCategoryIds;
+        const page = await fetchCatalogPage("https://api.seerapi.com/v1/pet_skin_category?offset=0&limit=100");
+        if (!Array.isArray(page.results)) throw new Error("SeerAPI 回傳的皮膚種類格式無效。");
+        return [...new Set(page.results
+            .map(category => Number(category?.id))
+            .filter(id => Number.isSafeInteger(id) && id >= 0))].sort((first, second) => first - second);
+    }
+
     function fetchSeerSkinEntries() {
         if (!seerSkinEntriesPromise) {
             seerSkinEntriesPromise = Promise.all([fetchSeerSkinCatalog(), fetchSeerPetCatalog()])
@@ -307,7 +321,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
         const key = String(petId);
         let petPromise = seerPetDetailsCache.get(key);
         if (!petPromise) {
-            petPromise = fetchSeerJson(`https://api.seerapi.com/v1/pet/${encodeURIComponent(key)}`)
+            petPromise = fetchSeerJson(`https://api.seerapi.com/v1/pet/${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(20000) })
                 .catch((error) => {
                     seerPetDetailsCache.delete(key);
                     throw error;
@@ -339,7 +353,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
         let detailsPromise = elementTypeDetailsCache.get(key);
         if (!detailsPromise) {
             detailsPromise = fetchSeerJson(
-                `https://api.seerapi.com/v1/element_type_combination/${encodeURIComponent(key)}`
+                `https://api.seerapi.com/v1/element_type_combination/${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(20000) }
             ).then((details) => {
                 const resolvedId = Number(details && details.id ? details.id : typeId);
                 if (!Number.isSafeInteger(resolvedId) || resolvedId <= 0) {
@@ -362,7 +376,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
         return fetchSeerPetDetails(petId);
     }
 
-    async function fetchSeerPetRelatedRecords(references, resource) {
+    async function fetchSeerPetRelatedRecords(references, resource, shouldContinue = () => true) {
         const cache = relatedCaches[resource];
         if (!cache) throw new Error(`Unknown related resource: ${resource}`);
         const getRelatedReference = (item) => item && (item[resource] || item);
@@ -373,7 +387,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
         const pendingIds = uniqueIds.slice();
         const recordsById = new Map();
         const workers = Array.from({ length: Math.min(4, pendingIds.length) }, async () => {
-            while (pendingIds.length) {
+            while (pendingIds.length && shouldContinue()) {
                 const id = pendingIds.shift();
                 let promise = cache.get(id);
                 if (!promise) {
@@ -386,7 +400,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
                     if (parsedUrl.origin !== "https://api.seerapi.com") {
                         throw new Error(`SeerAPI 回傳了無效的 ${resource} 資料網址。`);
                     }
-                    promise = fetchSeerJson(parsedUrl.href)
+                    promise = runRelatedRequest(() => fetchSeerJson(parsedUrl.href, { signal: AbortSignal.timeout(20000) }))
                         .catch((error) => {
                             cache.delete(id);
                             throw error;
@@ -397,13 +411,14 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
             }
         });
         await Promise.all(workers);
+        if (!shouldContinue()) return [];
         return references.map((reference) => {
             const relatedReference = getRelatedReference(reference);
             const id = relatedReference && String(relatedReference.id);
             return { reference, record: id ? recordsById.get(id) : null };
         });
     }
-    return { fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords,
+    return { fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerSkinCategoryIds, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords,
         getElementTypeCombinations: () => seerElementTypeCombinations,
         getCachedElementTypeDetails: id => elementTypeDetailsCache.get(String(id))
     };

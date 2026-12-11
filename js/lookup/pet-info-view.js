@@ -3,10 +3,7 @@ import { SEER_TYPE_DATA } from "../seer-type-data.js";
 import { cancelSkinImage, loadMonsterImage } from "./skin-image.js";
 
 export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetInfoAvatar, seerPetInfoMeta, convertToTraditionalChinese, openTypeLookup, closeSeerPetInfoModal, resolveSeerWikiSoulmarkImage }) {
-    function renderSeerPetInfo(pet, skills, soulmarks, advanceStats, advanceLoadError, typeDetails, activationItemsById) {
-        seerPetInfoPanel.replaceChildren();
-        renderSeerPetInfoIdentity(pet, typeDetails);
-
+    function buildStatsSection(pet, advanceStats, advanceLoadError) {
         const statsSection = document.createElement("section");
         statsSection.className = "seer-pet-info-section";
         const statsTitle = document.createElement("h3");
@@ -113,8 +110,11 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
                 statsSection.append(advanceMessage);
             }
         }
-        seerPetInfoPanel.append(statsSection);
+        return statsSection;
+    }
 
+    function buildSkillsSection(pet, skills) {
+        const itemSlots = [];
         const skillsSection = document.createElement("section");
         skillsSection.className = "seer-pet-info-section";
         const skillsTitle = document.createElement("h3");
@@ -186,9 +186,6 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
                     item.append(heading, statsText);
                     const activationItemId = reference.skill_activation_item
                         && reference.skill_activation_item.id;
-                    const activationItem = activationItemId === undefined || activationItemId === null
-                        ? null
-                        : activationItemsById.get(String(activationItemId));
                     const skillEffects = Array.isArray(record && record.skill_effect)
                         ? record.skill_effect
                         : [];
@@ -221,16 +218,8 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
                         description.textContent = convertToTraditionalChinese(String(record.info));
                         item.append(description);
                     }
-                    if (activationItem && activationItem.name) {
-                        const activationItemText = document.createElement("p");
-                        activationItemText.className = "seer-pet-skill-activation-item";
-                        const itemNumber = Number(activationItem.item_number);
-                        const itemCount = Number.isFinite(itemNumber) && itemNumber > 1
-                            ? ` ×${itemNumber}`
-                            : "";
-                        activationItemText.textContent =
-                            `學習道具：${convertToTraditionalChinese(String(activationItem.name))}${itemCount}`;
-                        item.append(activationItemText);
+                    if (activationItemId !== undefined && activationItemId !== null) {
+                        itemSlots.push({ id: String(activationItemId), item });
                     }
                     skillList.append(item);
                 });
@@ -295,8 +284,24 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
         } else {
             skillsSection.append(skillsTitle, renderSkillList(skills));
         }
-        seerPetInfoPanel.append(skillsSection);
+        function showActivationItems(records) {
+            for (const slot of itemSlots) {
+                const activationItem = records.get(slot.id);
+                if (!activationItem?.name) continue;
+                if (!slot.label) {
+                    slot.label = document.createElement("p");
+                    slot.label.className = "seer-pet-skill-activation-item";
+                    slot.item.append(slot.label);
+                }
+                const itemNumber = Number(activationItem.item_number);
+                const count = Number.isFinite(itemNumber) && itemNumber > 1 ? ` ×${itemNumber}` : "";
+                slot.label.textContent = `學習道具：${convertToTraditionalChinese(String(activationItem.name))}${count}`;
+            }
+        }
+        return { skillsSection, showActivationItems };
+    }
 
+    function buildSoulmarkSection(pet, soulmarks) {
         const soulmarkSection = document.createElement("section");
         soulmarkSection.className = "seer-pet-info-section";
         const soulmarkTitle = document.createElement("h3");
@@ -418,7 +423,79 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
         } else {
             soulmarkCards.forEach(({ card }) => soulmarkSection.append(card));
         }
-        seerPetInfoPanel.insertBefore(soulmarkSection, skillsSection);
+        return soulmarkSection;
+    }
+
+    function markPetInfoStatus(section, text) {
+        const status = document.createElement("p");
+        status.className = "seer-pet-info-message";
+        status.setAttribute("role", "status");
+        status.textContent = text;
+        section.append(status);
+        return status;
+    }
+
+    function loadingSection(title, text) {
+        const section = document.createElement("section");
+        section.className = "seer-pet-info-section";
+        const heading = document.createElement("h3");
+        heading.textContent = title;
+        section.append(heading);
+        markPetInfoStatus(section, text);
+        return section;
+    }
+
+    function beginSeerPetInfoSections(pet, typeDetails) {
+        renderSeerPetInfoIdentity(pet, typeDetails);
+        let stats = buildStatsSection(pet, null, null);
+        if (pet.advance) markPetInfoStatus(stats, "正在載入覺醒種族值…");
+        let skills = loadingSection("技能", "正在載入技能…");
+        let soulmarks = loadingSection("魂印", "正在載入魂印…");
+        let skillView;
+        let activationItems = new Map();
+        let itemsUnavailable = false;
+        seerPetInfoPanel.replaceChildren(stats, soulmarks, skills);
+        function showAdvance(advanceStats, error) {
+            const next = buildStatsSection(pet, advanceStats, error);
+            stats.replaceWith(next);
+            stats = next;
+        }
+        return {
+            showAdvance,
+            showSkills(records) {
+                skillView = buildSkillsSection(pet, records);
+                skills.replaceWith(skillView.skillsSection);
+                skills = skillView.skillsSection;
+                skillView.showActivationItems(activationItems);
+                if (itemsUnavailable) markPetInfoStatus(skills, "學習道具資料暫時無法取得。");
+            },
+            showActivationItems(records) {
+                activationItems = new Map(records.filter(({ record }) => record?.id != null)
+                    .map(({ record }) => [String(record.id), record]));
+                skillView?.showActivationItems(activationItems);
+            },
+            showSoulmarks(records) {
+                const next = buildSoulmarkSection(pet, records);
+                soulmarks.replaceWith(next);
+                soulmarks = next;
+            },
+            showError(section) {
+                if (section === "items") {
+                    itemsUnavailable = true;
+                    if (skillView) markPetInfoStatus(skills, "學習道具資料暫時無法取得。");
+                } else if (section === "skills") {
+                    const next = loadingSection("技能", "技能資料暫時無法取得。");
+                    skills.replaceWith(next);
+                    skills = next;
+                } else if (section === "soulmarks") {
+                    const next = loadingSection("魂印", "魂印資料暫時無法取得。");
+                    soulmarks.replaceWith(next);
+                    soulmarks = next;
+                } else if (section === "advance") {
+                    showAdvance(null, true);
+                }
+            },
+        };
     }
 
     function renderSeerPetInfoIdentity(pet, typeDetails) {
@@ -482,5 +559,5 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
                 : null
         );
     }
-    return { renderSeerPetInfo, renderSeerPetInfoIdentity };
+    return { beginSeerPetInfoSections, renderSeerPetInfoIdentity };
 }
