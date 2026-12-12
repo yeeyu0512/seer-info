@@ -1,7 +1,7 @@
 // Keep section readiness independent of the slowest API call.
 export async function loadPetInfoSections({
     petId, isCurrent, fetchDetails, fetchForm, fetchType, fetchRelated,
-    onBase, onForm, onType, onSkills, onItems, onSoulmarks, onAdvance, onError
+    onBase, onForm, onType, onSkills, onSkill, onItems, onSoulmarks, onAdvance, onError
 }) {
     const start = (section, request, render) => Promise.resolve().then(request).then(value => {
         if (isCurrent()) render(value);
@@ -29,7 +29,7 @@ export async function loadPetInfoSections({
     await Promise.all([
         form, advance,
         start("soulmarks", () => load(soulmarks, "soulmark"), onSoulmarks),
-        start("skills", () => load(skills, "skill"), onSkills),
+        start("skills", () => fetchRelated(skills, "skill", isCurrent, onSkill), onSkills),
         start("items", () => load(items, "skill_activation_item"), onItems),
         details.type?.id ? start("type", () => fetchType(details.type.id), onType) : Promise.resolve(),
     ]);

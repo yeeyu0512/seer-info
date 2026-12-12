@@ -108,6 +108,20 @@ test("related API sections share at most four active requests", async () => {
     assert.equal(peak, 4);
 });
 
+test("a stalled skill does not hold back ready skills or discard them on failure", async () => {
+    const slow = deferred();
+    const repo = createLookupRepository({
+        fetchSeerJson: url => url.endsWith("/1") ? slow.promise : Promise.resolve({ id: 2 }),
+    });
+    const ready = [];
+    const done = repo.fetchSeerPetRelatedRecords(base.skill, "skill", () => true,
+        (id, record) => ready.push([id, record.id]));
+    await drain();
+    assert.deepEqual(ready, [["2", 2]]);
+    slow.reject(new Error("timeout"));
+    await assert.rejects(done, /timeout/);
+});
+
 class TestNode {
     constructor(tag) {
         this.tag = tag;
@@ -151,4 +165,14 @@ test("view renders stats immediately and does not replace skill tabs when other 
     assert.match(skillNode.textContent, /學習道具：測試道具 ×2/);
     assert.match(panel.children[0].textContent, /神諭覺醒.*190/);
     assert.match(panel.children[1].textContent, /魂印資料暫時無法取得/);
+
+    const next = view.beginSeerPetInfoSections(base, null);
+    next.showSkill("2", { name: "先抵達的技能" });
+    const tabs = panel.children[2].children[1];
+    assert.match(panel.children[2].textContent, /先抵達的技能/);
+    assert.match(panel.children[2].textContent, /技能載入中/);
+    next.showError("skills");
+    assert.equal(panel.children[2].children[1], tabs);
+    assert.match(panel.children[2].textContent, /先抵達的技能/);
+    assert.match(panel.children[2].textContent, /技能資料暫時無法取得/);
 });

@@ -5,3 +5,5 @@
 
 # Chromium diagnostic output from local browser checks
 /debug.log
+
+/impeccable-windows-x64.exe

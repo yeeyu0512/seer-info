@@ -20,6 +20,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
     let seerPetCatalogPromise = null;
     let petCatalogSnapshotPromise = null;
     let seerSkinEntriesPromise = null;
+    let cachedSkinEntries = [];
     let seerElementTypeCombinationsPromise = null;
     let seerElementTypeCombinations = [];
     // Details are split into sections, but share a single small upstream request budget.
@@ -114,13 +115,14 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
                 const petsById = new Map();
                 let needsFullIndex = false;
                 for (const page of pages) {
-                    if (first.hash && page.hash && first.hash !== page.hash) needsFullIndex = true;
+                    if (page.count !== count || (first.hash && page.hash && first.hash !== page.hash)) needsFullIndex = true;
                     for (const pet of page.pets) {
                         if (petsById.has(pet.id)) needsFullIndex = true;
                         petsById.set(pet.id, pet);
                     }
                 }
                 const indexes = new Map();
+                const missingIds = new Set();
                 if (!needsFullIndex) {
                     for (const page of pages) {
                         const expected = Math.min(200, count - page.offset);
@@ -132,21 +134,25 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
                         const pageIds = new Set(page.pets.map(pet => pet.id));
                         const indexedIds = ids && new Set(ids);
                         if (!ids || page.pets.some(pet => !indexedIds.has(pet.id))
-                            || ids.some(id => !pageIds.has(id) && petsById.has(id))) {
+                            || ids.some(id => !pageIds.has(id) && (petsById.has(id) || missingIds.has(id)))) {
                             needsFullIndex = true;
                             break;
                         }
-                        const missing = ids.filter(id => !petsById.has(id));
-                        for (const pet of await fetchMissingPets(missing)) petsById.set(pet.id, pet);
-                        onProgress(petsById.size, count);
+                        for (const id of ids) {
+                            if (!petsById.has(id)) missingIds.add(id);
+                        }
                     }
                 }
 
                 // A missing record or a newer API revision can shift later offsets.
                 // Reconcile by ID across the whole index rather than trusting page boundaries.
-                const pets = needsFullIndex
-                    ? await reconcilePetCatalog(petsById, indexes, onProgress)
-                    : [...petsById.values()];
+                let pets;
+                if (needsFullIndex) {
+                    pets = await reconcilePetCatalog(petsById, indexes, onProgress);
+                } else {
+                    pets = [...petsById.values(), ...await fetchMissingPets([...missingIds])];
+                    onProgress(pets.length, count);
+                }
                 return pets.sort((first, second) => second.id - first.id);
             })().catch((error) => {
                 seerPetCatalogPromise = null;
@@ -171,10 +177,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
     function readExpandedPetPage(page, offset) {
         if (!Array.isArray(page.results)) throw new Error("SeerAPI 回傳的精靈分頁格式無效。");
         const pets = page.results.map(toSeerPetCatalogEntry);
-        if (new Set(pets.map(pet => pet.id)).size !== pets.length) {
-            throw new Error("SeerAPI 回傳重複的精靈資料，請重試。");
-        }
-        return { offset, pets, hash: page.hash };
+        return { offset, pets, hash: page.hash, count: Number(page.count) };
     }
 
     function readPetIndexPage(page, offset, count, hash) {
@@ -185,6 +188,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
     }
 
     async function fetchMissingPets(ids) {
+        if (ids.length > 200) throw new Error("SeerAPI 精靈資料缺漏超過 200 筆，請重試。");
         return mapWithConcurrency(ids, 4, async id => {
             const pet = toSeerPetCatalogEntry(await fetchCatalogPage(`https://api.seerapi.com/v1/pet/${id}`));
             if (pet.id !== id) throw new Error("SeerAPI 回傳的精靈 ID 不符。");
@@ -211,7 +215,6 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
 
         const missing = ids.filter(id => !petsById.has(id));
         // Do not turn an upstream outage into thousands of individual requests.
-        if (missing.length > 200) throw badIndex();
         for (const pet of await fetchMissingPets(missing)) petsById.set(pet.id, pet);
         onProgress(count, count);
         return ids.map(id => petsById.get(id));
@@ -308,13 +311,18 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
                     await mapWithConcurrency(missingIds, 4, async id => {
                         petsById.set(id, await fetchSeerPetDetails(id));
                     });
-                    return skins.map(skin => ({ skin, pet: petsById.get(String(skin.pet.id)) }));
+                    cachedSkinEntries = skins.map(skin => ({ skin, pet: petsById.get(String(skin.pet.id)) }));
+                    return cachedSkinEntries;
                 }).catch(error => {
                     seerSkinEntriesPromise = null;
                     throw error;
                 });
         }
         return seerSkinEntriesPromise;
+    }
+
+    function findCachedSkinEntry(id) {
+        return cachedSkinEntries.find(entry => Number(entry.skin.id) === id);
     }
 
     function fetchSeerPetDetails(petId) {
@@ -376,7 +384,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
         return fetchSeerPetDetails(petId);
     }
 
-    async function fetchSeerPetRelatedRecords(references, resource, shouldContinue = () => true) {
+    async function fetchSeerPetRelatedRecords(references, resource, shouldContinue = () => true, onRecord) {
         const cache = relatedCaches[resource];
         if (!cache) throw new Error(`Unknown related resource: ${resource}`);
         const getRelatedReference = (item) => item && (item[resource] || item);
@@ -386,6 +394,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
             .map(String))];
         const pendingIds = uniqueIds.slice();
         const recordsById = new Map();
+        let partialError;
         const workers = Array.from({ length: Math.min(4, pendingIds.length) }, async () => {
             while (pendingIds.length && shouldContinue()) {
                 const id = pendingIds.shift();
@@ -407,11 +416,21 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
                         });
                     cache.set(id, promise);
                 }
-                recordsById.set(id, await promise);
+                let record;
+                try {
+                    record = await promise;
+                } catch (error) {
+                    if (!onRecord) throw error;
+                    partialError = error;
+                    continue;
+                }
+                recordsById.set(id, record);
+                if (onRecord && shouldContinue()) onRecord(id, record);
             }
         });
         await Promise.all(workers);
         if (!shouldContinue()) return [];
+        if (partialError) throw partialError;
         return references.map((reference) => {
             const relatedReference = getRelatedReference(reference);
             const id = relatedReference && String(relatedReference.id);
@@ -420,6 +439,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
     }
     return { fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerSkinCategoryIds, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords,
         getElementTypeCombinations: () => seerElementTypeCombinations,
+        findCachedSkinEntry,
         getCachedElementTypeDetails: id => elementTypeDetailsCache.get(String(id))
     };
 }

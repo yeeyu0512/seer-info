@@ -71,6 +71,34 @@ export function initSeerLookup(dependencies) {
     const seerLookupTypeName = document.getElementById("seer-lookup-type-name");
     const seerLookupSkinCategoryIcon = document.getElementById("seer-lookup-skin-category-icon");
     const seerLookupIllustrationImage = document.getElementById("seer-lookup-illustration-image");
+    const artStatus = document.querySelector(".seer-art-status");
+    const artProgress = artStatus.querySelector("progress");
+    const artPercent = artStatus.querySelector(".seer-art-percent");
+    let artProgressTimer;
+    function hideArtProgress() {
+        clearInterval(artProgressTimer);
+        artStatus.hidden = true;
+    }
+    function showArtUnavailable() {
+        clearInterval(artProgressTimer);
+        artStatus.querySelector("span").textContent = "立繪暫時無法顯示";
+        artPercent.hidden = artProgress.hidden = true;
+    }
+    function startArtProgress() {
+        clearInterval(artProgressTimer);
+        const start = performance.now();
+        function update() {
+            const elapsed = performance.now() - start;
+            const estimate = Math.min(95, Math.floor(100 * elapsed / (elapsed + 1500)));
+            artProgress.value = estimate;
+            artPercent.textContent = `${estimate}%`;
+            if (estimate === 95) clearInterval(artProgressTimer);
+        }
+        update();
+        artStatus.querySelector("span").textContent = "立繪載入中";
+        artPercent.hidden = artProgress.hidden = artStatus.hidden = false;
+        artProgressTimer = setInterval(update, 250);
+    }
     const seerLookupIllustrationCategoryIcon = document.getElementById("seer-lookup-illustration-category-icon");
     const seerLookupIllustrationTitle = document.getElementById("seer-lookup-illustration-title");
     const seerLookupIllustrationDescription = document.getElementById("seer-lookup-illustration-description");
@@ -126,7 +154,7 @@ export function initSeerLookup(dependencies) {
 
     const { activateTab, convertToTraditionalChinese, convertToSimplifiedChinese, fetchSeerJson } = dependencies;
 
-    const { fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerSkinCategoryIds, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords, getElementTypeCombinations, getCachedElementTypeDetails } = getSharedLookupRepository(dependencies);
+    const { fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerSkinCategoryIds, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords, getElementTypeCombinations, getCachedElementTypeDetails, findCachedSkinEntry } = getSharedLookupRepository(dependencies);
     const resolveSeerWikiSoulmarkImage = createSoulmarkImageResolver(fetchSeerJson);
     const { startLatestSeerBrowse, startSeerPetTypeFilter, sortSeerPetResults, loadMoreSeerPetTypeFilterResults, loadMoreSeerBrowseResults, updateSeerBrowseLoadingProgress, loadSeerBrowsePage, updateSeerBrowseSentinel, clearSeerBrowseSentinel, getBrowseState, resetBrowseState } = createLookupBrowseController({
         seerLookupResults,
@@ -576,6 +604,7 @@ export function initSeerLookup(dependencies) {
         petFormArtAnimation?.cancel();
         cancelSkinImage(seerLookupAvatar);
         cancelSkinImage(seerLookupIllustrationImage);
+        hideArtProgress();
         currentSeerSkinImageFallback = null;
         currentSeerPetData = null;
         petPreviewListId = null;
@@ -655,18 +684,20 @@ export function initSeerLookup(dependencies) {
                 if (!Number.isSafeInteger(skinId) || skinId < 1) {
                     throw new Error("請輸入有效的皮膚 ID。");
                 }
-                let entry;
-                try {
-                    const skin = await fetchSeerJson(`https://api.seerapi.com/v1/pet_skin/${skinId}`, { signal: AbortSignal.timeout(8000) });
-                    const petId = Number(skin?.pet?.id);
-                    if (Number(skin?.id) !== skinId || typeof skin.name !== "string" || !skin.name.trim()
-                        || !Number.isSafeInteger(petId) || petId < 1) {
-                        throw new Error("SeerAPI 回傳的皮膚資料不完整。");
+                let entry = findCachedSkinEntry(skinId);
+                if (!entry) {
+                    try {
+                        const skin = await fetchSeerJson(`https://api.seerapi.com/v1/pet_skin/${skinId}`, { signal: AbortSignal.timeout(8000) });
+                        const petId = Number(skin?.pet?.id);
+                        if (Number(skin?.id) !== skinId || typeof skin.name !== "string" || !skin.name.trim()
+                            || !Number.isSafeInteger(petId) || petId < 1) {
+                            throw new Error("SeerAPI 回傳的皮膚資料不完整。");
+                        }
+                        entry = { skin, pet: skin.pet };
+                    } catch {
+                        if (requestId !== seerLookupRequestId) return;
+                        entry = (await fetchSeerSkinEntries()).find(({ skin }) => Number(skin.id) === skinId);
                     }
-                    entry = { skin, pet: skin.pet };
-                } catch {
-                    if (requestId !== seerLookupRequestId) return;
-                    entry = (await fetchSeerSkinEntries()).find(({ skin }) => Number(skin.id) === skinId);
                 }
                 if (requestId !== seerLookupRequestId) return;
                 if (!entry) throw new Error("找不到此編號的皮膚。");
@@ -829,7 +860,9 @@ export function initSeerLookup(dependencies) {
                 petPreviewListId = String(pet.id);
                 seerLookupPreview.hidden = true;
                 try {
-                    await renderSeerPetPreview(pet, requestId, previewRequestId);
+                    renderSeerPetPreview(pet, requestId, previewRequestId, {
+                        knownType: typeDetailsById.get(String(pet.type?.id || pet.typeId))
+                    });
                     if (requestId === seerLookupRequestId && previewRequestId === petPreviewRequestId) {
                         revealMobilePetPreview();
                     }
@@ -925,24 +958,20 @@ export function initSeerLookup(dependencies) {
         });
     }
 
-    async function renderSeerPetPreview(pet, requestId, previewRequestId = null, { animateForm = false } = {}) {
+    function renderSeerPetPreview(pet, requestId, previewRequestId = null, { animateForm = false, knownType } = {}) {
+        const isCurrent = () => requestId === seerLookupRequestId
+            && (previewRequestId === null || previewRequestId === petPreviewRequestId);
+        if (!isCurrent()) return;
         const petId = pet && pet.id;
         const typeId = pet && pet.type && pet.type.id || pet && pet.typeId;
         const petName = convertToTraditionalChinese(pet && pet.name ? String(pet.name).trim() : "");
         if (!petId || !petName) throw new Error("SeerAPI 回傳未包含精靈 ID 或名稱。");
-        if (!typeId) throw new Error("SeerAPI 回傳未包含精靈屬性資料。");
-
-        const [typeDetails, form] = await Promise.all([
-            fetchSeerElementTypeDetails(typeId),
-            getAvailablePetForm(petId, true)
-        ]);
-        if (requestId !== seerLookupRequestId || (previewRequestId !== null && previewRequestId !== petPreviewRequestId)) return;
 
         currentSeerSkinImageFallback = null;
         loadMonsterImage(seerLookupAvatar, petId);
         seerLookupName.textContent = petName;
         seerLookupIdResult.textContent = `#${petId}`;
-        seerPetPreviewForms.hidden = !form;
+        seerPetPreviewForms.hidden = true;
         seerPetPreviewFormStatus.textContent = "";
         seerPetPreviewForms.querySelectorAll("[data-pet-form]").forEach(button => {
             button.setAttribute("aria-pressed", String(button.dataset.petForm === String(petId)));
@@ -952,13 +981,19 @@ export function initSeerLookup(dependencies) {
         seerLookupSkinCategoryIcon.removeAttribute("src");
         seerLookupIllustrationCategoryIcon.hidden = true;
         seerLookupIllustrationCategoryIcon.removeAttribute("src");
-        seerLookupTypeIcon.hidden = false;
-        seerLookupTypeIcon.src = typeIconUrl(typeDetails.id);
-        seerLookupTypeName.textContent = typeDetails.name || "未知";
+        seerLookupTypeIcon.hidden = !typeId;
+        if (typeId) seerLookupTypeIcon.src = typeIconUrl(typeId);
+        seerLookupTypeName.textContent = knownType?.name || "未知";
         petFormArtAnimation?.cancel();
+        startArtProgress();
         loadMonsterImage(seerLookupIllustrationImage, petId, {
             kind: "body",
-            onLoaded: animateForm ? animatePetFormArt : undefined
+            onLoaded() {
+                artProgress.value = 100;
+                hideArtProgress();
+                if (animateForm) animatePetFormArt();
+            },
+            onUnavailable: showArtUnavailable
         });
         seerLookupIllustrationImage.alt = `${petName}立繪`;
         seerLookupSkinMoreInfoButton.hidden = true;
@@ -973,6 +1008,14 @@ export function initSeerLookup(dependencies) {
         seerLookupSection.dataset.petView = "preview";
         seerPetInfoToggle.hidden = false;
         seerPetInfoToggle.disabled = false;
+        if (typeId && !knownType) {
+            fetchSeerElementTypeDetails(typeId).then(type => {
+                if (isCurrent() && currentSeerPetData === pet) seerLookupTypeName.textContent = type.name || "未知";
+            }).catch(error => console.warn("Load preview pet type error:", error));
+        }
+        getAvailablePetForm(petId, true).then(form => {
+            if (isCurrent() && currentSeerPetData === pet) seerPetPreviewForms.hidden = !form;
+        });
     }
 
     function animatePetFormArt() {
@@ -1034,6 +1077,7 @@ export function initSeerLookup(dependencies) {
                     if (!knownType) renderSeerPetInfoIdentity(dialogPetData, type);
                 },
                 onSkills: records => view.showSkills(records),
+                onSkill: (id, record) => view.showSkill(id, record),
                 onItems: records => view.showActivationItems(records),
                 onSoulmarks: records => view.showSoulmarks(records),
                 onAdvance: records => view.showAdvance(records[0]?.record?.base_stats ?? null, null),
@@ -1058,9 +1102,6 @@ export function initSeerLookup(dependencies) {
         if (!Number.isSafeInteger(skinId) || skinId < 1 || !petId || !skinName || !petName || !typeId) {
             throw new Error("SeerAPI 回傳未包含完整的皮膚或所屬精靈資料。");
         }
-        const typeDetails = await fetchSeerElementTypeDetails(typeId);
-        if (requestId !== seerLookupRequestId) return;
-
         currentSeerSkinImageFallback = {
             requestId,
             skinName: String(skin.name).trim(),
@@ -1083,9 +1124,17 @@ export function initSeerLookup(dependencies) {
             seerLookupIllustrationCategoryIcon.hidden = true;
             seerLookupIllustrationCategoryIcon.removeAttribute("src");
         }
-        seerLookupTypeIcon.src = typeIconUrl(typeDetails.id);
+        const context = currentSeerSkinImageFallback;
+        const knownType = getElementTypeCombinations().find(type => type.id === Number(typeId));
+        seerLookupTypeIcon.src = typeIconUrl(typeId);
         seerLookupTypeIcon.hidden = false;
-        seerLookupTypeName.textContent = typeDetails.name || "未知";
+        seerLookupTypeName.textContent = knownType ? convertToTraditionalChinese(knownType.name) : "未知";
+        if (!knownType) {
+            fetchSeerElementTypeDetails(typeId).then(type => {
+                if (currentSeerSkinImageFallback === context) seerLookupTypeName.textContent = type.name || "未知";
+            }).catch(error => console.warn("Load skin preview type error:", error));
+        }
+        startArtProgress();
         loadSeerSkinPreviewImage(seerLookupIllustrationImage, "body", getSeerSkinImageResourceId(skin, "body"));
         seerLookupIllustrationImage.alt = `${skinName}立繪`;
         seerLookupSkinMoreInfoButton.hidden = false;
@@ -1143,6 +1192,10 @@ export function initSeerLookup(dependencies) {
     function loadSeerSkinPreviewImage(image, part, resourceId) {
         const context = currentSeerSkinImageFallback;
         loadSkinImage(image, `https://newseer.61.com/web/monster/${part}/${encodeURIComponent(resourceId)}.png`, {
+            ...(part === "body" ? {
+                onLoaded: hideArtProgress,
+                onUnavailable: showArtUnavailable
+            } : {}),
             isCurrent: () => context === currentSeerSkinImageFallback && context.requestId === seerLookupRequestId,
             fallback: async () => {
                 const pet = await findSeerPetForSkinThumbnailFallback(
@@ -1168,6 +1221,7 @@ export function initSeerLookup(dependencies) {
         seerLookupIllustrationCategoryIcon.removeAttribute("src");
         seerLookupIllustrationImage.hidden = true;
         seerLookupIllustrationImage.removeAttribute("src");
+        hideArtProgress();
         currentSeerInfoUrl = null;
         currentSeerPetId = null;
         currentSeerSkinImageFallback = null;

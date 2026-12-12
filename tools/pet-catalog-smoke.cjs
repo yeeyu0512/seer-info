@@ -117,8 +117,17 @@ const server = http.createServer((req, res) => {
             }
             assert.match(await results.first().textContent(), /聖光靈神SP.*#13311$/);
             const latestRegularPet = results.filter({ hasText: /#28$/ });
-            await latestRegularPet.click();
+            const immediateArt = await latestRegularPet.evaluate(button => {
+                document.querySelector('#seer-lookup-results .seer-lookup-result').click();
+                button.click();
+                const art = document.querySelector('#seer-lookup-illustration-image');
+                if (getComputedStyle(art).visibility !== 'hidden' || document.querySelector('.seer-art-status').hidden) return null;
+                return document.querySelector('#seer-lookup-preview').hidden
+                    ? null : art.src;
+            });
+            assert.match(immediateArt || '', /\/body\/28\.png$/, 'selection starts the visible illustration in the click handler');
             await page.locator('#seer-lookup-preview:not([hidden])').waitFor();
+            await page.locator('#seer-lookup-illustration-image[src$="/body/28.png"]').waitFor({ state: 'visible' });
             const selectedName = await page.locator('#seer-lookup-name').textContent();
             if (width <= 900) {
                 assert.equal(await page.locator('#seer-pet-back-to-results').textContent(), '‹ 返回清單');
@@ -457,7 +466,7 @@ const server = http.createServer((req, res) => {
                 await cold.locator('#seer-lookup-id').press('Enter');
                 await cold.locator('#seer-lookup-preview:not([hidden])').waitFor({ timeout: 5000 });
                 assert.equal(await cold.locator('#seer-lookup-id-result').textContent(), '#817');
-                assert(requests().some(url => url.pathname === '/v1/pet_skin/817'), 'direct lookup tried the detail endpoint first');
+                assert(!requests().some(url => url.pathname === '/v1/pet_skin/817'), 'known skin IDs open from the catalog without a detail request');
                 assert.equal(requests().filter(url => url.pathname === '/v1/pet_skin').length, catalogCalls, 'detail failure reuses the cached catalog');
                 await cold.goto(`${base}/index.html?tab=pet`);
                 const petQuery = cold.locator('#seer-lookup-id');

@@ -47,7 +47,9 @@ test("pet catalog repairs 4959 expanded records from the complete 4960-record in
     assert.equal(first[0].id, 4960);
     assert.deepEqual(progress.at(-1), [4960, 4960]);
     assert.equal(await repo.fetchSeerPetCatalog(), first);
-    assert.equal(calls.length, 27, 'only the incomplete page needs an index and one detail request');
+    assert.equal(calls.filter(url => url.includes("offset=") && !url.includes("expand")).length, 25,
+        'conflicting counts require checking the complete index');
+    assert.deepEqual(calls.filter(url => !url.includes("offset=")), ["https://api.seerapi.com/v1/pet/4950"]);
 });
 
 test("incomplete pet indexes fail without caching and a later complete load can retry", async () => {
@@ -72,7 +74,43 @@ test("pet catalog recovery rejects changed indexes, duplicate indexes and wrong 
 
 test("pet catalogs reject duplicate IDs even when the total count matches", async () => {
     const repo = repository(async () => ({count:2, results:[{id:1}, {id:1}]}));
-    await assert.rejects(repo.fetchSeerPetCatalog(), /重複/);
+    await assert.rejects(repo.fetchSeerPetCatalog(), /索引不完整/);
+});
+
+test("a duplicate within an expanded page is repaired from a unique index", async () => {
+    const repo = repository(async url => {
+        if (url.endsWith("/pet/2")) return { id: 2 };
+        return { count: 2, results: [{ id: 1 }, { id: url.includes("expand") ? 1 : 2 }] };
+    });
+    assert.deepEqual((await repo.fetchSeerPetCatalog()).map(pet => pet.id), [2, 1]);
+});
+
+test("a count change on a full page recovers the additional index page", async () => {
+    const rows = Array.from({ length: 401 }, (_, i) => ({ id: i + 1 }));
+    const repo = repository(async url => {
+        if (url.endsWith("/pet/401")) return rows[400];
+        const query = new URL(url).searchParams;
+        const offset = Number(query.get("offset"));
+        const count = query.has("expand") && offset === 0 ? 400 : 401;
+        return { count, results: rows.slice(offset, offset + 200) };
+    });
+    assert.deepEqual((await repo.fetchSeerPetCatalog()).map(pet => pet.id), rows.map(row => row.id).reverse());
+});
+
+test("missing records across short pages share one detail request budget", async () => {
+    const rows = Array.from({ length: 401 }, (_, i) => ({ id: i + 1 }));
+    let details = 0;
+    const repo = repository(async url => {
+        const parsed = new URL(url);
+        if (parsed.pathname !== "/v1/pet") {
+            details++;
+            return { id: Number(parsed.pathname.split("/").pop()) };
+        }
+        const offset = Number(parsed.searchParams.get("offset"));
+        return { count: rows.length, results: parsed.searchParams.has("expand") ? [] : rows.slice(offset, offset + 200) };
+    });
+    await assert.rejects(repo.fetchSeerPetCatalog(), /超過 200/);
+    assert.equal(details, 0);
 });
 
 test("failed details and paginated catalogs can be retried", async () => {
