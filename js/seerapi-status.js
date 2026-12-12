@@ -3,7 +3,7 @@ import { openDialog, closeDialog, getDialogSession } from "./shared/dialog-motio
 import { enableDialogBackdropClose } from "./shared/dialog-backdrop.js";
 
 async function initSeerApiStatus() {
-    if (await checkSeerApi()) return;
+    if (await checkSeerApi({ retryDelays: [1500, 3000] })) return;
     const dialog = document.createElement("dialog");
     dialog.id = "seerapi-status-dialog";
     dialog.setAttribute("aria-labelledby", "seerapi-status-title");

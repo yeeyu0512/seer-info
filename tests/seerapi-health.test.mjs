@@ -14,10 +14,27 @@ test("checks uncached data and vote endpoints; empty vote rounds remain healthy"
     assert.ok(calls.every(call => call.options.cache === "no-store"));
 });
 
-test("one failed endpoint triggers the warning even when other endpoints work", async () => {
+test("a single check detects a failed endpoint even when other endpoints work", async () => {
     for (const status of [403, 404, 429, 503]) {
         assert.equal(await checkSeerApi({ fetchImpl: async url =>
             url.includes("peak_pool_vote") ? { ok: false, status } : good() }), false);
+    }
+});
+
+test("entry retries only failed endpoints and stops on recovery or the third failure", async () => {
+    for (const failures of [0, 1, 2, 3]) {
+        let votes = 0, pets = 0;
+        const healthy = await checkSeerApi({ retryDelays: [1, 1], fetchImpl: async url => {
+            if (url.includes("peak_pool_vote")) {
+                if (++votes <= failures) throw new TypeError("offline");
+            } else {
+                pets++;
+            }
+            return good();
+        } });
+        assert.equal(healthy, failures < 3);
+        assert.equal(votes, Math.min(3, failures + 1));
+        assert.equal(pets, 1);
     }
 });
 

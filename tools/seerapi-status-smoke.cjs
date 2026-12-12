@@ -25,13 +25,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         const started = Date.now();
         try {
             await latencyPage.goto(base + '/index.html', { waitUntil: 'commit' });
-            await latencyPage.locator('#seerapi-status-dialog').waitFor({ state: 'visible', timeout: 2000 });
-            console.log(`PASS early warning in ${Date.now() - started}ms while external CDN is blocked`);
+            await latencyPage.locator('#seerapi-status-dialog').waitFor({ state: 'visible', timeout: 10000 });
+            assert(Date.now() - started >= 4500);
+            console.log(`PASS confirmed warning in ${Date.now() - started}ms while external CDN is blocked`);
         } finally {
             releaseCdn();
             await latencyContext.close();
         }
-        for (const width of [1440, 1024, 390, 320]) {
+        await Promise.all([1440, 1024, 390, 320].map(async width => {
             const context = await browser.newContext({ viewport: { width, height: width > 900 ? 640 : 740 }, reducedMotion: width < 900 ? 'reduce' : 'no-preference' });
             let state = 'healthy', requests = 0;
             await context.route('**/*', route => {
@@ -81,7 +82,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
             assert.deepEqual(errors, []);
             await context.close();
             console.log(`PASS ${width}px: healthy, partial 404, network failure, retry/recovery, button, Esc, backdrop, layout`);
-        }
+        }));
     } finally {
         await browser?.close();
         await new Promise(resolve => server.close(resolve));
