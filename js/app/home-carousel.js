@@ -46,7 +46,7 @@ export function initHomeCarousel(home, slides = homeCarouselSlides) {
                 media = picture;
             }
             image.draggable = false;
-            image.loading = "eager";
+            image.loading = index === 0 ? "eager" : "lazy";
             image.addEventListener("load", () => { placeholder.hidden = true; });
             image.addEventListener("error", () => {
                 image.hidden = true;

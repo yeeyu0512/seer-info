@@ -5,7 +5,7 @@ import { enableDialogBackdropClose } from "../shared/dialog-backdrop.js";
 import { loadMonsterImage } from "../lookup/skin-image.js";
 
 // Home only routes to the existing tools; lookup remains owned by seer-lookup.
-export function initHome({ seerLookup, activateTab }) {
+export function initHome({ seerLookup, activateTab, whenReady = (_section, run) => run() }) {
     initAbout();
     const navMenus = ["admin-tools", "encyclopedia-nav", "tools-nav"].map(id => document.getElementById(id));
     navMenus.forEach(menu => {
@@ -49,7 +49,8 @@ export function initHome({ seerLookup, activateTab }) {
         activateTab("home-section");
     });
     home.querySelectorAll("[data-home-target]").forEach((button) => {
-        button.addEventListener("click", () => openHomeShortcut(button, { seerLookup, activateTab }));
+        button.addEventListener("click", () => whenReady(button.dataset.homeTarget,
+            () => openHomeShortcut(button, { seerLookup, activateTab })));
     });
     home.querySelectorAll("[data-home-pet-id]").forEach((button) => {
         const portrait = button.querySelector("[data-home-portrait-id]");

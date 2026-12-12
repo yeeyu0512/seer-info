@@ -79,7 +79,16 @@ const server = http.createServer((req, res) => {
                 await page.locator('#seer-pet-type-options [data-pet-type-id="1"]').click();
                 await page.locator('#seer-pet-type-modal').waitFor({ state: 'hidden' });
             };
-            await page.goto(`${base}/index.html?tab=pet`, { waitUntil: 'networkidle' });
+            await page.goto(`${base}/index.html`, { waitUntil: 'networkidle' });
+            const startup = await page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name));
+            for (const path of ['js/seer-lookup.js', 'js/seer-training.js', 'js/competitive-pool.js', 'js/damage/view.js',
+                'js/seer-abnormal.js', 'opencc-js', 'gem-construction.png', 'assets/icons/types/']) {
+                assert(!startup.some(url => url.includes(path)), `homepage should defer ${path}`);
+            }
+            await page.locator('#home-search-open').click();
+            await page.locator('#home-search-input').waitFor();
+            await page.keyboard.press('Escape');
+            await openCatalog();
             await results.first().waitFor();
             const dimensions = selector => page.locator(selector).evaluate(node => {
                 const { width, height } = node.getBoundingClientRect();
@@ -483,6 +492,14 @@ const server = http.createServer((req, res) => {
                 await petInfo.getByText('181', { exact: true }).waitFor();
                 assert.equal(requests().filter(url => url.pathname === '/v1/pet/13311').length, 1, 'form switching reuses API details');
                 await cold.close();
+                for (const [tab, section] of [['damage', 'damage-calculator'], ['training', 'training'],
+                    ['competitive', 'competitive-pool'], ['mintmark', 'seal-encyclopedia'], ['suit', 'suit-encyclopedia'],
+                    ['abnormal', 'abnormal-encyclopedia'], ['types', 'type-chart'], ['about', 'about']]) {
+                    await page.goto(`${base}/index.html?tab=${tab}`);
+                    await page.locator(`#${section}-section`).waitFor({ timeout: 8000 });
+                }
+                await page.locator('#about-login-trigger').evaluate(button => button.click());
+                await page.locator('#login-modal').waitFor();
             }
             await context.close();
             console.log(`${width}px passed: catalog, shared homepage info, selection/search retention, mobile return, type pagination, Taiwan progress, skin layout and overflow`);

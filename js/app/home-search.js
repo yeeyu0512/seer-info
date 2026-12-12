@@ -1,6 +1,7 @@
 import { openDialog, closeDialog } from "../shared/dialog-motion.js";
 import { enableDialogBackdropClose } from "../shared/dialog-backdrop.js";
-import { abnormalUrl, filterAbnormals, validateAbnormalCatalog } from "../seer-abnormal.js";
+import { loadChineseConverters } from "../shared/chinese.js";
+import { abnormalUrl, filterAbnormals, validateAbnormalCatalog } from "../data/abnormal-catalog.js";
 
 export const SEARCH_CATEGORIES = [
     { key: "pet", endpoint: "pet", label: "精靈" },
@@ -51,7 +52,7 @@ export async function searchHomeCategory(category, query, { signal, simplified =
     return { records, more: !numeric && Boolean(data.next) };
 }
 
-export function initHomeSearch({ simplified, traditional }) {
+export function initHomeSearch() {
     const form = document.getElementById("home-search-form");
     const input = document.getElementById("home-search-input");
     const scope = document.getElementById("home-search-scope");
@@ -191,9 +192,22 @@ export function initHomeSearch({ simplified, traditional }) {
         const request = generation;
         controller = new AbortController();
         const activeController = controller;
-        const timer = setTimeout(() => activeController.abort(), 12000);
         results.hidden = false;
         results.setAttribute("aria-busy", "true");
+        status.textContent = "正在搜尋…";
+        let converters;
+        try {
+            converters = await loadChineseConverters();
+        } catch {
+            if (request === generation) {
+                status.textContent = "搜尋元件載入失敗，請重試。";
+                results.removeAttribute("aria-busy");
+            }
+            return;
+        }
+        if (request !== generation) return;
+        const { convertToSimplifiedChinese: simplified, convertToTraditionalChinese: traditional } = converters;
+        const timer = setTimeout(() => activeController.abort(), 12000);
         const tools = scope.value === "all" || scope.value === "tools" ? findHomeTools(query, simplified) : [];
         if (tools.length) {
             const { list } = group("工具");

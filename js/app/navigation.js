@@ -1,20 +1,8 @@
 import { normalizeCompetitiveServer } from "../competitive/servers.js";
 
-export function createNavigation({
-    primaryMainTabs,
-    seerLookup,
-    sealEncyclopediaSection,
-    seerMintmarks,
-    suitEncyclopediaSection,
-    seerSuits,
-    seerAbnormal,
-    typeChartSection,
-    trainingSection,
-    seerTraining,
-    damageCalculator,
-    encyclopediaSubTabs,
-    loadCurrentCompetitivePool,
-}) {
+export function createNavigation(options) {
+    const { primaryMainTabs, sealEncyclopediaSection, suitEncyclopediaSection, typeChartSection,
+        trainingSection, encyclopediaSubTabs, whenReady = (_section, run) => run() } = options;
     const competitivePoolSection = document.getElementById("competitive-pool-section");
     const aboutSection = document.getElementById("about-section");
     const homeSection = document.getElementById("home-section");
@@ -75,11 +63,19 @@ export function createNavigation({
             activateTab("suit-encyclopedia-section");
             return;
         }
-        seerLookup.setMode(mode);
-        activateTab("seer-lookup-section");
+        whenReady("seer-lookup-section", () => {
+            options.seerLookup.setMode(mode);
+            showTab("seer-lookup-section");
+        });
     }
 
-    function activateTab(targetId, { updateUrl = true } = {}) {
+    function activateTab(targetId, settings) {
+        return whenReady(targetId, () => showTab(targetId, settings));
+    }
+
+    function showTab(targetId, { updateUrl = true } = {}) {
+        const { seerLookup, seerMintmarks, seerSuits, seerAbnormal, seerTraining,
+            damageCalculator, loadCurrentCompetitivePool } = options;
         const isLookup = targetId === "seer-lookup-section";
         const isSealEncyclopedia = targetId === "seal-encyclopedia-section";
         const isSuitEncyclopedia = targetId === "suit-encyclopedia-section";
@@ -118,7 +114,7 @@ export function createNavigation({
         if (damageSection) damageSection.hidden = !isDamage;
         if (isDamage) damageCalculator?.load();
         if (isTraining) seerTraining.load();
-        else seerTraining.cancelRestore?.();
+        else seerTraining?.cancelRestore?.();
 
         aboutSection.hidden = !isAbout;
 
@@ -213,20 +209,23 @@ export function createNavigation({
 
         const route = publicRoutes[tab] || publicRoutes.home;
 
-        if (route.mode) {
-            seerLookup.setMode(route.mode);
-        }
+        return whenReady(route.section, () => {
+            const { seerLookup, seerMintmarks, seerSuits, seerTraining } = options;
+            if (route.mode) {
+                seerLookup.setMode(route.mode);
+            }
 
-        const id = params.get("id");
-        if (tab === "pet" && /^[1-9][0-9]{0,9}$/.test(id || "")) seerLookup.searchPetById(id);
-        if (tab === "skin" && /^[1-9][0-9]{0,9}$/.test(id || "")) seerLookup.searchSkinById(id);
-        activateTab(route.section, { updateUrl: false });
-        if (/^[1-9][0-9]{0,9}$/.test(id || "")) {
-            if (tab === "mintmark") void seerMintmarks.searchById(id);
-            if (tab === "suit") void seerSuits.searchById(id);
-        }
-        if (tab === "training" && params.has("build")) seerTraining.restoreBuild(params.get("build"));
-        else seerTraining.cancelRestore?.();
+            const id = params.get("id");
+            if (tab === "pet" && /^[1-9][0-9]{0,9}$/.test(id || "")) seerLookup.searchPetById(id);
+            if (tab === "skin" && /^[1-9][0-9]{0,9}$/.test(id || "")) seerLookup.searchSkinById(id);
+            showTab(route.section, { updateUrl: false });
+            if (/^[1-9][0-9]{0,9}$/.test(id || "")) {
+                if (tab === "mintmark") void seerMintmarks.searchById(id);
+                if (tab === "suit") void seerSuits.searchById(id);
+            }
+            if (tab === "training" && params.has("build")) seerTraining.restoreBuild(params.get("build"));
+            else seerTraining?.cancelRestore?.();
+        });
     }
 
     window.addEventListener("popstate", () => {

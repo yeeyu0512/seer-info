@@ -1,18 +1,17 @@
 import { openDialog, closeDialog } from "./shared/dialog-motion.js";
 import { enableDialogBackdropClose } from './shared/dialog-backdrop.js';
-import { createChineseConverters } from './shared/chinese.js';
-import { Converter } from 'https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/esm/full.js';
-
-const nameConverters = createChineseConverters(Converter);
+import { loadChineseConverters } from './shared/chinese.js';
 
 const dialog = document.getElementById('player-lookup-dialog');
 const card = dialog.querySelector('.player-lookup-card');
 let lastTrigger;
 document.querySelectorAll('[data-open-player-lookup]').forEach(trigger => trigger.addEventListener('click', () => {
     lastTrigger = trigger;
-    import('./player-lookup.js').then(module => module.configurePlayerNameConverters(nameConverters));
     openDialog(dialog);
-    dialog.dispatchEvent(new Event('player-lookup-open'));
+    Promise.all([import('./player-lookup.js'), loadChineseConverters()]).then(([module, converters]) => {
+        module.configurePlayerNameConverters(converters);
+        if (dialog.open) dialog.dispatchEvent(new Event('player-lookup-open'));
+    });
     resizeLookup();
 }));
 document.getElementById('close-player-lookup').addEventListener('click', () => closeDialog(dialog));

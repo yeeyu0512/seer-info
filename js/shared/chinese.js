@@ -1,3 +1,9 @@
+let converters;
+export async function loadChineseConverters() {
+    const { Converter } = await import("https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/esm/full.js");
+    return converters ??= createChineseConverters(Converter);
+}
+
 // Conversion policy is shared; caller-specific null and trim semantics are preserved.
 export function createChineseConverters(Converter) {
     const s2tConverter = Converter({ from: "cn", to: "tw" });

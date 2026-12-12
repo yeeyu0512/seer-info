@@ -120,7 +120,7 @@ export function initSelectionPickers(root = document.body) {
     const scan = () => {
         for (const [select, picker] of active) if (!select.isConnected) { picker.destroy(); active.delete(select); }
         root.querySelectorAll("select:not([hidden]):not([multiple])").forEach(select => {
-            if (instances.has(select) || select.closest(".mint-series-combobox, .flatpickr-calendar")) return;
+            if (instances.has(select) || select.closest("[hidden], .mint-series-combobox, .flatpickr-calendar")) return;
             active.set(select, createSelectionPicker(select));
         });
     };
