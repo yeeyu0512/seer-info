@@ -12,20 +12,17 @@ export function createSessionController({
     const adminLink = document.getElementById("admin-link");
     const logoutButton = document.getElementById("logout-button");
     const loginTrigger = document.getElementById("about-login-trigger");
-    const homeLoginTrigger = document.getElementById("home-login-trigger");
+    const staffLoginTrigger = document.getElementById("staff-login-trigger");
     let administrator = false;
     let revision = 0;
 
     function renderAccess(allowed) {
+        if (administrator !== allowed) adminTools.open = false;
         administrator = allowed;
-        adminTools.hidden = !allowed;
         adminLink.hidden = !allowed;
         logoutButton.hidden = !allowed;
         if (loginTrigger) loginTrigger.hidden = allowed;
-        if (homeLoginTrigger) homeLoginTrigger.hidden = allowed;
-        if (!allowed) {
-            adminTools.open = false;
-        }
+        if (staffLoginTrigger) staffLoginTrigger.hidden = allowed;
     }
 
     async function checkSession() {

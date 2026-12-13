@@ -75,5 +75,6 @@ test("late restores and cancelled restores cannot replace newer selections",asyn
     assert.deepEqual(applied,[2]);
     const cancelled=restorer.restore(encodeShareConfig(config()));restorer.cancel();pending[2]();await cancelled;
     assert.deepEqual(applied,[2]);
+    assert.match(messages.at(-1),/停止還原/);
     await restorer.restore("bad!");assert.match(messages.at(-1),/還原失敗/);
 });

@@ -98,7 +98,11 @@ export function createMintmarkSeriesSearch(container) {
     });
     function onKeydown(event) {
         focusTarget = event.currentTarget;
-        if (event.key === "Escape") {close();return;}
+        if (event.key === "Escape" && !list.hidden) {
+            event.preventDefault();
+            close();
+            return;
+        }
         if (event.key === "Tab") {close();return;}
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
             event.preventDefault();

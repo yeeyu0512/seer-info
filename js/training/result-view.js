@@ -7,6 +7,7 @@ function recalculate() {
         const ev = vector(query("[data-ev]"));
         const total = STATS.reduce((sum,[key]) => sum + (ev[key] || 0), 0);
         query("[data-ev-total]").textContent = `${total} / 510`;
+        query(".training-ev-footer progress").value = total;
         query("[data-ev-total]").classList.toggle("is-invalid", total > 510);
         query("[data-ev-remaining]").textContent = total > 510 ? "總學習力已超過上限，請先減少分配。" : `剩餘 ${510 - total} 點；點擊「補滿」分配至該項，單項最多 255。`;
         for (const button of query("[data-ev]").querySelectorAll("[data-ev-fill]")) {
@@ -55,7 +56,11 @@ function recalculate() {
                 result = calculateTraining({race:activeRace(),ev,iv:query("[data-iv]").value === "" ? NaN : Number(query("[data-iv]").value),nature:nature.attributes || {},sources,suit,hpTraining});
             } catch(error) { query("[data-error]").textContent = error.message; }
         }
-        for (const [key] of STATS) query(`[data-result="${key}"]`).textContent = result ? result[getResultMode()][key] : "—";
+        for (const [key] of STATS) {
+            const value = result ? result[getResultMode()][key] : "—";
+            query(`[data-result="${key}"]`).textContent = value;
+            query(`[data-summary="${key}"]`).textContent = value;
+        }
     }
     return {recalculate};
 }

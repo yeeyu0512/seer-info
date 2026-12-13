@@ -5,7 +5,7 @@ import { createAuthView } from '../js/account/auth-view.js';
 
 function setup(login = async () => ({ error: null })) {
     const timers = [];
-    const nodes = new Map(['login-modal', 'email', 'password', 'login-message', 'login-button', 'about-login-trigger', 'home-login-trigger', 'login-close']
+    const nodes = new Map(['login-modal', 'email', 'password', 'login-message', 'login-button', 'about-login-trigger', 'staff-login-trigger', 'login-close']
         .map(id => [id, {
             hidden: true, value: '', textContent: '', disabled: false, events: {},
             classList: (() => {
@@ -25,14 +25,16 @@ function setup(login = async () => ({ error: null })) {
     return { get: id => nodes.get(id), calls, view, finishAnimation: () => timers.splice(0).forEach(callback => callback()) };
 }
 
-test('home staff shortcut opens the shared login and Escape dismisses it', () => {
+test('staff menu opens the shared login, and Escape returns focus to the summary', () => {
     const ui = setup();
-    ui.get('home-login-trigger').events.click();
+    const summary = { focus() { this.focused = true; } };
+    ui.get('staff-login-trigger').events.click({ currentTarget: { closest: () => ({ querySelector: () => summary }) } });
     assert.equal(ui.get('login-modal').hidden, false);
     assert.equal(ui.get('email').focused, true);
     ui.get('login-modal').events.keydown({ key: 'Escape' });
     ui.finishAnimation();
     assert.equal(ui.get('login-modal').hidden, true);
+    assert.equal(summary.focused, true);
 });
 
 test('staff login opens and authenticates using only email and password', async () => {

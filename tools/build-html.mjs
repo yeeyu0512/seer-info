@@ -10,7 +10,7 @@ const catalog = ['pet', 'skin', 'mintmark', 'suit', 'abnormal'];
 const tools = ['competitive', 'types', 'training', 'damage'];
 const stylesBySection = {
     11: ['types','damage'], 12: ['training'], 14: ['about'], 15: ['damage'],
-    17: ['abnormal'], 18: ['competitive'], 19: ['pet','skin']
+    17: ['abnormal'], 18: ['competitive'], 19: ['pet','skin'], 23: ['changelog']
 };
 function styles(page) {
     const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
@@ -40,13 +40,17 @@ export function renderIndex(page = 'home') {
     const slots = {
         page, styles: styles(page), content, dialogs: dialogs[page]?.() || '',
         catalogStyle: isCatalog ? '    <link rel="stylesheet" href="./css/catalog.css">' : '',
-        header: components('header').replace('{{staffLogin}}', page === 'home' ? components('staff-login') : ''),
+        header: components('header').replace('{{staffLogin}}', components('staff-login').trimEnd().replace(/^/gm, '                        ')),
         footer: components('footer'),
         login: components('login'), player: components('player')
     };
     const html = source('index').replace(/\{\{(\w+)\}\}/g, (_, key) => slots[key]);
     if (page === 'home') return html;
-    return html.replaceAll('賽爾號資訊站｜精靈圖鑑、模擬培養與實用工具', pages[page].title + '｜賽爾號資訊站')
+    const description = '收錄賽爾號資訊站的功能更新、調整與修正。';
+    const pageHtml = page === 'changelog'
+        ? html.replace(/((?:name|property)="(?:og:)?description" content=")[^"]+/g, '$1' + description)
+        : html;
+    return pageHtml.replaceAll('賽爾號資訊站｜精靈圖鑑、模擬培養與實用工具', pages[page].title + '｜賽爾號資訊站')
         .replace(/(rel="canonical" href="|property="og:url" content=")https:\/\/seerinfo\.app\//g,
             '$1https://seerinfo.app/' + pageFile(page));
 }

@@ -122,19 +122,19 @@ span.flatpickr-weekday {
 
 .flatpickr-day:hover,
 .flatpickr-day:focus {
-    border-color: rgba(168, 176, 255, .45);
-    background: rgba(147, 135, 255, .18);
+    border-color: rgba(0, 151, 170, 0.45);
+    background: rgba(0, 151, 170, 0.18);
 }
 
 .flatpickr-day.today {
-    border-color: var(--primary-light);
+    border-color: #70d9e5;
 }
 
 .flatpickr-day.selected,
 .flatpickr-day.selected:hover {
-    border-color: var(--primary);
+    border-color: #007b8d;
     color: white;
-    background: var(--primary-dark);
+    background: #007b8d;
 }
 
 .flatpickr-time {

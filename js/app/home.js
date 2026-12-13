@@ -1,11 +1,11 @@
+import { fetchChangelog } from "../data/changelog.js";
 import { openDialog, closeDialog } from "../shared/dialog-motion.js";
 import { initHomeCarousel } from "./home-carousel.js";
-import { pageFile, pageForSection } from "./pages.js";
 import { enableDialogBackdropClose } from "../shared/dialog-backdrop.js";
 import { loadMonsterImage } from "../lookup/skin-image.js";
 
 // Home only routes to the existing tools; lookup remains owned by seer-lookup.
-export function initHome({ seerLookup }) {
+export function initHome({ seerLookup, activateTab }) {
     const home = document.getElementById("home-section");
     initHomeCarousel(home);
     loadOfficialNews(home);
@@ -13,6 +13,7 @@ export function initHome({ seerLookup }) {
     const botGuide = document.getElementById("bot-guide");
     const botGuideOpener = document.getElementById("open-bot-guide");
     botGuideOpener.addEventListener("click", () => openDialog(botGuide));
+    enableDialogBackdropClose(botGuide);
     document.getElementById("close-bot-guide").addEventListener("click", () => closeDialog(botGuide));
     botGuide.addEventListener("close", () => botGuideOpener.focus({ preventScroll: true }));
     const gemDialog = document.getElementById("home-gem-dialog");
@@ -23,7 +24,7 @@ export function initHome({ seerLookup }) {
     enableDialogBackdropClose(gemDialog);
     home.querySelectorAll("[data-home-target]").forEach(button => {
         button.addEventListener("click", () => {
-            window.location.assign(pageFile(pageForSection(button.dataset.homeTarget, button.dataset.homeMode)));
+            activateTab(button.dataset.homeTarget, { mode: button.dataset.homeMode });
         });
     });
     home.querySelectorAll("[data-home-pet-id]").forEach((button) => {
@@ -77,114 +78,25 @@ async function loadOfficialNews(home) {
 }
 
 async function loadChangelog(home) {
-    const previewList = home.querySelector(".home-update-log");
-    const fullList = document.getElementById("changelog-full-list");
-    const dialog = document.getElementById("changelog-dialog");
-    const openButton = document.getElementById("open-changelog-button");
-    const closeButton = document.getElementById("close-changelog-button");
-
-    if (!previewList || !fullList || !dialog || !openButton || !closeButton) {
-        console.warn("Changelog elements not found");
-        return;
-    }
-
-    // 開啟與關閉完整更新紀錄
-    openButton.addEventListener("click", () => openDialog(dialog));
-    closeButton.addEventListener("click", () => closeDialog(dialog));
-
-    function appendDetails(parent, values, forceList = false) {
-        if (!Array.isArray(values)) return;
-        const entries = values.filter(detail => typeof detail === "string" ? detail.trim()
-            : typeof detail?.text === "string" && detail.text.trim());
-        if (!entries.length) return;
-        const paragraph = entries.length === 1 && typeof entries[0] === "string" && !forceList;
-        const details = document.createElement(paragraph ? "p" : "ul");
-        details.className = paragraph ? "changelog-description" : "changelog-details";
-        if (paragraph) details.textContent = entries[0];
-        else entries.forEach(detail => {
-            const item = document.createElement("li");
-            if (typeof detail === "string") item.textContent = detail;
-            else {
-                const label = document.createElement("span");
-                label.className = "changelog-group-label";
-                label.textContent = detail.text;
-                item.append(label);
-                appendDetails(item, detail.details, true);
-            }
-            details.append(item);
-        });
-        parent.append(details);
-    }
-
-    // details 可包含文字，或含子項目的 { text, details }。
-    function createEntry(entry, showDetails = false) {
-        const li = document.createElement("li");
-        const time = document.createElement("time");
-        const content = document.createElement("div");
-        const title = document.createElement("h3");
-
-        time.dateTime = entry.date;
-        time.textContent = entry.date.slice(5).replace("-", " / ");
-
-        title.textContent = entry.title;
-        content.append(title);
-
-        if (showDetails) {
-            appendDetails(content, entry.details);
-        }
-
-        li.append(time, content);
-        return li;
-    }
-
+    const list = home.querySelector(".home-update-log");
     try {
-        const response = await fetch(
-            new URL("../../data/changelog.json", import.meta.url)
-        );
-
-        if (!response.ok) {
-            throw new Error(`Changelog request failed: ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        if (!Array.isArray(data.entries)) {
-            throw new Error("Invalid changelog data");
-        }
-
-        const entries = data.entries
-            .filter(entry =>
-                entry &&
-                typeof entry.date === "string" &&
-                /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
-                typeof entry.title === "string" &&
-                entry.title.trim()
-            )
-            .sort((a, b) => b.date.localeCompare(a.date));
-
-        if (!entries.length) {
-            throw new Error("No changelog entries");
-        }
-
-        // 首頁：最新四筆，只顯示日期及標題
-        previewList.replaceChildren(
-            ...entries.slice(0, 4).map(entry => createEntry(entry))
-        );
-
-        // 完整紀錄：所有更新，包含詳細內容
-        fullList.replaceChildren(
-            ...entries.map(entry => createEntry(entry, true))
-        );
-
+        const entries = await fetchChangelog();
+        list.replaceChildren(...entries.slice(0, 4).map(entry => {
+            const row = document.createElement("li");
+            const date = document.createElement("time");
+            date.dateTime = entry.date;
+            date.textContent = entry.date.slice(5).replace("-", " / ");
+            const title = document.createElement("h3");
+            title.textContent = entry.title;
+            const content = document.createElement("div");
+            content.append(title);
+            row.append(date, content);
+            return row;
+        }));
     } catch (error) {
         console.warn("Changelog loading failed:", error);
-
-        const previewError = document.createElement("li");
-        previewError.textContent = "目前無法載入更新紀錄。";
-        previewList.replaceChildren(previewError);
-
-        const fullError = document.createElement("li");
-        fullError.textContent = "目前無法載入完整更新紀錄。";
-        fullList.replaceChildren(fullError);
+        const row = document.createElement("li");
+        row.textContent = "目前無法載入更新紀錄。";
+        list.replaceChildren(row);
     }
 }

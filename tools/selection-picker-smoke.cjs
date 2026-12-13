@@ -91,7 +91,7 @@ const server = http.createServer((req, res) => {
             assert.equal(await page.evaluate(() => document.querySelector('dialog').open), false);
             await page.evaluate(async () => {
                 const { initDamageCalculator } = await import('/js/damage/view.js');
-                const source = new DOMParser().parseFromString(await (await fetch('/index.html')).text(), 'text/html');
+                const source = new DOMParser().parseFromString(await (await fetch('/damage.html')).text(), 'text/html');
                 document.body.append(source.querySelector('#type-calc-modal'));
                 const root = document.createElement('section'); root.id = 'damage-check';
                 document.body.append(root); initDamageCalculator(root);
@@ -204,6 +204,9 @@ const server = http.createServer((req, res) => {
             await openSeries();
             assert.equal(await page.locator('.mint-series-combobox input').evaluate(node => node === document.activeElement), false);
             await page.screenshot({ path: path.join(process.env.TEMP || root, `series-training-${width}.png`) });
+            await page.keyboard.press('Escape');
+            assert.equal(await page.locator('dialog[aria-labelledby=training-mint-title]').isVisible(), true);
+            assert.equal(await page.locator('.mint-series-options').isVisible(), false);
             assert.deepEqual(errors, []);
             console.log(`${width}px passed: selection only, keyboard, same-width menu, disabled, dynamic options, restored values, dialog focus`);
             await page.close();

@@ -82,18 +82,27 @@ export async function resolveShareConfig(config,{fetchCached,suitHasEye}) {
 }
 
 export function createShareRestorer({resolve,apply,onStatus}) {
-    let version = 0;
+    let version = 0, pending = false;
     return {
-        cancel() { version++; },
+        cancel() {
+            version++;
+            if (pending) onStatus("已停止還原分享配置。", "cancelled");
+            pending = false;
+        },
         async restore(encoded) {
             const request = ++version;
-            onStatus("正在還原分享配置…");
+            pending = true;
+            onStatus("正在還原分享配置…", "loading");
             try {
                 const config = decodeShareConfig(encoded), records = await resolve(config);
                 if (request !== version) return;
                 await apply(config,records,() => request === version);
-                if (request === version) onStatus("分享配置已還原，可以繼續修改。");
-            } catch(error) { if (request === version) onStatus(`分享配置還原失敗：${error.message}`); }
+                if (request === version) onStatus("分享配置已還原，可以繼續修改。", "success");
+            } catch(error) {
+                if (request === version) onStatus(`分享配置還原失敗：${error.message}`, "error");
+            } finally {
+                if (request === version) pending = false;
+            }
         }
     };
 }

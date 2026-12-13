@@ -8,7 +8,7 @@
 .competitive-content-tabs [aria-pressed="true"] {
     color: var(--text);
     border-color: var(--border-hover);
-    background: rgba(130, 113, 244, .22);
+    background: rgba(0, 151, 170, 0.22);
 }
 .competitive-vote-toolbar { justify-content: space-between; gap: 12px 20px; margin-top: 16px; }
 .competitive-vote-tabs { gap: 20px; border-bottom: 1px solid var(--border); }
@@ -21,7 +21,7 @@
 .competitive-vote-tabs .competitive-pool-type-tab.is-active { color: var(--text); background: transparent; border: 0; box-shadow: none; }
 .competitive-vote-tabs .competitive-pool-type-tab.is-active::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
-    background: var(--primary-light); border-radius: 2px;
+    background: #70d9e5; border-radius: 2px;
 }
 .competitive-vote-top-n { color: var(--text-secondary); font-size: 11px; font-weight: 400; white-space: nowrap; }
 #competitive-vote-refresh { flex: 0 0 auto; }
@@ -79,7 +79,7 @@
     display: block; padding: 0; border: 0; border-radius: 0; background: transparent;
     box-shadow: none; color: var(--text); text-align: left; font: inherit; overflow-wrap: anywhere;
 }
-.competitive-vote-pet button:hover { color: var(--primary-light); transform: none; box-shadow: none; }
+.competitive-vote-pet button:hover { color: #70d9e5; transform: none; box-shadow: none; }
 .competitive-vote-id { display: block; margin-top: 4px; color: var(--text-secondary); font-size: 12px; }
 .competitive-vote-count { font-size: 18px; white-space: nowrap; }
 .competitive-vote-count small { color: var(--text-secondary); font-size: 12px; margin-left: 6px; }

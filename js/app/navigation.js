@@ -60,6 +60,9 @@ export function createNavigation(options) {
     }
 
     function activateTab(targetId, settings) {
+        if (page && targetId === publicRoutes.damage.section && publicRoutes.damage.maintenance) {
+            return options.showDamageMaintenance();
+        }
         if (page) return window.location.assign(pageFile(pageForSection(targetId, settings?.mode)));
         return whenReady(targetId, () => showTab(targetId, settings));
     }
@@ -87,7 +90,7 @@ export function createNavigation(options) {
                         ? "type-chart"
                         : isLookup || isSealEncyclopedia || isSuitEncyclopedia || isAbnormalEncyclopedia
                             ? "encyclopedia"
-                            : "home";
+                            : targetId === "changelog-section" ? null : "home";
 
         if (competitivePoolSection) competitivePoolSection.hidden = !isCompetitive;
         if (homeSection) homeSection.hidden = !isHome;

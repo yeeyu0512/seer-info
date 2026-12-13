@@ -102,20 +102,18 @@ img.logo-mark {
     border: 1px solid rgba(255,255,255,.13);
     border-radius: 10px;
     color: white;
-    background: linear-gradient(135deg, #b8b0ff, #7966f1 53%, #6048d3);
-    box-shadow: 0 10px 25px rgba(91, 72, 211, .27), inset 0 1px rgba(255,255,255,.24);
+    background: #007b8d;
     font-size: 13px;
     font-weight: 700;
     letter-spacing: 0;
     text-decoration: none;
     text-transform: none;
-    transition: transform .2s, box-shadow .2s;
+    transition: background-color .16s;
 }
 
 .header-actions .admin-home-link:hover {
     color: white;
-    box-shadow: 0 14px 32px rgba(91, 72, 211, .38), inset 0 1px rgba(255,255,255,.28);
-    transform: translateY(-1px);
+    background: #006675;
 }
 
 .header-status,
@@ -257,23 +255,6 @@ img.logo-mark {
 .character-form input:focus {
     border-color: var(--primary-light);
     box-shadow: 0 0 0 3px rgba(147,135,255,.13);
-}
-
-button,
-.primary-button {
-    border: 1px solid rgba(255,255,255,.13);
-    background: linear-gradient(135deg, #b8b0ff, #7966f1 53%, #6048d3);
-    box-shadow: 0 10px 25px rgba(91, 72, 211, .27), inset 0 1px rgba(255,255,255,.24);
-}
-
-button:hover,
-.primary-button:hover { box-shadow: 0 14px 32px rgba(91, 72, 211, .38), inset 0 1px rgba(255,255,255,.28); }
-
-.secondary-button {
-    border-color: rgba(196,191,255,.23);
-    color: #d5d1ff;
-    background: rgba(147,135,255,.11);
-    box-shadow: none;
 }
 
 #character-list {

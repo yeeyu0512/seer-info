@@ -66,14 +66,15 @@
         {
             "imports": {
                 "./js/shared/seerapi-health.js": "./js/shared/seerapi-health.js?v=20261212_retry",
-                "./js/app/home.js": "./js/app/home.js?v=20261213_pages",
+                "./js/app/home.js": "./js/app/home.js?v=20261213_changelog",
                 "./js/app/home-search.js": "./js/app/home-search.js?v=20261213_pages",
                 "./js/app/home-carousel.js": "./js/app/home-carousel.js?v=20261213_pages",
                 "./js/shared/selection-picker.js": "./js/shared/selection-picker.js?v=20261213_pages",
                 "./js/supabase.js": "./js/supabase.js?v=20261213_pages",
-                "./js/account/auth-view.js": "./js/account/auth-view.js?v=20261103_login_only",
+                "./js/account/auth-view.js": "./js/account/auth-view.js?v=20261213_staff_menu",
                 "./js/shared/chinese.js": "./js/shared/chinese.js?v=20261213_pages",
-                "./js/app/navigation.js": "./js/app/navigation.js?v=20261213_pages",
+                "./js/app/session-controller.js": "./js/app/session-controller.js?v=20261213_staff_menu",
+                "./js/app/navigation.js": "./js/app/navigation.js?v=20261213_changelog",
                 "./js/lookup/pet-info-view.js": "./js/lookup/pet-info-view.js?v=20261213_details",
                 "./js/seer-lookup.js": "./js/seer-lookup.js?v=20261213_details",
                 "./js/lookup/repository.js": "./js/lookup/repository.js?v=20261213_details",
@@ -83,8 +84,8 @@
             }
         }
     </script>
-    <link rel="stylesheet" href="./css/home-portal.css">
-    <link rel="stylesheet" href="./css/portal-pages.css">
+    <link rel="stylesheet" href="./css/home-portal.css?v=20261213_staff_menu">
+    <link rel="stylesheet" href="./css/portal-pages.css?v=20261213_staff_menu">
 
 </head>
 
@@ -145,14 +146,19 @@
                         <path d="M20.9 13.4A9 9 0 0 1 10.6 3.1a9 9 0 1 0 10.3 10.3Z"/>
                     </svg>
                 </button>
-                <details id="admin-tools" class="admin-nav" hidden>
+                <details id="admin-tools" class="admin-nav">
                     <summary aria-label="站務選單" title="站務選單">
                         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
                             <circle cx="12" cy="8" r="4"/>
                             <path d="M4 21v-1a8 6 0 0 1 16 0v1"/>
                         </svg>
                     </summary>
-                    <div class="admin-nav-menu" aria-label="管理選單">
+                    <div class="admin-nav-menu" aria-label="站務選項">
+                        <button id="staff-login-trigger" type="button" aria-label="站務登入" title="站務登入" aria-haspopup="dialog" aria-controls="login-modal">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                                <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5M3 12h12m-5-5 5 5-5 5" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
                         <a id="admin-link" href="./admin.html" aria-label="後台" title="後台" hidden>
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                 <rect x="3" y="3" width="7" height="10" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/>
@@ -301,7 +307,7 @@
         <a class="site-privacy-link" href="./privacy.html">隱私權政策</a>
     </footer>
 
-    <script type="module" src="./js/main.js?v=20261213_pages"></script>
+    <script type="module" src="./js/main.js?v=20261213_changelog"></script>
     <dialog id="lookup-explanation" class="lookup-explanation" aria-labelledby="lookup-explanation-title">
         <h2 id="lookup-explanation-title">查詢原理</h2>
         <p>選擇台服或陸服後，由伺服器上的測試帳號向對應遊戲伺服器查詢玩家資料。台服需要驗證碼時，由查詢者填寫。</p>

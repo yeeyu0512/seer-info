@@ -45,7 +45,6 @@ body:has(#home-section:not([hidden])) {
         }
     }
     .primary-main-tabs > #theme-toggle,
-    .primary-main-tabs > #home-login-trigger:not([hidden]),
     .primary-main-tabs > #admin-tools > summary {
         display: grid;
         place-items: center;

@@ -1,4 +1,5 @@
 import { openDialog, closeDialog } from "./shared/dialog-motion.js";
+import { enableDialogBackdropClose } from "./shared/dialog-backdrop.js";
 import { createShareUrl, resolveShareConfig, createShareRestorer } from "./training/share-config.js";
 import {trainingDescription as description, trainingSource} from "./training/model.js";
 import { fillLearningEffort } from "./training/learning-effort.js";
@@ -23,6 +24,36 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     let natures = [], naturePending, advancedStats = null, petVersion = 0, resultMode = "PVP", selectedSkin = null;
     root.innerHTML = trainingTemplate();
     const query = selector => root.querySelector(selector);
+    const breakdown = query("#training-breakdown");
+    query("[data-open-breakdown]").addEventListener("click", () => openDialog(breakdown));
+    query("[data-close-breakdown]").addEventListener("click", () => closeDialog(breakdown));
+    const help = query(".training-team-help");
+    const tip = query("#training-team-tip");
+    const helpButton = help.querySelector("button");
+    help.addEventListener("pointerenter", event => {
+        if (event.pointerType === "mouse") tip.hidden = false;
+    });
+    help.addEventListener("pointerleave", () => {
+        if (!helpButton.matches(":focus-visible")) tip.hidden = true;
+    });
+    helpButton.addEventListener("focus", () => { tip.hidden = false; });
+    helpButton.addEventListener("click", () => { tip.hidden = false; });
+    helpButton.addEventListener("blur", () => { tip.hidden = true; });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") tip.hidden = true;
+    });
+    document.addEventListener("pointerdown", event => {
+        if (!help.contains(event.target)) tip.hidden = true;
+    });
+    const switches = root.querySelectorAll(".training-switch button");
+    for (const button of switches) {
+        button.addEventListener("click", () => {
+            for (const option of switches) {
+                option.setAttribute("aria-pressed", String(option === button));
+                query("#" + option.getAttribute("aria-controls")).hidden = option !== button;
+            }
+        });
+    }
     const vector = element => Object.fromEntries([...element.querySelectorAll("[data-stat]")].map(input => [input.dataset.stat, input.value === "" ? NaN : Number(input.value)]));
     const name = record => traditional(record.name);
     const source = (record, kind) => trainingSource(record, kind, name);
@@ -63,7 +94,20 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     function activeRace() {
         return query("[data-race-mode]").value === "advance" && advancedStats ? advancedStats : selected.get("pet")?.base_stats;
     }
-    function renderRace() {
+    let autoOffense = false;
+    function applyTeamDefaults(newPet = false) {
+        const race = activeRace();
+        if (!autoOffense || !race) return;
+        const secondary = Number(race.sp_atk) > Number(race.atk) ? "atk" : "sp_atk";
+        for (const input of root.querySelectorAll("[data-extra] input[data-stat]")) {
+            const key = input.dataset.stat;
+            if (newPet || key === "atk" || key === "sp_atk") {
+                input.value = key === secondary ? 0 : teamLimits[key];
+            }
+        }
+    }
+    function renderRace(newPet = false) {
+        applyTeamDefaults(newPet);
         const pet = selected.get("pet"), race = activeRace();
         query(".training-race-stats").replaceChildren();
         for (const [key,label] of STATS) {
@@ -108,7 +152,8 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
             query("[data-race-retry]").hidden = true;
             const preview = query(".training-pet"); preview.hidden = false; preview.querySelector("img").alt = name(record); preview.querySelector("strong").textContent = name(record); preview.querySelector("p").textContent = `#${record.id} · 種族值總和 ${record.base_stats?.total ?? "—"}`;
             selectedSkin = null; query("[data-pet-select]").hidden = false; updateAppearance(); query("[data-skin-select]").disabled = false;
-            renderRace();
+            autoOffense = !restored;
+            renderRace(true);
             if (!restored && record.advance?.id != null) loadAdvance(record);
         } else if (id.startsWith("mint")) {
             renderMintSlot(Number(id.slice(4)));
@@ -144,6 +189,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     }});
     query("[data-ev-clear]").addEventListener("click", () => { query("[data-ev]").querySelectorAll("input").forEach(input => input.value = 0); recalculate(); });
     query("[data-team-fill-all]").addEventListener("click", () => {
+        autoOffense = false;
         const inputs = [...query("[data-extra]").querySelectorAll("input[data-stat]")];
         const full = inputs.every(input => input.value !== "" && Number(input.value) === teamLimits[input.dataset.stat]);
         for (const input of inputs) input.value = full ? 0 : teamLimits[input.dataset.stat];
@@ -151,6 +197,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     });
     for (const button of root.querySelectorAll("[data-team-fill]")) button.addEventListener("click", () => {
         const key = button.dataset.teamFill;
+        if (key === "atk" || key === "sp_atk") autoOffense = false;
         query(`[data-extra] input[data-stat="${key}"]`).value = teamLimits[key];
         recalculate();
     });
@@ -169,6 +216,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     root.addEventListener("input", event => {
         const input = event.target;
         if (!input.matches('input[type="number"]')) return;
+        if (input.closest("[data-extra]") && ["atk", "sp_atk"].includes(input.dataset.stat)) autoOffense = false;
         if (input.closest("[data-ev]")) input.value = Math.max(0,Math.min(255,Math.trunc(Number(input.value))));
         if (input.closest("[data-extra]") && input.value !== "") input.value = Math.max(0,Math.min(teamLimits[input.dataset.stat],Math.trunc(Number(input.value))));
         if (input.matches("[data-hp-training]") && input.value !== "") input.value = Math.max(0,Math.min(20,Math.trunc(Number(input.value))));
@@ -217,7 +265,13 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         }).catch(() => { naturePending = null; query(".training-nature-note").textContent = "個性載入失敗，重新進入頁籤可重試。"; });
         await naturePending;
     }
-    const feedback = message => { const status = query("[data-share-status]"); status.hidden = false; status.textContent = message; };
+    const feedback = (message, state = "notice") => {
+        const status = query("[data-share-status]");
+        status.dataset.state = state;
+        status.classList.toggle("training-restore-loading", state === "loading");
+        status.textContent = message;
+        status.hidden = false;
+    };
     const restorer = createShareRestorer({
         resolve: async config => { await load(); if (!natures.some(item => item.id === config.nature)) throw new Error("個性資料載入失敗或不存在。"); return resolveShareConfig(config,{fetchCached,suitHasEye}); },
         onStatus: feedback,
@@ -266,6 +320,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
             await navigator.clipboard.writeText(url); feedback("分享連結已複製到剪貼簿。");
         } catch(error) { feedback(`無法分享配置：${error.message}`); }
     });
+    root.querySelectorAll("dialog").forEach(enableDialogBackdropClose);
     return {load, restoreBuild:encoded => restorer.restore(encoded), cancelRestore:() => restorer.cancel()};
 
 }

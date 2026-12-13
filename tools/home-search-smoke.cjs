@@ -22,21 +22,45 @@ const server = http.createServer((req, res) => {
             await page.locator(`#home-search-scope-options [data-value="${value}"]`).click();
         };
         await page.goto(base + '/index.html', { waitUntil: 'networkidle' });
-        await page.locator('#open-changelog-button').click();
-        const latestLog = page.locator('#changelog-full-list > li').first();
-        const nestedList = latestLog.locator(':scope > div > .changelog-details');
-        const expectedLog = JSON.parse(fs.readFileSync(path.join(root, 'data/changelog.json'), 'utf8')).entries[0];
-        const expectedGroups = expectedLog.details.filter(item => typeof item === 'object');
-        assert.equal(await nestedList.locator(':scope > li').count(), expectedGroups.length);
+        await page.waitForFunction(() => document.querySelectorAll(".home-update-log h3").length === 4);
+        await page.locator('#open-changelog-link').click();
+        await page.waitForURL('**/changelog.html');
+        const latestLog = page.locator('#changelog-timeline > li').first();
+        await latestLog.waitFor();
+        assert.equal(await latestLog.locator('details').getAttribute('open'), '');
+        const entries = JSON.parse(fs.readFileSync(path.join(root, 'data/changelog.json'), 'utf8')).entries;
+        const latestMonth = entries.map(entry => entry.date).sort().at(-1).slice(0, 7);
+        assert.equal(await page.locator('#changelog-timeline > li').count(), entries.filter(entry => entry.date.startsWith(latestMonth)).length);
+        const grouped = entries.find(entry => entry.details.some(item => typeof item === 'object'));
+        const month = page.locator(`#changelog-months [data-month="${grouped.date.slice(0, 7)}"]`);
+        if (grouped.date.slice(0, 7) !== latestMonth) {
+            await month.locator('summary').click();
+            assert.ok(await month.locator('.changelog-month-timeline > li').count());
+        }
+        const groupRow = page.locator(`[data-update-date="${grouped.date}"]`);
+        const nestedList = groupRow.locator('.changelog-body > .changelog-details');
+        const expectedGroups = grouped.details.filter(item => typeof item === 'object');
+        assert.equal(await nestedList.locator(':scope > li').count(), grouped.details.length);
         assert.deepEqual(await nestedList.locator(':scope > li > .changelog-group-label').allTextContents(), expectedGroups.map(group => group.text));
         assert.equal(await nestedList.locator(':scope > li > ul > li').count(), expectedGroups.reduce((count, group) => count + group.details.length, 0));
-        assert.equal(await latestLog.locator('h4').count(), 0, 'categories are bullet items, not headings');
-        assert.equal(await page.locator('#changelog-full-list > li').nth(1).locator('.changelog-details > li').count() > 0, true, 'legacy flat entries still render');
+        const olderLog = page.locator('#changelog-timeline > li').nth(1);
+        assert.equal(await olderLog.locator('details').getAttribute('open'), null);
+        assert.ok(await olderLog.locator('.changelog-details > li').count(), 'legacy flat entries still render');
+        await olderLog.locator('summary').focus();
+        await page.keyboard.press('Enter');
+        assert.equal(await olderLog.locator('details').getAttribute('open'), '');
         for (const width of [1440, 390, 320]) {
             await page.setViewportSize({ width, height: 1000 });
-            assert.equal(await page.locator('#changelog-dialog').evaluate(node => node.scrollWidth <= node.clientWidth), true, 'nested bullets fit the viewport');
+            assert.equal(await page.locator('#changelog-section').evaluate(node => node.scrollWidth <= node.clientWidth), true, 'nested bullets fit the viewport');
         }
-        await page.locator('#close-changelog-button').click();
+        assert.equal(await page.locator('#changelog-section a').count(), 0, 'links are not repeated in the log panel');
+        const oldDate = await olderLog.getAttribute('data-update-date');
+        await page.goto(base + '/changelog.html#update-' + oldDate);
+        await page.reload();
+        await latestLog.locator('details[open]').waitFor();
+        assert.equal(await olderLog.locator('details').getAttribute('open'), null);
+        await page.locator('.site-header a.logo').click();
+        await page.waitForURL('**/index.html');
         await page.setViewportSize({ width: 1440, height: 1100 });
         for (const [opener, modal, field, close] of [
             ['#home-search-open', '#home-search-dialog', '#home-search-input', '#home-search-close'],

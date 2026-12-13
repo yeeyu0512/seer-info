@@ -111,21 +111,21 @@
     min-height: 44px;
     max-width: 100%;
     padding: 7px 10px;
-    border: 1px solid rgba(196, 191, 255, .23);
+    border: 1px solid rgba(0, 151, 170, 0.23);
     border-radius: 10px;
-    background: rgba(147, 135, 255, .11);
-    color: #d5d1ff;
+    background: rgba(0, 151, 170, 0.11);
+    color: #a9e4eb;
     font: inherit;
     font-weight: 700;
 }
 #seer-pet-sort[hidden] { display: none !important; }
 #seer-pet-sort-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; margin: 0; box-sizing: border-box; box-shadow: none; }
-#seer-pet-sort-trigger svg { flex-shrink: 0; color: #b2aacd; }
+#seer-pet-sort-trigger svg { flex-shrink: 0; color: #a9e4eb; }
 #seer-pet-sort-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
 /* One field treatment across search, attribute, progress and ordering. */
 #seer-lookup-section:is([data-lookup-mode="pet"], [data-lookup-mode="skin"]) :is(#seer-lookup-id, .seer-pet-attribute-control, .seer-taiwan-progress-filter, #seer-pet-sort-trigger) {
     height: 44px;
-    border: 1px solid rgba(196, 191, 255, .16);
+    border: 1px solid rgba(0, 151, 170, 0.16);
     border-radius: 11px;
     background: rgba(4, 6, 18, .38);
     color: var(--text-secondary);
@@ -192,12 +192,12 @@
     border-color: var(--border-hover);
 }
 #seer-lookup-section:is([data-lookup-mode="pet"], [data-lookup-mode="skin"]) .seer-lookup-result.is-selected {
-    border-color: rgba(168, 176, 255, .45);
-    background: rgba(124, 140, 255, .15);
+    border-color: rgba(0, 151, 170, 0.45);
+    background: rgba(0, 151, 170, 0.15);
 }
 #seer-lookup-section:is([data-lookup-mode="pet"], [data-lookup-mode="skin"]) .seer-lookup-result-id { color: var(--text-secondary); }
 #seer-lookup-section:is([data-lookup-mode="pet"], [data-lookup-mode="skin"]) :is(button, input, [role="button"]):focus-visible {
-    outline: 2px solid var(--primary-light);
+    outline: 2px solid #70d9e5;
     outline-offset: 2px;
 }
 #seer-lookup-section:is([data-lookup-mode="pet"], [data-lookup-mode="skin"]) .seer-lookup-illustration {

@@ -1,6 +1,8 @@
 import { createNavigation } from "./app/navigation.js";
 import { initHeader } from "./app/header.js";
-import { legacyDestination, pageFile } from "./app/pages.js";
+import { legacyDestination, pageFile, pages } from "./app/pages.js";
+import { openDialog, closeDialog } from "./shared/dialog-motion.js";
+import { enableDialogBackdropClose } from "./shared/dialog-backdrop.js";
 import { initHomeSearch } from "./app/home-search.js";
 import { initSelectionPickers } from "./shared/selection-picker.js";
 import { loadChineseConverters } from "./shared/chinese.js";
@@ -12,8 +14,26 @@ const byId = id => document.getElementById(id);
 const page = document.body.dataset.page;
 const destination = legacyDestination(location.href);
 const status = byId("route-load-status");
+function showDamageMaintenance() {
+    let dialog = byId("damage-maintenance");
+    if (!dialog) {
+        dialog = document.createElement("dialog");
+        dialog.id = "damage-maintenance";
+        dialog.setAttribute("aria-labelledby", "damage-maintenance-title");
+        dialog.setAttribute("aria-describedby", "damage-maintenance-message");
+        dialog.innerHTML = `<header><h2 id="damage-maintenance-title">傷害計算</h2>
+            <button type="button" aria-label="關閉維護提示">×</button></header>
+            <p id="damage-maintenance-message">該功能維護中</p>`;
+        document.body.append(dialog);
+        enableDialogBackdropClose(dialog);
+        dialog.querySelector("button").addEventListener("click", () => closeDialog(dialog));
+    }
+    // Let the navigation menu close and restore focus before opening the dialog.
+    queueMicrotask(() => openDialog(dialog));
+}
 const features = {
     page,
+    showDamageMaintenance,
     primaryMainTabs: Array.from(document.querySelectorAll("[data-main-target]")),
     sealEncyclopediaSection: byId("seal-encyclopedia-section"),
     suitEncyclopediaSection: byId("suit-encyclopedia-section"),
@@ -68,7 +88,7 @@ const loaders = {
     async "damage-calculator-section"() {
         const { initDamageCalculator } = await import("./damage/view.js");
         const section = byId("damage-calculator-section");
-        if (!section.hasChildNodes()) initDamageCalculator(section);
+        if (!section.hasChildNodes()) initDamageCalculator(section, { maintenance: pages.damage.maintenance });
     },
     async "competitive-pool-section"() {
         const [{ createCompetitiveView }, { createPetTypeIcons }, { getCurrentCompetitivePool }, converters] =
@@ -91,7 +111,9 @@ function whenReady(section, run) {
     const id = ++navigationId;
     status.hidden = true;
     if (!loaders[section]) return run();
-    status.textContent = "正在載入功能…";
+    const loadingBuild = section === "training-section" && new URLSearchParams(location.search).has("build");
+    status.classList.toggle("training-restore-loading", loadingBuild);
+    status.textContent = loadingBuild ? "正在載入分享配置…" : "正在載入功能…";
     status.hidden = false;
     if (!pending.has(section)) {
         pending.set(section, loaders[section]().then(() => { delete loaders[section]; })
@@ -103,7 +125,8 @@ function whenReady(section, run) {
         return run();
     }).catch(error => {
         if (id !== navigationId) return;
-        status.textContent = "功能載入失敗，請重新點選。";
+        status.classList.remove("training-restore-loading");
+        status.textContent = loadingBuild ? "分享配置載入失敗，請重新整理頁面。" : "功能載入失敗，請重新點選。";
         status.hidden = false;
         console.error(error);
     });
@@ -121,8 +144,9 @@ async function startPage() {
     initHeader();
     if (page === "home") {
         const { initHome } = await import("./app/home.js");
-        initHome({ seerLookup: petActions });
+        initHome({ seerLookup: petActions, activateTab });
     }
+    if (page === "changelog") void (await import("./app/changelog.js")).initChangelog();
     if (page === "about") (await import("./app/about.js")).initAbout();
     initHomeSearch();
     restoreRouteFromUrl({ initial: true });

@@ -251,10 +251,11 @@
     min-height: 47px;
     margin-top: 3px;
     padding: 0 17px;
-    border: 1px solid rgba(199, 190, 255, .24);
+    border: 1px solid rgba(0, 151, 170, 0.24);
     border-radius: 11px;
-    background: linear-gradient(120deg, #8271e9, #625bd0 58%, #4c73c7);
-    box-shadow: 0 10px 25px rgba(83, 82, 199, .2), inset 0 1px rgba(255, 255, 255, .17);
+    background: #007b8d;
+    box-shadow: none;
+    &:hover:not(:disabled) { background: #006675; }
 }
 
 .admin-login-form button[type="submit"] span:last-child {
@@ -659,7 +660,7 @@
     justify-content: space-between;
     gap: 14px;
     padding: 10px 14px;
-    border: 1px solid rgba(196, 191, 255, .14);
+    border: 1px solid rgba(0, 151, 170, 0.14);
     border-radius: 12px;
     background: rgba(4, 6, 18, .28);
     cursor: pointer;
@@ -667,12 +668,12 @@
 }
 
 .seer-pet-type-trigger-card:hover {
-    border-color: rgba(167, 160, 255, .4);
-    background: rgba(130, 113, 244, .1);
+    border-color: rgba(0, 151, 170, 0.4);
+    background: rgba(0, 151, 170, 0.1);
 }
 
 .seer-pet-type-trigger-card:focus-visible {
-    outline: 2px solid var(--primary-light);
+    outline: 2px solid #70d9e5;
     outline-offset: 2px;
 }
 

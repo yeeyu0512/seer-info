@@ -6,7 +6,7 @@ function setup({ signedIn = false, admin = false } = {}) {
     const nodes = new Map(), calls = [], events = {};
     const document = { getElementById(id) {
         if (!nodes.has(id)) nodes.set(id, {
-            hidden: true, open: false, value: '', textContent: '',
+            hidden: id !== 'admin-tools' && id !== 'staff-login-trigger', open: false, value: '', textContent: '',
             classList: { remove() {} }, listeners: {},
             addEventListener(name, callback) { this.listeners[name] = callback; }
         });
@@ -29,22 +29,25 @@ test('management remains hidden for guests and regular users, visible only to co
         const state = setup({ signedIn, admin });
         await state.checkSession();
         assert.equal(state.getIsAdministrator(), visible);
-        for (const id of ['admin-tools', 'admin-link', 'logout-button']) {
+        for (const id of ['admin-link', 'logout-button']) {
             assert.equal(state.nodes.get(id).hidden, !visible);
         }
         assert.equal(state.nodes.get('about-login-trigger').hidden, visible);
-        assert.equal(state.nodes.get('home-login-trigger').hidden, visible);
+        assert.equal(state.nodes.get('staff-login-trigger').hidden, visible);
+        assert.equal(state.nodes.get('admin-tools').hidden, false);
     }
 });
 
-test('sign-out hides and closes management while keeping the public competitive pool open', async () => {
+test('sign-out restores the staff login item and closes management without leaving the public competitive pool', async () => {
     const state = setup({ signedIn: true, admin: true });
     await state.checkSession();
     state.nodes.get('admin-tools').open = true;
     state.document.getElementById('competitive-pool-section').hidden = false;
     state.events.auth('SIGNED_OUT');
     assert.equal(state.getIsAdministrator(), false);
-    assert.equal(state.nodes.get('admin-tools').hidden, true);
+    assert.equal(state.nodes.get('admin-link').hidden, true);
+    assert.equal(state.nodes.get('logout-button').hidden, true);
+    assert.equal(state.nodes.get('staff-login-trigger').hidden, false);
     assert.equal(state.nodes.get('admin-tools').open, false);
     assert.equal(state.document.getElementById('competitive-pool-section').hidden, false);
     assert.deepEqual(state.calls, []);
@@ -59,7 +62,8 @@ test('an admin check completing after sign-out cannot restore the management men
     finish(true);
     await pending;
     assert.equal(state.getIsAdministrator(), false);
-    assert.equal(state.nodes.get('admin-tools').hidden, true);
+    assert.equal(state.nodes.get('admin-link').hidden, true);
+    assert.equal(state.nodes.get('staff-login-trigger').hidden, false);
 });
 
 test('failed admin verification keeps management hidden', async () => {
@@ -69,6 +73,7 @@ test('failed admin verification keeps management hidden', async () => {
         const state = setup({ signedIn: true, admin: () => { throw new Error('offline'); } });
         await state.checkSession();
         assert.equal(state.getIsAdministrator(), false);
-        assert.equal(state.nodes.get('admin-tools').hidden, true);
+        assert.equal(state.nodes.get('admin-link').hidden, true);
+        assert.equal(state.nodes.get('staff-login-trigger').hidden, false);
     } finally { console.error = previousError; }
 });

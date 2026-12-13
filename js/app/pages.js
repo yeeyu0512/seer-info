@@ -8,7 +8,8 @@ export const pages = {
     competitive: { section: "competitive-pool-section", title: "競技池" },
     types: { section: "type-chart-section", title: "屬性克制" },
     training: { section: "training-section", title: "模擬培養" },
-    damage: { section: "damage-calculator-section", title: "傷害計算" },
+    damage: { section: "damage-calculator-section", title: "傷害計算", maintenance: true },
+    changelog: { section: "changelog-section", title: "站內更新紀錄" },
     about: { section: "about-section", title: "關於本站" }
 };
 

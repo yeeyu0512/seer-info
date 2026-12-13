@@ -9,6 +9,7 @@ async function initSeerApiStatus() {
     dialog.setAttribute("aria-labelledby", "seerapi-status-title");
     dialog.setAttribute("aria-describedby", "seerapi-status-description");
     dialog.innerHTML = `
+        <button type="button" id="seerapi-status-dismiss" aria-label="關閉服務提示">×</button>
         <p class="seerapi-status-label">第三方服務狀態</p>
         <h2 id="seerapi-status-title">SeerAPI 目前連線異常</h2>
         <p id="seerapi-status-description">本站使用的第三方資料服務 SeerAPI 目前無法正常連線，圖鑑、搜尋、模擬培養與票選等依賴此服務的功能可能無法正常使用。</p>
@@ -22,6 +23,7 @@ async function initSeerApiStatus() {
     const retry = dialog.querySelector("#seerapi-status-retry");
     const result = dialog.querySelector("#seerapi-status-result");
     dialog.querySelector("#seerapi-status-close").addEventListener("click", () => closeDialog(dialog));
+    dialog.querySelector("#seerapi-status-dismiss").addEventListener("click", () => closeDialog(dialog));
     enableDialogBackdropClose(dialog);
     retry.addEventListener("click", async () => {
         const session = getDialogSession(dialog);

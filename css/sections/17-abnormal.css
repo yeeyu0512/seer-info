@@ -5,7 +5,7 @@
 .abnormal-toolbar input { width: 100%; min-width: 0; min-height: 44px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: #111525; color: var(--text); font: inherit; }
 .abnormal-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .abnormal-filters button, .abnormal-retry { padding: 8px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-light); color: var(--text-secondary); font: inherit; font-size: 14px; box-shadow: none; }
-.abnormal-filters button[aria-pressed="true"] { color: var(--primary-light); border-color: var(--primary); background: rgba(124,140,255,.12); }
+.abnormal-filters button[aria-pressed="true"] { color: #70d9e5; border-color: #007b8d; background: rgba(0, 151, 170, 0.12); }
 .abnormal-filters button:hover { transform: none; box-shadow: none; border-color: var(--border-hover); }
 .abnormal-catalog-note, .abnormal-count, .abnormal-empty, .abnormal-route-message { color: var(--text-secondary); font-size: 13px; line-height: 1.8; margin: 16px 0; }
 .abnormal-count { font-variant-numeric: tabular-nums; }
@@ -46,7 +46,7 @@
 .abnormal-flow-arrow { color: var(--text-secondary); }
 .abnormal-flow p { font-size: 12px; }
 .abnormal-flow ul { list-style: none; border-left: 1px solid var(--border); }
-.abnormal-toolbar input:focus-visible, .abnormal-filters button:focus-visible, .abnormal-dialog button:focus-visible, .abnormal-dialog a:focus-visible, .abnormal-retry:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 3px; }
+.abnormal-toolbar input:focus-visible, .abnormal-filters button:focus-visible, .abnormal-dialog button:focus-visible, .abnormal-dialog a:focus-visible, .abnormal-retry:focus-visible { outline: 2px solid #70d9e5; outline-offset: 3px; }
 @media (max-width: 600px) {
     #abnormal-encyclopedia-section { padding: 18px; }
     .abnormal-grid { grid-template-columns: 1fr; }

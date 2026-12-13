@@ -113,9 +113,9 @@
     gap: 3px;
     margin-bottom: 22px;
     padding: 3px;
-    border: 1px solid #34354d;
+    border: 1px solid #36586c;
     border-radius: 10px;
-    background: #1c1f31;
+    background: #173447;
 }
 
 .damage-mode-tabs button {
@@ -169,7 +169,7 @@
 
 .damage-mode-tabs button[aria-selected="true"] {
     border-color: transparent;
-    background: #65568d;
+    background: #007b8d;
     color: #fff;
 }
 
@@ -319,7 +319,7 @@
     min-width: 0;
     min-height: 86px;
     padding: 14px 16px;
-    border: 1px solid #393a54;
+    border: 1px solid #36586c;
     border-radius: 12px;
     background: #14192a;
     color: var(--text-secondary);
@@ -330,8 +330,8 @@
 }
 
 .damage-type-trigger:hover {
-    border-color: #a094dc;
-    background: #202338;
+    border-color: #a9e4eb;
+    background: #173447;
     transform: none;
 }
 
@@ -348,7 +348,7 @@
 }
 
 .damage-type-trigger [data-type-action] {
-    color: var(--primary-light);
+    color: #70d9e5;
     font-size: 10px;
     white-space: nowrap;
 }
@@ -623,10 +623,10 @@
 }
 
 .damage-calculator button {
-    border: 1px solid #35364d;
+    border: 1px solid #36586c;
     border-radius: 8px;
-    background: #25283d;
-    color: #a5acc3;
+    background: #36586c;
+    color: #a9e4eb;
     font-weight: 600;
     box-shadow: none;
     transform: none;
@@ -634,8 +634,8 @@
 }
 
 .damage-calculator button:hover:not(:disabled) {
-    border-color: #50496f;
-    background: #35304f;
+    border-color: #007b8d;
+    background: #36586c;
     color: #f0eff8;
     box-shadow: none;
     transform: none;
@@ -645,32 +645,31 @@
     border: 0;
     border-radius: 12px;
     color: white;
-    background: linear-gradient(135deg, var(--primary-light), var(--primary-dark));
+    background: #007b8d;
     font-weight: 750;
-    box-shadow: 0 8px 24px rgba(93, 108, 240, 0.22);
+    box-shadow: none;
 }
 
 .damage-calculator button.damage-reference-trigger:hover:not(:disabled) {
     border: 0;
     color: white;
-    background: linear-gradient(135deg, var(--primary-light), var(--primary-dark));
-    transform: translateY(-1px);
-    box-shadow: 0 12px 30px rgba(93, 108, 240, 0.3);
+    background: #006675;
+    box-shadow: none;
 }
 
 .damage-calculator .damage-wizard-actions [data-wizard-next] {
-    border-color: #50496f;
-    background: #65568d;
+    border-color: #007b8d;
+    background: #007b8d;
     color: #fff;
 }
 
 .damage-calculator .damage-wizard-actions [data-wizard-next]:hover:not(:disabled) {
-    border-color: #7466a5;
-    background: #7565a0;
+    border-color: #006675;
+    background: #006675;
 }
 
 .damage-calculator :is(input, select, button):focus-visible {
-    outline: 2px solid var(--primary-light);
+    outline: 2px solid #70d9e5;
     outline-offset: 3px;
 }
 

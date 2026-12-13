@@ -1,39 +1,49 @@
-        <section id="about-section" class="panel about-panel" role="tabpanel" hidden>
-            <div class="about-hero">
-                <span class="about-eyebrow">SEER INFO</span>
-                <h1>賽爾號資訊站</h1>
-                <p>站長的嘔心瀝血作品，可能做到台服賽爾號沒了為止。</p>
-            </div>
-
-            <img class="about-artwork" src="./assets/site/about-artwork.png" alt="" loading="lazy" decoding="async">
-
-            <div class="about-tabs" role="tablist" aria-label="本站資訊">
-                <button type="button" id="about-tab-author" role="tab" aria-selected="true" aria-controls="about-author-panel" data-about-tab="about-author-panel">站長介紹</button>
-                <button type="button" id="about-tab-data" role="tab" aria-selected="false" aria-controls="about-data-panel" tabindex="-1" data-about-tab="about-data-panel">資料來源</button>
-                <button type="button" id="about-tab-disclaimer" role="tab" aria-selected="false" aria-controls="about-disclaimer-panel" tabindex="-1" data-about-tab="about-disclaimer-panel">使用聲明</button>
-                <button type="button" id="about-tab-issues" role="tab" aria-selected="false" aria-controls="about-issues-panel" tabindex="-1" data-about-tab="about-issues-panel">已知問題</button>
-                <button type="button" id="about-tab-communicate" role="tab" aria-selected="false" aria-controls="about-communicate-panel" tabindex="-1" data-about-tab="about-communicate-panel">聯絡站長</button>
-            </div>
-            <div class="about-detail-grid">
-                <section id="about-author-panel" class="about-detail-card about-author-card" role="tabpanel" aria-labelledby="about-tab-author" tabindex="0">
-                    <div class="about-author-heading">
-                        <img class="about-author-avatar" src="./assets/site/author-avatar.png" alt="作者選用的精靈頭像"
-                            width="54" height="54" loading="lazy" decoding="async">
+        <section id="about-section" class="panel about-panel" aria-labelledby="about-title" hidden>
+            <header id="about-overview">
+                <img class="house-cover" src="./assets/site/home-banner-1600.webp" alt="">
+                <div class="house-profile">
+                    <img src="./assets/site/site-icon.png?v=20261104" alt="" width="120" height="120">
+                    <div>
+                        <span>關於本站</span>
+                        <h1 id="about-title">賽爾號資訊站</h1>
+                        <p>給賽爾號玩家的非官方資訊站。可以查精靈、皮膚、刻印與套裝，也能試配裝備、比較培養數值，或查看屬性克制與競技池。</p>
+                    </div>
+                </div>
+            </header>
+            <div class="house-columns">
+                <div class="house-tabs" role="tablist" aria-label="關於本站導覽" aria-orientation="vertical">
+                    <button type="button" role="tab" id="about-tab-author" aria-controls="about-author-panel" aria-selected="true" tabindex="0">站長小記</button>
+                    <button type="button" role="tab" id="about-tab-data" aria-controls="about-data-panel" aria-selected="false" tabindex="-1">資料來源</button>
+                    <button type="button" role="tab" id="about-tab-disclaimer" aria-controls="about-disclaimer-panel" aria-selected="false" tabindex="-1">使用提醒</button>
+                    <button type="button" role="tab" id="about-tab-issues" aria-controls="about-issues-panel" aria-selected="false" tabindex="-1">已知問題</button>
+                    <button type="button" role="tab" id="about-tab-communicate" aria-controls="about-communicate-panel" aria-selected="false" tabindex="-1">聯絡站長</button>
+                </div>
+                <section id="about-author-panel" role="tabpanel" aria-labelledby="about-tab-author" tabindex="0">
+                    <h2>站長小記</h2>
+                    <div class="house-author">
+                        <img src="./assets/site/author-avatar.png" alt="作者選用的精靈頭像" width="52" height="52">
                         <div>
-                            <span class="about-detail-kicker">ABOUT THE SYSOP</span>
-                            <h2 id="about-author-title">澪伍</h2>
+                            <h3>澪伍</h3>
+                            <span>陸服：949847689</span> <span>台服：40332732</span>
                         </div>
                     </div>
-                    <ul class="about-author-tags" aria-label="作者簡介">
-                        <li>陸服：949847689</li>
-                        <li>台服：40332732</li>
-                    </ul>
+                    <p>站長的嘔心瀝血作品，可能做到台服賽爾號沒了為止。</p>
                     <p>謹以此站致敬傳奇三招第五技能男神 — 驚濤海皇．波塞冬，也是我賽爾號最喜歡一角。
                         <br>資訊站建築過程經過大量的 AI 協助與染指，若有遇到資料錯誤或操作不順的地方，歡迎你聯絡站長回報。</p>
                     <p><a href="https://forum.gamer.com.tw/A.php?bsn=18072" data-external-link target="_blank" rel="noopener noreferrer">巴哈姆特賽爾號哈啦板</a>板主，陸服玩家。<br>競技玩家，水準一般，目前正在思考要怎麼把歐根丟回限三、古王丟回限二。</p>
                 </section>
-                <section id="about-data-panel" class="about-detail-card" role="tabpanel" aria-labelledby="about-tab-data" tabindex="0" hidden>
-                    <span class="about-detail-kicker">DATA &amp; REFERENCES</span>
+                <section id="about-communicate-panel" role="tabpanel" aria-labelledby="about-tab-communicate" tabindex="0" hidden>
+                    <h2>聯絡站長</h2>
+                    <p>如果你對這個資訊站有任何的建議，你可以透過這些方式聯絡站長：</p>
+                    <ul class="about-contact-list">
+                        <li><span class="about-contact-label">Discord</span><span>澪伍 / <span class="about-contact-handle">@zerof0512</span></span><button type="button" class="about-copy-contact" data-copy-contact="zerof0512" aria-label="複製 Discord 帳號 zerof0512">複製帳號</button></li>
+                        <li><span class="about-contact-label">Facebook</span><a href="https://www.facebook.com/zerof0512" data-external-link target="_blank" rel="noopener noreferrer">澪伍</a></li>
+                        <li><span class="about-contact-label">Plurk</span><a href="https://plurk.com/zerof0512" data-external-link target="_blank" rel="noopener noreferrer">澪伍</a></li>
+                    </ul>
+                    <span class="about-copy-status" role="status" aria-live="polite"></span>
+                    <p>當然，站長有權利拒絕回復任何無理或無禮的私訊、問題與騷擾，也不保證能馬上回復。</p>
+                </section>
+                <section id="about-data-panel" role="tabpanel" aria-labelledby="about-tab-data" tabindex="0" hidden>
                     <h2>資料來源</h2>
                     <p>精靈、皮膚、刻印、套裝、目鏡與稱號等資料主要由 <a href="https://github.com/SeerAPI/" data-external-link target="_blank"
                             rel="noopener noreferrer">SeerAPI</a> 提供，部分補充資料參考 <a href="https://wiki.biligame.com/seer/"
@@ -41,16 +51,14 @@
                             遊戲百科</a>。<br>資訊站將資料整理為繁體中文，方便搜尋與比較，更新可能有延遲、資料也可能有缺漏，請以遊戲內資訊為準。</p>
                     <!--<p>模擬培養支援個性、天賦、學習力、刻印與裝備加成，並可比較基礎、PVE 與 PVP 能力值。刻印能力值包含隱藏加成；關聯皮膚僅切換外觀。</p>-->
                 </section>
-                <section id="about-disclaimer-panel" class="about-detail-card about-disclaimer-card" role="tabpanel" aria-labelledby="about-tab-disclaimer" tabindex="0" hidden>
-                    <span class="about-detail-kicker">DISCLAIMER</span>
+                <section id="about-disclaimer-panel" role="tabpanel" aria-labelledby="about-tab-disclaimer" tabindex="0" hidden>
                     <h2>使用提醒與聲明</h2>
                     <p>模擬培養功能雖然經過站長多次驗證，但實際數值結果請以遊戲內為準。<br>目前也沒有支援魂印提及數值變化的精靈面板修正，還請靜待後續更新！</p>
                     <p>資訊站是由站長一個人獨自維護的，和賽爾號的營運、官方都沒有任何隸屬與合作關係。<br>遊戲名稱、角色與相關素材的權利歸其各自權利人所有 → <a
                             href="https://www.61.com.tw/seer_df/" data-external-link target="_blank"
                             rel="noopener noreferrer">賽爾號巔峰之戰官網</a>。</p>
                 </section>
-                <section id="about-issues-panel" class="about-detail-card" role="tabpanel" aria-labelledby="about-tab-issues" tabindex="0" hidden>
-                    <span class="about-detail-kicker">KNOWN ISSUES</span>
+                <section id="about-issues-panel" role="tabpanel" aria-labelledby="about-tab-issues" tabindex="0" hidden>
                     <h2>已知問題</h2>
                     <div class="about-issues-board">
                         <section class="about-issue-group" aria-labelledby="about-issues-investigating">
@@ -69,18 +77,6 @@
                             <!--<p class="about-issues-empty">目前沒有擱置中的問題。</p>-->
                         </section>
                     </div>
-                </section>
-                <section id="about-communicate-panel" class="about-detail-card" role="tabpanel" aria-labelledby="about-tab-communicate" tabindex="0" hidden>
-                    <span class="about-detail-kicker">CONTACT SYSOP</span>
-                    <h2>聯絡站長</h2>
-                    <p>如果你對這個資訊站有任何的建議，你可以透過這些方式聯絡站長：</p>
-                    <ul class="about-contact-list">
-                        <li><span class="about-contact-label">Discord</span><span>澪伍 / <span class="about-contact-handle">@zerof0512</span></span><button type="button" class="about-copy-contact" data-copy-contact="zerof0512" aria-label="複製 Discord 帳號 zerof0512">複製帳號</button></li>
-                        <li><span class="about-contact-label">Facebook</span><a href="https://www.facebook.com/zerof0512" data-external-link target="_blank" rel="noopener noreferrer">澪伍</a></li>
-                        <li><span class="about-contact-label">Plurk</span><a href="https://plurk.com/zerof0512" data-external-link target="_blank" rel="noopener noreferrer">澪伍</a></li>
-                    </ul>
-                    <span class="about-copy-status" role="status" aria-live="polite"></span>
-                    <p>當然，站長有權利拒絕回復任何無理或無禮的私訊、問題與騷擾，也不保證能馬上回復。</p>
                 </section>
             </div>
             <footer class="about-footer"><a class="about-privacy-link" href="./privacy.html">隱私權政策 <span aria-hidden="true">↗</span></a><button id="about-login-trigger" type="button" aria-haspopup="dialog" aria-controls="login-modal">站務登入</button></footer>

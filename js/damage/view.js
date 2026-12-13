@@ -114,7 +114,7 @@ function renderResult(mode, result, onlyHighlights) {
         </tbody></table></div>`;
 }
 
-export function initDamageCalculator(root) {
+export function initDamageCalculator(root, { maintenance = false } = {}) {
     root.innerHTML = `<div class="damage-heading"><div><div class="damage-title-row"><h2>傷害計算</h2><span class="damage-version">測試中</span></div><p>比較單次攻擊的傷害，估算存活或擊殺所需的能力值。</p></div><button type="button" class="damage-reference-trigger" data-reference-open aria-haspopup="dialog" aria-controls="damage-reference-dialog">計算說明</button></div>
         <div class="damage-mode-tabs" role="tablist" aria-label="計算模式"><button type="button" id="damage-defense-tab" role="tab" aria-selected="true" aria-controls="damage-defense-panel" data-damage-tab="defense"><span><strong>承傷計算、卡裸傷</strong><small>需要多少防禦才能存活</small></span></button><button type="button" id="damage-attack-tab" role="tab" aria-selected="false" aria-controls="damage-attack-panel" tabindex="-1" data-damage-tab="attack"><span><strong>傷害計算</strong><small>需要多少攻擊才能擊殺</small></span></button></div>
         <ol class="damage-steps" aria-label="操作流程"><li data-wizard-indicator="1" class="is-current"><b>1</b><span><strong>選擇屬性</strong></span></li><li data-wizard-indicator="2"><b>2</b><span><strong>我方資料</strong></span></li><li data-wizard-indicator="3"><b>3</b><span><strong>BOSS 資料</strong></span></li><li data-wizard-indicator="4"><b>4</b><span><strong>進階設定</strong></span></li><li data-wizard-indicator="5"><b>5</b><span><strong>查看結果</strong></span></li></ol>
@@ -147,6 +147,12 @@ export function initDamageCalculator(root) {
     const wizardIndicators = [...root.querySelectorAll("[data-wizard-indicator]")];
     const previousButton = root.querySelector("[data-wizard-prev]");
     const nextButton = root.querySelector("[data-wizard-next]");
+    if (maintenance) {
+        nextButton.disabled = true;
+        nextButton.title = "該功能維護中";
+        root.querySelector(".damage-version").textContent = "維護中";
+        root.querySelector(".damage-heading p").textContent = "該功能維護中，暫時無法進行下一步。";
+    }
     const skipButton = root.querySelector("[data-wizard-skip]");
     const setWizardStep = step => {
         wizardStep = Math.max(1, Math.min(5, step));

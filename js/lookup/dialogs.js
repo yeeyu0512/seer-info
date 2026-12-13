@@ -269,6 +269,7 @@ export function createLookupDialogs({
                 }
             });
 
+    document.getElementById("seer-external-link-close")?.addEventListener("click", closeSeerExternalLinkModal);
     seerExternalLinkCancel.addEventListener("click", closeSeerExternalLinkModal);
 
     seerExternalLinkOpen.addEventListener("click", closeSeerExternalLinkModal);

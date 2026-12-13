@@ -444,17 +444,11 @@ button {
     margin-top: 16px;
 }
 
-.secondary-button {
-    border: 1px solid rgba(124, 140, 255, 0.38);
-    background: rgba(124, 140, 255, 0.12);
-    box-shadow: none;
-}
-
 .text-button {
     width: auto !important;
     margin: 18px 0 0 !important;
     padding: 0 !important;
-    color: var(--primary-light);
+    color: #70d9e5;
     background: transparent !important;
     box-shadow: none !important;
     font-size: 13px;
@@ -650,37 +644,37 @@ button {
 
 button,
 .primary-button {
-    border: 0;
+    border: 1px solid transparent;
     border-radius: 12px;
-
     padding: 12px 20px;
-
     color: white;
-
-    background:
-        linear-gradient(
-            135deg,
-            var(--primary-light),
-            var(--primary-dark)
-        );
-
+    background: #007b8d;
     font-weight: 750;
-
-    box-shadow:
-        0 8px 24px rgba(93, 108, 240, 0.22);
-
-    transition:
-        transform 0.2s,
-        box-shadow 0.2s,
-        opacity 0.2s;
+    box-shadow: none;
+    transition: background-color .16s, border-color .16s, opacity .16s;
 }
 
-button:hover,
-.primary-button:hover {
-    transform: translateY(-1px);
+button:where(:hover:not(:disabled)),
+.primary-button:where(:hover:not(:disabled)) {
+    background: #006675;
+}
 
-    box-shadow:
-        0 12px 30px rgba(93, 108, 240, 0.3);
+.secondary-button {
+    border: 1px solid #dce7ee;
+    background: #eff5f9;
+    color: #23455d;
+    box-shadow: none;
+}
+
+.secondary-button:where(:hover:not(:disabled)) {
+    background: #def4f6;
+    border-color: #8ad1d8;
+    color: #006273;
+}
+
+:where(button, .primary-button, .secondary-button):focus-visible {
+    outline: 2px solid #008799;
+    outline-offset: 2px;
 }
 
 button:disabled {

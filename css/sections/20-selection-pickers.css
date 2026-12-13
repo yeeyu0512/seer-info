@@ -11,13 +11,13 @@
 .site-picker-trigger span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .site-picker-trigger svg { flex-shrink: 0; color: var(--text-secondary); }
 .site-picker-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
-.site-picker-trigger:hover, .site-picker-trigger[aria-expanded="true"] { border-color: #746891; background: #1a1d30; transform: none; box-shadow: none; }
-.site-picker-trigger:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 3px; }
+.site-picker-trigger:hover, .site-picker-trigger[aria-expanded="true"] { border-color: #007b8d; background: #173447; transform: none; box-shadow: none; }
+.site-picker-trigger:focus-visible { outline: 2px solid #70d9e5; outline-offset: 3px; }
 .site-picker-trigger:disabled { opacity: .5; cursor: default; }
 .site-picker-options {
     position: fixed; inset: auto; margin: 0; padding: 5px; box-sizing: border-box;
     max-height: 240px; overflow: auto; overscroll-behavior: contain;
-    border: 1px solid var(--border); border-radius: 10px; background: #1a1d30;
+    border: 1px solid var(--border); border-radius: 10px; background: #173447;
     color: var(--text); box-shadow: var(--shadow);
 }
 .site-picker-options button {
@@ -25,8 +25,8 @@
     padding: 9px 10px; border: 0; border-radius: 6px; background: transparent;
     color: var(--text); font: inherit; font-size: 13px; text-align: left; box-shadow: none;
 }
-.site-picker-options button:hover, .site-picker-options button:focus-visible { background: #35304f; transform: none; box-shadow: none; outline: 0; }
-.site-picker-options button[aria-selected="true"] { color: #c6baff; font-weight: 700; }
+.site-picker-options button:hover, .site-picker-options button:focus-visible { background: #36586c; transform: none; box-shadow: none; outline: 0; }
+.site-picker-options button[aria-selected="true"] { color: #a9e4eb; font-weight: 700; }
 .site-picker-options button:disabled { opacity: .45; cursor: default; }
 .seal-toolbar .site-picker-trigger { min-height: 46px; border-radius: 12px; }
 .training-basic .site-picker-trigger { font-size: 14px; }

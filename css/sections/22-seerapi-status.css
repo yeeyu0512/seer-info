@@ -16,12 +16,11 @@
 .seerapi-status-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 #seerapi-status-dialog button {
     width: auto; min-height: 44px; margin: 0; padding: 10px 16px; border-radius: 8px;
-    border: 1px solid rgba(196,191,255,.25); background: #30364c; color: var(--text);
+    border: 1px solid rgba(0, 151, 170, 0.25); background: #36586c; color: var(--text);
     font-size: 14px; font-weight: 700; box-shadow: none;
 }
-#seerapi-status-dialog #seerapi-status-retry { background: transparent; color: var(--text-secondary); }
-#seerapi-status-dialog button:hover { border-color: #b8abff; }
-#seerapi-status-dialog button:focus-visible { outline: 2px solid #b8abff; outline-offset: 3px; }
+#seerapi-status-dialog button:hover { border-color: #a9e4eb; }
+#seerapi-status-dialog button:focus-visible { outline: 2px solid #a9e4eb; outline-offset: 3px; }
 #seerapi-status-dialog button:disabled { opacity: .55; cursor: wait; }
 @media (max-width: 400px) {
     #seerapi-status-dialog { padding: 22px; }

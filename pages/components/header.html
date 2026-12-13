@@ -52,14 +52,15 @@
                         <path d="M20.9 13.4A9 9 0 0 1 10.6 3.1a9 9 0 1 0 10.3 10.3Z"/>
                     </svg>
                 </button>
-                <details id="admin-tools" class="admin-nav" hidden>
+                <details id="admin-tools" class="admin-nav">
                     <summary aria-label="站務選單" title="站務選單">
                         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
                             <circle cx="12" cy="8" r="4"/>
                             <path d="M4 21v-1a8 6 0 0 1 16 0v1"/>
                         </svg>
                     </summary>
-                    <div class="admin-nav-menu" aria-label="管理選單">
+                    <div class="admin-nav-menu" aria-label="站務選項">
+{{staffLogin}}
                         <a id="admin-link" href="./admin.html" aria-label="後台" title="後台" hidden>
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                 <rect x="3" y="3" width="7" height="10" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/>
@@ -73,7 +74,7 @@
                         </button>
                     </div>
                 </details>
-            {{staffLogin}}</nav>
+            </nav>
 
         </div>
 

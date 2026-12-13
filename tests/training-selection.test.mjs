@@ -1,9 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {searchTrainingPets} from "../js/training/pet-search.js";
+import {createTrainingPetIndex, searchTrainingPets} from "../js/training/pet-search.js";
 import {createTrainingImages} from "../js/training/images.js";
 
 const simplified = value => value.replaceAll("驚濤", "惊涛");
+test("local training search keeps exact names first, supports aliases and full-width IDs", () => {
+    const pets = [{id:3506,name:"惊涛海皇·波塞冬"},{id:2354,name:"波塞冬",searchAliases:["海神"]}];
+    const find = createTrainingPetIndex(pets, simplified);
+    assert.deepEqual(find("波塞冬").map(pet => pet.id), [2354,3506]);
+    assert.deepEqual(find("波塞冬 驚濤"), [pets[0]]);
+    assert.deepEqual(find("３５０６"), [pets[0]]);
+    assert.deepEqual(find("海神"), [pets[1]]);
+    assert.deepEqual(find(""), pets);
+    assert.deepEqual(find("無符合項目"), []);
+});
 test("pet search normalizes separators and prioritizes exact matches", async () => {
     const pets = [{id:3506,name:"惊涛海皇·波塞冬"},{id:2354,name:"波塞冬"},{id:1,name:"其他"}];
     const fetchCached = async () => ({results:pets,count:3});
