@@ -2,7 +2,7 @@
 #home-section {
     --home-accent: #83c8dc;
     --home-line: #29404f;
-    padding: 8px 0 38px;
+    padding: 8px 0 0;
     color: var(--text);
 }
 
@@ -683,12 +683,6 @@
     line-height: 1.4;
     text-decoration: none;
     white-space: nowrap;
-}
-
-.home-news-source>span:first-child {
-    padding-right: 7px;
-    border-right: 1px solid #435d72;
-    color: #8faabd;
 }
 
 #home-section .home-news-heading .home-news-source:hover {

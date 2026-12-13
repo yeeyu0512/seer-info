@@ -5,7 +5,7 @@ import { createAuthView } from '../js/account/auth-view.js';
 
 function setup(login = async () => ({ error: null })) {
     const timers = [];
-    const nodes = new Map(['login-modal', 'email', 'password', 'login-message', 'login-button', 'about-login-trigger', 'staff-login-trigger', 'login-close']
+    const nodes = new Map(['login-modal', 'email', 'password', 'login-message', 'login-button', 'staff-login-trigger', 'login-close']
         .map(id => [id, {
             hidden: true, value: '', textContent: '', disabled: false, events: {},
             classList: (() => {
@@ -39,7 +39,7 @@ test('staff menu opens the shared login, and Escape returns focus to the summary
 
 test('staff login opens and authenticates using only email and password', async () => {
     const ui = setup();
-    ui.get('about-login-trigger').events.click();
+    ui.get('staff-login-trigger').events.click({ currentTarget: { closest: () => null } });
     assert.equal(ui.get('login-modal').hidden, false);
     assert.equal(ui.get('email').focused, true);
     ui.get('email').value = ' staff@example.com ';

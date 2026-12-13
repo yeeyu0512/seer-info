@@ -3,11 +3,34 @@
    ======================================== */
 
 .site-footer {
-    padding: 50px 0;
-
-    color: var(--text-muted);
-    text-align: center;
+    width: min(1200px, 92%);
+    margin: 20px auto 0;
+    padding: 12px 0 16px;
+    border-top: 1px solid #d9e5ee;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: #58728a;
     font-size: 13px;
+    line-height: 1.5;
+    & a, & nav { display: inline-flex; align-items: center; gap: 6px; }
+    & a { min-height: 36px; color: #405e76; text-decoration: none; font-weight: 500; }
+    & .footer-brand { font-size: 15px; font-weight: 700; color: #203e57; gap: 9px; }
+    & .footer-host { font-size: 12px; }
+    & nav { margin-left: auto; gap: 15px; }
+    & nav::before { content: ""; order: 1; height: 13px; border-left: 1px solid #c6d8e4; }
+    & nav a:last-child { order: 2; }
+    & svg { color: #007b8d; }
+    & a:hover { color: #007b8d; text-decoration: underline; text-underline-offset: 4px; }
+    & a:focus-visible { outline: 2px solid #00899e; outline-offset: 3px; border-radius: 4px; }
+    @media (max-width: 650px) {
+        flex-direction: column;
+        margin-top: 14px;
+        padding: 9px 0 14px;
+        gap: 2px;
+        & nav { margin: 0; }
+        & .footer-host { order: 1; }
+    }
 }
 
 /* ========================================

@@ -111,6 +111,21 @@ export async function addCompetitivePoolCharacters(poolId, characters, poolType)
     if (error) throw error;
 }
 
+export async function clearCompetitivePoolGroup(poolId, poolType, petIds) {
+    if (!poolId || !["banned", "restricted", "semi_restricted"].includes(poolType) || !petIds.length) {
+        throw new Error("請指定競技池期間、池種及精靈名單。");
+    }
+    const { data, error } = await supabaseClient
+        .from("competitive_pool_characters")
+        .delete()
+        .eq("competitive_pool_id", poolId)
+        .eq("pool_type", poolType)
+        .in("seer_pet_id", petIds)
+        .select("id");
+    if (error) throw error;
+    return data.length;
+}
+
 export async function deleteCompetitivePoolCharacter(characterId) {
     const { error } = await supabaseClient
         .from("competitive_pool_characters")

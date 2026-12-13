@@ -27,6 +27,7 @@ export function createCompetitiveEditor({
     parseCompetitivePoolPetIds,
     mapWithConcurrency,
     addCompetitivePoolCharacters,
+    clearCompetitivePoolGroup,
     deleteCompetitivePoolCharacter
 }) {
     const competitivePoolAdminList = document.getElementById("competitive-pool-admin-list");
@@ -80,6 +81,17 @@ export function createCompetitiveEditor({
     let competitivePetLookupRequestId = 0;
     let competitivePetLookupTimer;
     let petMutationInProgress = false;
+    const removalNotice = document.getElementById("removal-notice");
+    const removalStatus = document.getElementById("removal-status");
+    let skipRemovalUntil = 0;
+    let removalTimer;
+    function restoreRemovalConfirm() {
+        clearTimeout(removalTimer);
+        skipRemovalUntil = 0;
+        removalNotice.hidden = true;
+        removalStatus.textContent = "";
+    }
+    document.getElementById("restore-removal-confirm").addEventListener("click", restoreRemovalConfirm);
 
     let competitivePoolCharacterLoadRequestId = 0;
     let competitivePoolCharactersLoaded = false;
@@ -213,7 +225,9 @@ export function createCompetitiveEditor({
             renderCompetitivePoolTitle(name, pool.server, pool.name);
             dates.textContent = `${formatDate(pool.start_at)} → ${formatDate(pool.end_at)}`;
             status.className = "competitive-pool-period-status";
-            status.textContent = startsAt <= now && endsAt > now
+            const active = startsAt <= now && endsAt > now;
+            status.dataset.state = active ? "active" : startsAt > now ? "upcoming" : "ended";
+            status.textContent = active
                 ? "進行中"
                 : startsAt > now ? "尚未開始" : "已結束";
             actions.className = "competitive-pool-admin-actions";
@@ -418,6 +432,37 @@ export function createCompetitiveEditor({
         showAdminNotification(`已匯出「${selectedCompetitivePool.name}」的 ${competitivePoolCharacters.length} 隻競技池精靈。`, "success");
     }
 
+    async function clearGroup(type, entries, button) {
+        const pool = selectedCompetitivePool;
+        const snapshot = competitivePoolCharacters;
+        if (!pool || isBusy() || !competitivePoolCharactersLoaded || !entries.length) return;
+        const confirmed = await showConfirmDialog(
+            `確定要清空「${competitiveServerLabel(pool.server)}｜${pool.name}」的${type.title}嗎？將移除 ${entries.length} 隻精靈，其他池種不受影響。此操作無法復原。`,
+            { title: `清空${type.title}`, confirmLabel: `移除 ${entries.length} 隻精靈`, danger: true }
+        );
+        if (!confirmed || isBusy() || selectedCompetitivePool !== pool ||
+            !competitivePoolCharactersLoaded || competitivePoolCharacters !== snapshot) return;
+        petMutationInProgress = true;
+        button.disabled = true;
+        button.textContent = "清空中…";
+        try {
+            const count = await clearCompetitivePoolGroup(pool.id, type.value, entries.map(entry => entry.seer_pet_id));
+            await loadCompetitivePoolCharacters();
+            if (!competitivePoolCharactersLoaded) return;
+            if (count !== entries.length || competitivePoolCharacters.some(entry => entry.pool_type === type.value)) {
+                showAdminNotification(`${type.title}已移除 ${count} 隻精靈，請核對重新載入的名單。`);
+            } else {
+                showAdminNotification(`已清空${type.title}，共移除 ${count} 隻精靈。`, "success");
+            }
+        } catch (error) {
+            showAdminNotification(`清空${type.title}失敗：${getAdminErrorMessage(error)}`, "error");
+        } finally {
+            petMutationInProgress = false;
+            button.disabled = false;
+            button.textContent = "清空";
+        }
+    }
+
     function renderCompetitivePoolCharacters() {
         competitivePoolCharacterList.replaceChildren();
         const types = [
@@ -440,6 +485,15 @@ export function createCompetitiveEditor({
             rule.textContent = type.rule;
             list.className = "competitive-pool-pet-list";
             header.append(title, rule);
+            if (entries.length) {
+                const clear = document.createElement("button");
+                clear.type = "button";
+                clear.className = "clear-pool-group";
+                clear.textContent = "清空";
+                clear.setAttribute("aria-label", `清空${type.title}（${entries.length} 隻）`);
+                clear.addEventListener("click", () => clearGroup(type, entries, clear));
+                header.append(clear);
+            }
 
             if (entries.length === 0) {
                 const empty = document.createElement("p");
@@ -447,6 +501,9 @@ export function createCompetitiveEditor({
                 empty.textContent = "尚未加入精靈";
                 list.append(empty);
             } else {
+                const longestName = entries.reduce((max, entry) =>
+                    Math.max(max, Array.from(entry.pet_name || "").length), 0);
+                if (longestName > 9) list.style.setProperty("--name-width", `${longestName}em`);
                 entries.forEach((character) => {
                     const item = document.createElement("article");
                     const avatar = document.createElement("img");
@@ -459,6 +516,7 @@ export function createCompetitiveEditor({
                     avatar.loading = "lazy";
                     loadMonsterImage(avatar, character.seer_pet_id);
                     name.textContent = character.pet_name;
+                    name.title = character.pet_name;
                     id.textContent = `#${character.seer_pet_id}`;
                     removeButton.type = "button";
                     removeButton.className = "delete-character-button";
@@ -761,9 +819,10 @@ export function createCompetitiveEditor({
     async function removeCompetitivePoolCharacter(character) {
         if (isBusy()) return;
         const poolId = selectedCompetitivePool?.id;
-        const confirmed = await showConfirmDialog(
+        let remember = false;
+        const confirmed = Date.now() < skipRemovalUntil || await showConfirmDialog(
             `確定要從競技池名單移除「${character.pet_name}」嗎？`,
-            { confirmLabel: "移除", danger: true }
+            { confirmLabel: "移除", danger: true, onSkipRemoval: () => { remember = true; } }
         );
         if (!confirmed || !poolId || selectedCompetitivePool?.id !== poolId || isBusy()) return;
 
@@ -771,7 +830,17 @@ export function createCompetitiveEditor({
         try {
             await deleteCompetitivePoolCharacter(character.id);
             setCompetitivePoolCharacters(competitivePoolCharacters.filter(entry => entry.id !== character.id));
-            showAdminNotification(`已從競技池名單移除「${character.pet_name}」。`, "success");
+            if (remember) {
+                skipRemovalUntil = Date.now() + 3600000;
+                removalTimer = setTimeout(restoreRemovalConfirm, 3600000);
+            }
+            if (Date.now() < skipRemovalUntil) {
+                removalNotice.hidden = false;
+                const until = new Date(skipRemovalUntil).toLocaleTimeString("zh-TW", { hour12: false });
+                removalStatus.textContent = `已移除「${character.pet_name}」。本頁至 ${until} 前移除精靈免確認。`;
+            } else {
+                showAdminNotification(`已從競技池名單移除「${character.pet_name}」。`, "success");
+            }
         } catch (error) {
             console.error("Remove competitive pool character error:", error);
             showAdminNotification(`移除競技池精靈失敗：${getAdminErrorMessage(error)}`, "error");

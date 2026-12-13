@@ -6,6 +6,8 @@ export function createAdminDialogs({
     const adminConfirmCancelButton = document.getElementById("admin-confirm-cancel");
     const adminConfirmAcceptButton = document.getElementById("admin-confirm-accept");
     const adminConfirmTitle = document.getElementById("admin-confirm-title");
+    const preference = document.getElementById("removal-preference");
+    const skipRemoval = document.getElementById("skip-removal-confirm");
 
     let confirmDialogResolve = null;
 
@@ -34,6 +36,7 @@ export function createAdminDialogs({
         if (event.key !== "Tab") return;
 
         const buttons = [adminConfirmCancelButton, adminConfirmAcceptButton].filter((button) => !button.hidden);
+        if (!preference.hidden) buttons.unshift(skipRemoval);
         const currentIndex = buttons.indexOf(document.activeElement);
         const nextIndex = event.shiftKey
             ? (currentIndex <= 0 ? buttons.length - 1 : currentIndex - 1)
@@ -48,11 +51,14 @@ export function createAdminDialogs({
         cancelLabel = "取消",
         showCancel = true,
         danger = false,
-        focusConfirm = false
+        focusConfirm = false,
+        onSkipRemoval = null
     } = {}) {
         if (confirmDialogResolve) finishConfirmDialog(false);
         confirmDialogReturnFocus = document.activeElement;
         adminConfirmTitle.textContent = title;
+        preference.hidden = !onSkipRemoval;
+        skipRemoval.checked = false;
         adminConfirmMessage.textContent = message;
         adminConfirmCancelButton.hidden = !showCancel;
         adminConfirmCancelButton.textContent = cancelLabel;
@@ -64,7 +70,10 @@ export function createAdminDialogs({
         (focusConfirm ? adminConfirmAcceptButton : adminConfirmCancelButton).focus();
 
         return new Promise((resolve) => {
-            confirmDialogResolve = resolve;
+            confirmDialogResolve = (confirmed, skip) => {
+                if (confirmed && skip) onSkipRemoval?.();
+                resolve(confirmed);
+            };
         });
     }
 
@@ -90,6 +99,7 @@ export function createAdminDialogs({
     function finishConfirmDialog(confirmed) {
         if (!confirmDialogResolve) return;
         const resolve = confirmDialogResolve;
+        const skip = skipRemoval.checked;
         confirmDialogResolve = null;
         adminConfirmModal.classList.add("is-closing");
         window.setTimeout(() => {
@@ -100,7 +110,7 @@ export function createAdminDialogs({
                 confirmDialogReturnFocus.focus();
             }
             confirmDialogReturnFocus = null;
-            resolve(confirmed);
+            resolve(confirmed, skip);
         }, 180);
     }
     return { showConfirmDialog, showAdminNotification, showNextAdminNotification, finishConfirmDialog };

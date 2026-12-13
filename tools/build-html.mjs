@@ -39,18 +39,22 @@ export function renderIndex(page = 'home') {
     };
     const slots = {
         page, styles: styles(page), content, dialogs: dialogs[page]?.() || '',
-        catalogStyle: isCatalog ? '    <link rel="stylesheet" href="./css/catalog.css">' : '',
+        skipLink: page === 'privacy' ? '    <a class="privacy-skip" href="#privacy-content">跳至隱私權政策內容</a>\n' : '',
+        pageStyle: page === 'privacy' ? '    <link rel="stylesheet" href="./css/privacy.css">' : isCatalog ? '    <link rel="stylesheet" href="./css/catalog.css">' : '',
         header: components('header').replace('{{staffLogin}}', components('staff-login').trimEnd().replace(/^/gm, '                        ')),
         footer: components('footer'),
         login: components('login'), player: components('player')
     };
     const html = source('index').replace(/\{\{(\w+)\}\}/g, (_, key) => slots[key]);
     if (page === 'home') return html;
-    const description = '收錄賽爾號資訊站的功能更新、調整與修正。';
-    const pageHtml = page === 'changelog'
+    const description = page === 'privacy'
+        ? '了解賽爾號資訊站對管理員帳號、台服與陸服玩家查詢、瀏覽器儲存及第三方服務相關資訊的處理方式。'
+        : '收錄賽爾號資訊站的功能更新、調整與修正。';
+    const pageHtml = ['changelog', 'privacy'].includes(page)
         ? html.replace(/((?:name|property)="(?:og:)?description" content=")[^"]+/g, '$1' + description)
         : html;
-    return pageHtml.replaceAll('賽爾號資訊站｜精靈圖鑑、模擬培養與實用工具', pages[page].title + '｜賽爾號資訊站')
+    const metadata = page === 'privacy' ? pageHtml.replace('property="og:type" content="website"', 'property="og:type" content="article"') : pageHtml;
+    return metadata.replaceAll('賽爾號資訊站｜精靈圖鑑、模擬培養與實用工具', pages[page].title + '｜賽爾號資訊站')
         .replace(/(rel="canonical" href="|property="og:url" content=")https:\/\/seerinfo\.app\//g,
             '$1https://seerinfo.app/' + pageFile(page));
 }

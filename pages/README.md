@@ -6,9 +6,12 @@
 | 成品 | 內容來源 |
 | --- | --- |
 | index.html、about.html | home.html、about.html |
+| changelog.html、privacy.html | changelog.html、privacy.html |
 | pet.html、skin.html | catalog/pet-skin.html |
 | mintmark.html、suit.html、abnormal.html | catalog/ 同名檔案 |
 | competitive.html、types.html、training.html、damage.html | tools/ 同名檔案 |
+
+管理後台 `admin.html` 獨立維護，不經此建置流程。
 
 圖鑑導覽在 `catalog/navigation.html`，共用導覽、頁尾和視窗在 `components/`。
 首頁與競技池首次點選精靈時才請求 `pet-preview.html`。這是共用視窗所需的片段。

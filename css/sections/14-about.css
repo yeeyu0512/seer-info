@@ -97,7 +97,7 @@ body[data-page="about"] main.container > #about-section.panel:not(#home-section)
 #about-section .about-issues-board { padding: 0; }
 #about-section .about-issue-group { margin-bottom: 16px; }
 #about-section .about-issues-list { padding-left: 20px; }
-#about-section .about-copy-contact, #about-section .about-footer button {
+#about-section .about-copy-contact {
     margin: 0;
     padding: 5px 9px;
     min-height: 38px;
@@ -110,21 +110,9 @@ body[data-page="about"] main.container > #about-section.panel:not(#home-section)
     transform: none;
 }
 #about-section .about-copy-contact { min-height: 40px; font-size: 13px; }
-#about-section :is(.about-copy-contact, .about-footer button):hover { background: #e4f4f6; }
+#about-section .about-copy-contact:hover { background: #e4f4f6; }
 #about-section .about-copy-status { display: block; margin: 0 0 12px; color: var(--about-accent); font-size: 13px; }
 #about-section .about-copy-status:empty { display: none; }
-#about-section .about-footer {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 10px;
-    padding: 10px 4px;
-    border-top: 1px solid var(--about-line);
-}
-#about-section .about-privacy-link { padding: 8px 0; color: var(--about-accent); font-size: 13px; text-underline-offset: 3px; }
-#about-section .about-privacy-link:hover { text-decoration: underline; }
 
 
 
@@ -145,13 +133,4 @@ body[data-page="about"] main.container > #about-section.panel:not(#home-section)
     #about-section .house-tabs button { justify-content: center; padding: 0; font-size: clamp(12px, 3.4vw, 14px); }
     #about-section .house-tabs [aria-selected="true"]::after { display: none; }
     #about-section .house-columns > section { min-height: 0; }
-}
-.site-footer .site-privacy-link:focus-visible { outline: 2px solid #bcb3ff; outline-offset: 4px; }
-.site-footer .site-privacy-link {
-    display: inline-block; margin-left: 12px;
-    color: #bcb3ff; text-decoration: none; font-weight: 600;
-}
-.site-footer .site-privacy-link:hover { color: #ede8ff; text-decoration: underline; }
-@media (max-width: 600px) {
-    .site-footer .site-privacy-link { display: block; width: fit-content; margin: 8px auto 0; }
 }

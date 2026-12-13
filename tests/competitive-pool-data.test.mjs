@@ -7,7 +7,7 @@ const client = { rpc: async (name, args) => { queries.push([['rpc', name, args]]
     const calls = [['from', table]];
     queries.push(calls);
     const query = {};
-    for (const method of ['select', 'eq', 'lte', 'gt', 'order', 'limit', 'insert', 'update']) {
+    for (const method of ['select', 'eq', 'lte', 'gt', 'order', 'limit', 'insert', 'update', 'delete', 'in']) {
         query[method] = (...args) => { calls.push([method, ...args]); return query; };
     }
     query.maybeSingle = async () => ({ data: Array.isArray(nextResult) ? null : nextResult, error: null });
@@ -18,6 +18,24 @@ const client = { rpc: async (name, args) => { queries.push([['rpc', name, args]]
 globalThis.window = { supabase: { createClient: () => client } };
 const api = await import('../js/competitive-pool.js');
 delete globalThis.window;
+
+test('bulk removal targets only confirmed pets within one period and group', async () => {
+    const before = queries.length;
+    await assert.rejects(api.clearCompetitivePoolGroup(null, 'banned', [1]));
+    await assert.rejects(api.clearCompetitivePoolGroup('period', 'all', [1]));
+    await assert.rejects(api.clearCompetitivePoolGroup('period', 'restricted', []));
+    assert.equal(queries.length, before);
+    nextResult = [{ id: 'one' }, { id: 'two' }];
+    for (const type of ['banned', 'restricted', 'semi_restricted']) {
+        assert.equal(await api.clearCompetitivePoolGroup('period', type, [1, 2]), 2);
+        assert.deepEqual(queries.at(-1), [
+            ['from', 'competitive_pool_characters'], ['delete'],
+            ['eq', 'competitive_pool_id', 'period'], ['eq', 'pool_type', type],
+            ['in', 'seer_pet_id', [1, 2]], ['select', 'id']
+        ]);
+    }
+    nextResult = [];
+});
 
 test('public and admin queries always filter explicitly by server', async () => {
     for (const server of ['tw', 'cn']) {

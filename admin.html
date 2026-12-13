@@ -8,34 +8,25 @@
     <link rel="icon" href="./favicon.ico?v=20261104" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128">
     <link rel="icon" href="./assets/site/favicon-32.png?v=20261104" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" href="./assets/site/apple-touch-icon.png?v=20261104" sizes="180x180">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+    <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
     <link rel="stylesheet" href="./css/style.css?v=20261104_site_icon">
+    <link rel="stylesheet" href="./css/admin.css">
 </head>
-<body>
+<body class="admin-console">
     <header class="site-header">
         <div class="header-inner">
             <a href="./index.html" class="logo" aria-label="返回首頁">
                 <img class="logo-mark" src="./assets/site/site-icon.png?v=20261104" width="128" height="128" alt="">
-                <span>管理後台</span>
+                <span>賽爾號資訊站</span>
             </a>
             <nav class="main-tabs primary-main-tabs" aria-label="管理後台導覽">
-                <a class="main-tab nav-action" href="./index.html">返回首頁</a>
-                <button id="logout-button" class="main-tab nav-action" type="button" hidden>登出</button>
+                <a class="main-tab nav-action" href="./index.html"><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>返回首頁</a>
+                <button id="logout-button" class="main-tab nav-action" type="button" hidden><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>登出</button>
             </nav>
         </div>
     </header>
 
     <main class="container admin-page">
-        <section class="admin-hero">
-            <div class="admin-page-title">
-                <div>
-                    <span class="admin-kicker">ADMIN CONSOLE</span>
-                    <h1>管理後台</h1>
-                </div>
-                <p>管理遊戲內競技池與台服進度設定。</p>
-            </div>
-        </section>
-
         <section id="admin-login-panel" class="panel admin-login-panel" aria-labelledby="admin-login-title" hidden>
             <div class="admin-login-heading">
                 <div class="admin-login-emblem" aria-hidden="true">
@@ -43,7 +34,7 @@
                 </div>
                 <div class="panel-header">
                     <div>
-                        <span class="admin-login-kicker">ADMIN ACCESS</span>
+                        <span class="admin-login-kicker">站務登入</span>
                         <h2 id="admin-login-title" class="panel-title">歡迎回來</h2>
                         <p class="panel-description">使用既有管理員帳號登入後台。</p>
                     </div>
@@ -61,28 +52,30 @@
                 <button id="admin-login-button" type="submit"><span>登入管理後台</span><span aria-hidden="true">→</span></button>
                 <p id="admin-login-message" class="form-message" aria-live="polite"></p>
             </form>
-            <p class="admin-login-footnote"><span aria-hidden="true">◆</span> 僅管理員帳號可進入控制台</p>
+            <p class="admin-login-footnote"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6q0 6 8 10 8-4 8-10V6zM9 12l2 2 4-4"/></svg> 僅管理員帳號可進入控制台</p>
         </section>
 
         <section id="admin-workspace" hidden>
-        <nav class="main-tabs admin-tool-tabs" aria-label="後台管理功能" role="tablist">
+            <header class="workspace-heading">
+                <div>
+                    <h1>管理後台</h1>
+                    <p>管理遊戲內競技池與台服實裝進度。</p>
+                </div>
+                <nav class="main-tabs admin-tool-tabs" aria-label="後台管理功能" role="tablist">
 
-            <button id="admin-competitive-pool-tab" class="main-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="admin-competitive-tools" data-admin-tab="admin-competitive-tools">遊戲內競技池</button>
-            <button id="admin-taiwan-settings-tab" class="main-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-taiwan-settings-tools" data-admin-tab="admin-taiwan-settings-tools">台服設定</button>
-        </nav>
+                    <button id="admin-competitive-pool-tab" class="main-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="admin-competitive-tools" data-admin-tab="admin-competitive-tools"><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v5a6 6 0 0 1-12 0zM6 6H2q0 6 5 6m11-6h4q0 6-5 6m-5 3v5m-4 0h8"/></svg>遊戲內競技池</button>
+                    <button id="admin-taiwan-settings-tab" class="main-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-taiwan-settings-tools" data-admin-tab="admin-taiwan-settings-tools"><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6h4V4zM13 14v6h4v-6z"/></svg>台服設定</button>
+                </nav>
+            </header>
 
         <div id="admin-competitive-tools" class="admin-tool-panel" role="tabpanel" aria-labelledby="admin-competitive-pool-tab">
         <section id="competitive-pool-admin" class="panel competitive-pool-admin">
-            <div class="panel-header">
-                <div>
-                    <h2 class="panel-title">遊戲內競技池設定</h2>
-                    <p class="panel-description">設定競技池期間與禁止池、限制池、準限制池精靈。</p>
+            <div class="pool-toolbar">
+                <div class="competitive-server-control">
+                    <label for="admin-competitive-pool-server">伺服器</label>
+                    <select id="admin-competitive-pool-server"><option value="tw">台服</option><option value="cn">陸服</option></select>
                 </div>
-                <button id="create-competitive-pool-button" class="admin-action-button" type="button">＋ 新增競技池期間</button>
-            </div>
-            <div class="competitive-server-control">
-                <label for="admin-competitive-pool-server">伺服器</label>
-                <select id="admin-competitive-pool-server"><option value="tw">台服</option><option value="cn">陸服</option></select>
+                <button id="create-competitive-pool-button" class="admin-action-button" type="button"><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg>新增期間</button>
             </div>
             <div id="competitive-pool-admin-list" class="competitive-pool-admin-list">
                 <p class="empty-state">正在載入競技池資料…</p>
@@ -167,6 +160,10 @@
                         </div>
                     </div>
                     <p id="competitive-pool-import-message" class="form-message" aria-live="polite"></p>
+                    <div id="removal-notice" hidden>
+                        <span role="status" id="removal-status"></span>
+                        <button type="button" class="secondary-button" id="restore-removal-confirm">恢復確認</button>
+                    </div>
                     <div id="competitive-pool-character-list" class="competitive-pool-character-list"></div>
                 </section>
             </section>
@@ -227,7 +224,7 @@
                     <h2 id="competitive-pool-preview-title">競技池首頁預覽</h2>
                     <p id="competitive-pool-preview-period"></p>
                 </div>
-                <button id="close-competitive-pool-preview-button" class="secondary-button compact-button" type="button" aria-label="關閉競技池預覽">關閉</button>
+                <button id="close-competitive-pool-preview-button" class="secondary-button compact-button" type="button" aria-label="關閉競技池預覽">×</button>
             </div>
             <div class="competitive-pool-view competitive-pool-preview-view">
                 <div id="competitive-pool-preview-tabs" class="competitive-pool-type-tabs" role="tablist" aria-label="預覽競技池種類">
@@ -244,6 +241,10 @@
         <section class="admin-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-message">
             <h2 id="admin-confirm-title">請確認操作</h2>
             <p id="admin-confirm-message"></p>
+            <label id="removal-preference" hidden>
+                <input type="checkbox" id="skip-removal-confirm">
+                一小時內移除精靈不再提示
+            </label>
             <div class="admin-confirm-actions">
                 <button id="admin-confirm-cancel" class="secondary-button compact-button" type="button">取消</button>
                 <button id="admin-confirm-accept" class="admin-action-button" type="button">確定</button>
@@ -251,7 +252,16 @@
         </section>
     </div>
 
-    <footer class="site-footer">賽爾號資訊站 · 管理後台</footer>
+    <footer class="site-footer">
+        <a class="footer-brand" href="./"><img src="./assets/site/site-icon.png?v=20261104" width="26" height="26" alt="">賽爾號資訊站</a>
+        <span class="footer-host">管理後台</span>
+        <nav aria-label="頁尾導覽">
+            <a href="./about.html">關於本站</a>
+            <a class="site-privacy-link" href="./privacy.html">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v5c0 5 3 8 8 11 5-3 8-6 8-11V6zM9 12l2 2 4-4"/></svg>隱私權政策
+            </a>
+        </nav>
+    </footer>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/zh-tw.js"></script>

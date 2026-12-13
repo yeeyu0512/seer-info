@@ -1,4 +1,4 @@
-body[data-page]:is([data-page="competitive"], [data-page="types"], [data-page="training"], [data-page="damage"], [data-page="changelog"], [data-page="about"], :has(#encyclopedia-sub-tabs:not([hidden]))) {
+body[data-page]:is([data-page="competitive"], [data-page="types"], [data-page="training"], [data-page="damage"], [data-page="changelog"], [data-page="privacy"], [data-page="about"], :has(#encyclopedia-sub-tabs:not([hidden]))) {
     background: linear-gradient(#102b50a8, #24507933 100px, #f5f8fb 325px),
         url("../assets/site/background-scene-1634.png") center top / 100% 330px no-repeat,
         #f5f8fb;
@@ -405,8 +405,6 @@ body[data-page]:not([data-page="home"]) {
         box-shadow: 0 4px 18px #1636520d;
     }
     main.container > .panel:not(#home-section)::before { display: none; }
-    .site-footer, .site-footer a { color: #51667a; }
-    .site-footer a:hover { color: #006273; }
 }
 
 /* Floating pickers and dialogs keep their own theme. */
@@ -429,7 +427,7 @@ body[data-page]:not([data-page="home"]) {
             color: #526c80;
         }
         & :is(a,.about-eyebrow,.about-detail-kicker,.training-release,.damage-version) { color: #007486; }
-        & :is(.panel-header,.training-heading,.damage-heading,.about-tabs,.about-footer,
+        & :is(.panel-header,.training-heading,.damage-heading,.about-tabs,
             .seer-lookup-results,.seer-lookup-illustration,.damage-wizard-actions,.seal-card-header) {
             border-color: #e2eaf0;
         }

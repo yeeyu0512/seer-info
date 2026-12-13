@@ -1177,10 +1177,6 @@ html:has(.site-header .primary-main-tabs) { scroll-padding-top: 84px; }
     margin: 20px 0;
 }
 
-.site-footer {
-    padding: 30px 0;
-}
-
 @media (max-width: 680px) {
     .hero { padding: 23px 0 14px; }
     .panel { padding: 15px 13px; }

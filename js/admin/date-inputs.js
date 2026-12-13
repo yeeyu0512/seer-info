@@ -25,11 +25,8 @@ export function createAdminDateInputs({
     function initializeTimeSelects() {
         document.querySelectorAll(".pool-time-select").forEach((select) => {
             for (let hour = 0; hour < 24; hour += 1) {
-                for (let minute = 0; minute < 60; minute += 5) {
-                    const value = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
-                    const option = new Option(value, value);
-                    select.add(option);
-                }
+                const value = `${String(hour).padStart(2, "0")}:00`;
+                select.add(new Option(value, value));
             }
             select.value = "00:00";
         });
@@ -46,8 +43,12 @@ export function createAdminDateInputs({
         }
         if (timeSelect) {
             const time = timePart?.slice(0, 5) || "00:00";
-            if (!Array.from(timeSelect.options).some((option) => option.value === time)) {
-                timeSelect.add(new Option(time, time));
+            // Preserve an existing off-hour timestamp without offering it for new selections.
+            timeSelect.querySelector("option[hidden]")?.remove();
+            if (!time.endsWith(":00")) {
+                const previous = new Option(time, time);
+                previous.hidden = true;
+                timeSelect.add(previous);
             }
             timeSelect.value = time;
         }

@@ -24,7 +24,6 @@ export function createAuthView({ login, onAuthenticated, document = globalThis.d
             if (!opener?.hidden) opener?.focus?.({ preventScroll: true });
         }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180);
     }
-    document.getElementById("about-login-trigger")?.addEventListener("click", () => openLoginModal());
     document.getElementById("staff-login-trigger")?.addEventListener("click", event => {
         openLoginModal(event.currentTarget.closest("details")?.querySelector("summary"));
     });

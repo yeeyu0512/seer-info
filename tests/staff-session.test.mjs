@@ -32,7 +32,6 @@ test('management remains hidden for guests and regular users, visible only to co
         for (const id of ['admin-link', 'logout-button']) {
             assert.equal(state.nodes.get(id).hidden, !visible);
         }
-        assert.equal(state.nodes.get('about-login-trigger').hidden, visible);
         assert.equal(state.nodes.get('staff-login-trigger').hidden, visible);
         assert.equal(state.nodes.get('admin-tools').hidden, false);
     }

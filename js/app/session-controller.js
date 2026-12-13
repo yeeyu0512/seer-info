@@ -11,7 +11,6 @@ export function createSessionController({
     const adminTools = document.getElementById("admin-tools");
     const adminLink = document.getElementById("admin-link");
     const logoutButton = document.getElementById("logout-button");
-    const loginTrigger = document.getElementById("about-login-trigger");
     const staffLoginTrigger = document.getElementById("staff-login-trigger");
     let administrator = false;
     let revision = 0;
@@ -21,7 +20,6 @@ export function createSessionController({
         administrator = allowed;
         adminLink.hidden = !allowed;
         logoutButton.hidden = !allowed;
-        if (loginTrigger) loginTrigger.hidden = allowed;
         if (staffLoginTrigger) staffLoginTrigger.hidden = allowed;
     }
 

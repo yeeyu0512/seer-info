@@ -24,6 +24,7 @@ import {
     getCompetitivePoolCharacters,
     addCompetitivePoolCharacter,
     addCompetitivePoolCharacters,
+    clearCompetitivePoolGroup,
     deleteCompetitivePoolCharacter
 } from "./competitive-pool.js";
 import { getSeerServerSettings, updateSeerServerSettings } from "./seer-server-settings.js";
@@ -90,6 +91,7 @@ const { loadAdminCompetitivePools, renderAdminCompetitivePools, showNewCompetiti
     parseCompetitivePoolPetIds: (...args) => parseCompetitivePoolPetIds(...args),
     mapWithConcurrency: (...args) => mapWithConcurrency(...args),
     addCompetitivePoolCharacters: (...args) => addCompetitivePoolCharacters(...args),
+    clearCompetitivePoolGroup,
     deleteCompetitivePoolCharacter: (...args) => deleteCompetitivePoolCharacter(...args)
 });
 const { loadAdminPage, showAdminWorkspace } = createAdminSession({

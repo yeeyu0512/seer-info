@@ -498,7 +498,8 @@ const server = http.createServer((req, res) => {
                     await page.goto(`${base}/index.html?tab=${tab}`);
                     await page.locator(`#${section}-section`).waitFor({ timeout: 8000 });
                 }
-                await page.locator('#about-login-trigger').evaluate(button => button.click());
+                await page.locator('#admin-tools summary').click();
+                await page.locator('#staff-login-trigger').click();
                 await page.locator('#login-modal').waitFor();
             }
             await context.close();

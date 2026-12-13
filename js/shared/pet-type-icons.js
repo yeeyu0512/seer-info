@@ -1,11 +1,21 @@
 import { typeIconUrl } from "./assets.js";
+import { loadPublishedPetCatalog } from "../data/pet-catalog-snapshot.js";
+
 export function createPetTypeIcons({
-    fetchSeerJson
+    fetchSeerJson, loadCatalog = loadPublishedPetCatalog
 }) {
 
     const characterTypeIconCache = new Map();
 
-    const elementTypeIconCache = new Map();
+    let catalogIndex;
+    function getTypeIndex() {
+        if (!catalogIndex) {
+            catalogIndex = loadCatalog().then(({ pets }) =>
+                new Map(pets.map(pet => [String(pet.id), pet.typeId]))
+            ).catch(() => null);
+        }
+        return catalogIndex;
+    }
 
     const characterTypeIconQueue = [];
 
@@ -32,7 +42,6 @@ export function createPetTypeIcons({
         icon.setAttribute("aria-hidden", "true");
         icon.title = "精靈屬性";
         icon.dataset.characterId = String(characterId);
-        icon.addEventListener("error", () => { icon.hidden = true; }, { once: true });
         observeCharacterTypeIcon(icon);
         return icon;
     }
@@ -40,6 +49,14 @@ export function createPetTypeIcons({
     function observeCharacterTypeIcon(icon) {
         // CSS keeps unloaded icons invisible while preserving a box for observation.
         icon.hidden = false;
+        icon.addEventListener("error", () => {
+            icon.classList.remove("is-loaded");
+            const url = icon.src;
+            setTimeout(() => {
+                if (icon.isConnected && observedTypeIconElements.has(icon)) icon.src = url;
+            }, 350);
+        }, { once: true });
+        icon.addEventListener("load", () => icon.classList.add("is-loaded"));
         observedTypeIconElements.add(icon);
         typeIconObserver.observe(icon);
     }
@@ -54,8 +71,14 @@ export function createPetTypeIcons({
             });
     }
 
-    function loadCharacterTypeIcon(characterId, icon) {
+    async function loadCharacterTypeIcon(characterId, icon) {
         const cacheKey = String(characterId);
+        const typeId = (await getTypeIndex())?.get(cacheKey);
+        if (!icon.isConnected || !observedTypeIconElements.has(icon) || icon.dataset.visible !== "true") return;
+        if (typeId) {
+            if (!icon.src) icon.src = typeIconUrl(typeId);
+            return;
+        }
         let iconPromise = characterTypeIconCache.get(cacheKey);
         if (!iconPromise) {
             iconPromise = new Promise((resolve) => {
@@ -64,9 +87,8 @@ export function createPetTypeIcons({
             characterTypeIconCache.set(cacheKey, iconPromise);
         }
         iconPromise.then((url) => {
-            if (!url || !icon.isConnected) return;
+            if (!url || !icon.isConnected || !observedTypeIconElements.has(icon)) return;
             icon.src = url;
-            icon.classList.add("is-loaded");
         });
         processCharacterTypeIconQueue();
     }
@@ -88,6 +110,7 @@ export function createPetTypeIcons({
             activeTypeIconRequests += 1;
             fetchCharacterTypeIconUrl(job.characterId)
                 .catch((error) => {
+                    characterTypeIconCache.delete(job.characterId);
                     console.warn(`Failed to load Seer type for pet ${job.characterId}:`, error);
                     return null;
                 })
@@ -102,32 +125,13 @@ export function createPetTypeIcons({
     }
 
     async function fetchCharacterTypeIconUrl(characterId) {
-        const pet = await fetchSeerJson(`https://api.seerapi.com/v1/pet/${encodeURIComponent(characterId)}`);
-        const typeId = pet && pet.type && pet.type.id;
-        if (!typeId) throw new Error("SeerAPI 回傳未包含 type.id。");
-
-        const typeKey = String(typeId);
-        let resolvedTypeIdPromise = elementTypeIconCache.get(typeKey);
-        if (!resolvedTypeIdPromise) {
-            resolvedTypeIdPromise = fetchSeerJson(
-                `https://api.seerapi.com/v1/element_type_combination/${encodeURIComponent(typeKey)}`
-            ).then((typeCombination) => {
-                const resolvedId = Number(typeCombination && typeCombination.id ? typeCombination.id : typeId);
-                if (!Number.isSafeInteger(resolvedId) || resolvedId <= 0) {
-                    throw new Error("SeerAPI 回傳的屬性 ID 無效。");
-                }
-                return resolvedId;
-            }).catch((error) => {
-                elementTypeIconCache.delete(typeKey);
-                throw error;
-            });
-            elementTypeIconCache.set(typeKey, resolvedTypeIdPromise);
-        }
-        const resolvedTypeId = await resolvedTypeIdPromise;
-        if (!Number.isSafeInteger(resolvedTypeId) || resolvedTypeId <= 0) {
-            throw new Error("SeerAPI 回傳的屬性 ID 無效。");
-        }
-        return typeIconUrl(resolvedTypeId);
+        const pet = await fetchSeerJson(
+            `https://api.seerapi.com/v1/pet/${encodeURIComponent(characterId)}`,
+            { signal: AbortSignal.timeout(8000) }
+        );
+        const typeId = Number(pet?.type?.id);
+        if (!Number.isSafeInteger(typeId) || typeId <= 0) throw new Error("SeerAPI 回傳的屬性 ID 無效。");
+        return typeIconUrl(typeId);
     }
     return { createCharacterTypeIcon, observeCharacterTypeIcon, clearObservedTypeIcons, loadCharacterTypeIcon, processCharacterTypeIconQueue, fetchCharacterTypeIconUrl };
 }

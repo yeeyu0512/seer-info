@@ -1,8 +1,8 @@
 # Seer Info｜賽爾號資訊站
 
-《賽爾號》非官方玩家資訊工具，整合遊戲圖鑑、培養與傷害計算、競技池及玩家資料查詢，支援繁簡中文搜尋與台服／陸服相關資料。
+《賽爾號》非官方玩家資訊工具，整合遊戲圖鑑、模擬培養、屬性克制、競技池及玩家查詢，支援繁簡中文搜尋與台服／陸服相關資料。
 
-[前往網站](https://seerinfo.app/) · [更新紀錄](data/changelog.json) · [隱私權政策](https://seerinfo.app/privacy.html)
+[前往網站](https://seerinfo.app/) · [更新紀錄](https://seerinfo.app/changelog.html) · [隱私權政策](https://seerinfo.app/privacy.html)
 
 一般訪客無須註冊或登入。本站由玩家自行開發與維護，與遊戲官方及營運方沒有隸屬或合作關係。
 
@@ -14,18 +14,18 @@
 | 全站搜尋 | 依名稱、ID 或關鍵字尋找圖鑑資料與工具入口 |
 | 屬性克制 | 單／雙屬性倍率、對局屬性助手與技能石分析 |
 | 模擬培養 | Lv.100 能力配置、基礎／PVE／PVP 比較、圖片匯出與配置分享 |
-| PVE 傷害計算 | 傷害與承傷估算、攻防比較、最低能力反推，目前為測試功能 |
-| 競技池 | 台服／陸服當期名單，以及陸服遊戲內票選排名與票數 |
+| PVE 傷害計算 | **維護中，暫停開放** |
+| 競技池 | 台服與陸服的當期名單、票選排名及票數 |
 | 玩家查詢 | 台服／陸服玩家資料、巔峰戰績與精靈陣容 |
-| 首頁情報 | 台服官網更新公告、網站更新紀錄與功能捷徑 |
+| 首頁情報 | 全站搜尋、站長推薦、台服官網公告與最近四則更新紀錄 |
 
-寶石圖鑑目前提供預告入口，尚未開放資料查詢。網站支援桌面與手機瀏覽，手機使用專用背景圖片；輪播等動畫配合系統的減少動態效果設定。
+首頁可直接輸入名稱、編號或工具關鍵字。其他頁面可從頂部導覽列搜尋，點選站名即可返回首頁。頁尾提供「關於本站」與「隱私權政策」連結。寶石圖鑑目前只有預告入口。
 
 ### 圖鑑與搜尋
 
 精靈圖鑑可查看立繪、種族值、技能、魂印與關聯皮膚；皮膚圖鑑提供預覽及對應精靈。刻印圖鑑支援能力排序、系列與專屬刻印篩選，並可將篩選結果匯出為 Excel。套裝圖鑑整理能力、適用範圍與部件，透過 Ruffle 載入官方 SWF 組裝預覽。
 
-精靈圖鑑採清單與立繪預覽配置，手機可在預覽與原清單間切換。詳細資料沿用首頁、競技池及票選共用的資訊視窗，提供種族值、魂印與技能段落導覽；從其他入口查看精靈不會改寫圖鑑的搜尋與選取狀態。
+精靈圖鑑採清單與立繪預覽配置，手機可在預覽與原清單間切換。詳細資料沿用首頁、競技池及票選共用的資訊視窗，可查看種族值、魂印與分類技能。技能載入時先顯示卡片輪廓，資料抵達後逐張填入。從其他入口查看精靈會保留圖鑑的搜尋與選取狀態。
 
 名稱搜尋可搭配指定屬性、單／雙屬性及台服進度篩選；更換屬性時保留搜尋文字。屬性按鈕旁的紅色叉號只清除屬性條件，保留台服進度勾選。編號查詢提供全寬預覽，不符合篩選時會顯示原因，調整對應條件後可繼續查看同一編號。
 
@@ -41,7 +41,9 @@
 
 模擬培養可設定精靈與皮膚、覺醒、個性、天賦、學習力、三個刻印，以及年費、戰隊、套裝、目鏡、稱號與體力培養等加成。結果提供基礎／PVE／PVP 模式與計算明細，可匯出 PNG、在支援的瀏覽器複製圖片，或分享連結還原配置。
 
-PVE 傷害計算提供傷害與承傷兩種模式，可設定屬性、我方與 BOSS 能力、套裝及增減傷效果，查看傷害上下限、攻防比較與最低能力需求。輸入會儲存在目前瀏覽器，完整前提與規則可由頁面的「計算說明」查看。
+桌機版將精靈與刻印、六項能力值、培養設定並排顯示。年費加成預設勾選。選擇精靈時，戰隊加成依攻擊與特攻種族值判斷主攻項，自動補滿主攻、雙防、體力及速度。點選能力值旁的資訊圖示可查看加成來源與計算說明。開啟分享連結時會顯示配置還原進度。
+
+**PVE 傷害計算暫停開放。** 從站內點選入口會顯示維護提示，直接開啟 `damage.html` 也無法進入下一步。
 
 使用計算工具時請留意：
 
@@ -51,7 +53,7 @@ PVE 傷害計算提供傷害與承傷兩種模式，可設定屬性、我方與 
 
 ### 競技池與玩家查詢
 
-競技池可切換台服與陸服，查看禁止池、限制池（最多攜帶 2 隻）及準限制池（最多攜帶 3 隻）。進入功能或切換伺服器時預設顯示名單；陸服另可查看限制池前 20 名、準限制池前 30 名的票選排名，點選精靈名稱可開啟資訊。
+競技池可切換台服與陸服，查看禁止池、限制池（最多攜帶 2 隻）及準限制池（最多攜帶 3 隻）。進入功能或切換伺服器時預設顯示名單；兩服皆可查看限制池前 20 名、準限制池前 30 名的票選排名，點選精靈名稱可開啟資訊。
 
 玩家查詢從首頁或「工具 → 玩家查詢」開啟，輸入米米號即可查看暱稱、在線狀態、最後登入時間、巔峰競技／狂野戰績與出戰／待戰精靈。陸服另提供專家模式分數與勝率；台服需要驗證時可在查詢視窗內完成。服務連線狀態不代表官方開服狀態。
 
@@ -61,24 +63,26 @@ PVE 傷害計算提供傷害與承傷兩種模式，可設定屬性、我方與 
 - 每週三台灣時間 **23:45～23:59** 暫停陸服玩家查詢；票選於該時段每次查詢重新取得票數，以 API 回傳狀態為準。
 - 票選一般時段共用後端 5 分鐘快取，僅手動更新；按下更新仍可能取得同一份快取。更新失敗時保留上次成功資料並顯示提示。
 
+競技池和後台預覽共用精靈屬性圖示。優先讀取 `data/pet-catalog.json` 的屬性編號與 `assets/icons/types/` 的圖檔，找不到對照時才向 SeerAPI 查詢精靈。
+
 ### 分享連結
 
-各圖鑑與工具可透過網址直接開啟。以下路徑接在網站首頁網址後使用：
+各圖鑑和工具都有獨立網址。下表列出相對於網站根目錄的路徑。舊連結如 `?tab=pet&id=241` 仍會轉往 `pet.html?id=241`。
 
-| 內容 | 網址參數 |
+| 頁面 | 路徑範例 |
 | --- | --- |
-| 精靈／皮膚／刻印／套裝 | `?tab=pet&id=241`、`?tab=skin`、`?tab=mintmark`、`?tab=suit` |
-| 異常狀態 | `?tab=abnormal&abnormal=21` |
-| 屬性克制 | `?tab=types` |
-| 模擬培養 | `?tab=training`；配置分享連結由工具產生 |
-| 傷害計算 | `?tab=damage` |
-| 台服／陸服競技池 | `?tab=competitive&server=tw`、`?tab=competitive&server=cn` |
-| 陸服票選排名 | `?tab=competitive&server=cn&poolview=votes` |
-| 台服票選排名 | `?tab=competitive&server=tw&poolview=votes` |
+| 精靈與關聯皮膚 | `pet.html?id=241`、`skin.html?pet=241` |
+| 刻印與套裝 | `mintmark.html`、`suit.html` |
+| 異常狀態 | `abnormal.html?abnormal=21` |
+| 屬性克制 | `types.html` |
+| 模擬培養 | `training.html`，使用「分享配置」產生含 `build` 參數的連結 |
+| 台服與陸服競技池 | `competitive.html?server=tw`、`competitive.html?server=cn` |
+| 票選排名 | `competitive.html?server=tw&poolview=votes`，陸服改用 `server=cn` |
+| 站內資訊 | `changelog.html`、`about.html`、`privacy.html` |
 
 ## 本機執行
 
-本專案使用 HTML、CSS 與原生 JavaScript ES Modules，沒有前端框架或打包步驟。建議使用 Node.js 22 以上版本，在專案根目錄執行：
+前端使用 HTML、CSS 與原生 JavaScript ES Modules。使用 Node.js 22 以上版本，在專案根目錄執行下列指令即可啟動本機網站。
 
 ```bash
 npm run dev
@@ -96,9 +100,18 @@ ES Modules 需透過 HTTP 載入，請避免直接以 `file://` 開啟。瀏覽�
 
 ## 開發與檢查
 
+### 修改頁面
+
+1. 從 [頁面來源對照表](pages/README.md) 找到 `pages/` 下的模板。共用骨架在 `pages/index.html`，導覽、頁尾和彈窗在 `pages/components/`。獨立後台直接編輯 `admin.html` 和 `css/admin.css`。
+2. 使用 `npm run dev` 可即時預覽模板。只檢查不依賴刻印的頁面時，可用 `node tools/dev-server.mjs` 跳過啟動前的刻印同步。
+3. 修改模板後執行 `npm run build:html`，將來源與根目錄產生的 HTML 一起提交。Go Live 等一般靜態伺服器只會讀取建置成品。
+
+### 驗證
+
 測試及維護工具使用 **Node.js 22 以上版本**，目前沒有需要安裝的 npm 相依套件。
 
 ```bash
+npm run build:html
 npm test
 npm run check
 node tools/check-assets.mjs
@@ -107,6 +120,7 @@ node tools/check-assets.mjs
 | 指令 | 用途 |
 | --- | --- |
 | `npm test` | 使用 Node.js 內建 test runner 執行測試 |
+| `npm run build:html` | 組合公開頁面及共用的精靈預覽片段 |
 | `npm run dev` | 自動檢查刻印資料日期，必要時更新後啟動本機網站 |
 | `npm run mintmarks:refresh` | 不論資料日期，立即從 SeerAPI 更新 `tmp/mintmarks/` |
 | `npm run check` | 檢查 JavaScript 語法、本地模組引用與循環依賴 |
@@ -119,9 +133,10 @@ node tools/check-assets.mjs
 
 ```text
 .
-├─ index.html                 前台入口
+├─ pages/                     共用骨架、元件與各公開頁面模板
+├─ index.html                 首頁建置成品
 ├─ admin.html                 管理後台
-├─ privacy.html               隱私權政策
+├─ pet-preview.html           首頁與競技池按需載入的共用片段
 ├─ assets/                    圖片、圖示與遊戲素材
 ├─ css/                       共用、功能分區與獨立頁面樣式
 ├─ data/                      官網公告、更新紀錄與異常狀態資料
@@ -147,13 +162,18 @@ node tools/check-assets.mjs
 
 ## 部署與後台
 
-前端可部署於 GitHub Pages 或其他靜態網站服務。發布內容包含根目錄的 HTML、`assets/`、`css/`、`js/`、`data/`，以及 `favicon.ico`、`robots.txt`、`sitemap.xml`。
+前端可部署於 GitHub Pages 或其他靜態網站服務。GitHub Pages 工作流程會執行 `npm run build:html`，手動部署時請先執行相同指令。發布內容包含根目錄的 HTML、`assets/`、`css/`、`js/`、`data/`，以及 `favicon.ico`、`robots.txt`、`sitemap.xml`。
 
 更換網域或 repository 子路徑時，請同步檢查 canonical、Open Graph／Twitter metadata、JSON-LD、`robots.txt` 與 `sitemap.xml` 中的網址。
 
 ### Supabase 與管理權限
 
-Supabase 負責管理員驗證、競技池資料與台服進度設定。管理員從「關於本站 → 站務登入」登入，通過驗證後可使用後台管理期間與名單、批次匯入、預覽及 CSV 匯出，也可設定台服最新精靈、皮膚、刻印與套裝編號及未實裝排除清單。最新編號採緊湊排列，手機顯示為兩欄；刻印與套裝編號可留空。
+Supabase 負責管理員驗證、競技池資料與台服進度設定。管理員可從導覽列右上角的帳號選單登入，或直接開啟 `admin.html`。通過管理員驗證後可使用兩個分頁。
+
+- **遊戲內競技池**可切換伺服器、管理期間與名單、批次匯入精靈、預覽及匯出 CSV。起訖時間以 UTC+8 整點選擇，編輯既有期間時保留原有分鐘數。
+- **台服設定**可維護精靈、皮膚、刻印與套裝的最新實裝編號及排除清單。刻印與套裝編號可留空。
+
+移除單隻精靈時可勾選一小時內不再提示，僅在目前頁面有效，也可按「恢復確認」。各池的「清空」只移除該期間、該池種的精靈。清空名單與刪除整個期間都會另行確認。
 
 若自行部署後台，需在 `js/supabase.js` 設定自己的專案，並建立資料表、RPC、管理員判定與 RLS 規則。`sql/` 是現有功能的建置及遷移腳本集合，**不是可直接依序執行的完整初始化方案**。
 
@@ -190,15 +210,16 @@ Supabase 負責管理員驗證、競技池資料與台服進度設定。管理�
 | 內容 | 維護位置 |
 | --- | --- |
 | 首頁輪播 | `js/app/home-carousel.js` 的 `homeCarouselSlides`，圖片放在 `assets/site/` |
-| 網站圖示 | `assets/site/site-icon.png` 為原始圖，`favicon.ico` 包含 16／32／48／64／128px；另有 `assets/site/favicon-32.png` 與 180px 的 `assets/site/apple-touch-icon.png`。更新時同步三個 HTML 頁面的圖示版本與公開頁面分享圖片 |
-| 公開更新紀錄 | `data/changelog.json`；每筆包含 `date`、`title` 與 `details`，首頁顯示最新四筆 |
+| 網站圖示 | `assets/site/site-icon.png` 為原始圖，`favicon.ico` 包含 16／32／48／64／128px；另有 `assets/site/favicon-32.png` 與 180px 的 `assets/site/apple-touch-icon.png`。更新時同步 `pages/index.html`、共用元件與 `admin.html` 的圖示版本，再重新建置 |
+| 公開更新紀錄 | `data/changelog.json`；每筆包含 `date`、`title` 與 `details`，首頁顯示最新四筆，完整列表見 `changelog.html` |
 | 官網公告 | `data/official-news.json`，以 `npm run news:refresh` 更新 |
 | 異常狀態 | `data/abnormal.json`、`assets/icons/abnormal/`；見 [維護說明](docs/abnormal-catalog.md) |
+| 精靈與皮膚快照 | `data/pet-catalog.json`，由 `js/data/pet-catalog-snapshot.js` 載入與驗證 |
 | 屬性與圖示 | `js/seer-type-data.js`、`assets/icons/types/` |
-| 頁面背景 | `css/sections/08-background-and-account.css`；公開頁面桌面背景由 `css/public-background.css` 覆寫 |
+| 頁面樣式 | 首頁 `css/home-portal.css`、共用內頁 `css/portal-pages.css`、圖鑑 `css/catalog.css`、隱私權政策 `css/privacy.css`、後台 `css/admin.css` |
 | 競技池與台服進度 | 管理後台；資料庫變更另參考 `sql/` 與維護文件 |
 
-公開更新紀錄同一天只保留一筆，當日新增內容合併至該筆；標題不得超過 **18 個字**（含標點與空格），由自動測試檢查。內容以新增功能、使用方式與主要體驗變化為主；開發過程、暫存檔與實作細節留在提交紀錄或維護文件。
+公開更新紀錄同一天只保留一筆，當日新增內容合併至該筆；標題不得超過 **18 個字**（含標點與空格），由自動測試檢查。每點不超過 30 個全形字，只記錄玩家可見的變動。內容以新增功能、使用方式與主要體驗變化為主；開發過程、暫存檔與實作細節留在提交紀錄或維護文件。
 
 ## 資料來源
 

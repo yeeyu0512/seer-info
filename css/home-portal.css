@@ -69,7 +69,6 @@ body:has(#home-section:not([hidden])) {
     }
     #home-search-open { display: none; }
     main.container { width: var(--portal-width); max-width: none; padding: 0; margin: auto; }
-    footer, footer a { color: #51667a; }
 }
 
 #home-section:not([hidden]) {
@@ -141,7 +140,22 @@ body:has(#home-section:not([hidden])) {
     [data-carousel-pause] { margin-left: auto; }
     h2.home-shark-title { font-size: 21px; color: #183349; }
     .home-news-heading { margin: 0 0 12px; padding: 0; border: 0; }
-    .home-news-heading .home-news-source { color: #007e91; border: none; background: #e8f8fa; border-radius: 20px; padding: 5px 12px; }
+    .home-news-heading .home-news-source {
+        gap: 6px; padding: 6px 10px; border: 1px solid #cde7ed; border-radius: 9px;
+        background: #f1fafb; color: #006f80; font-weight: 600; font-size: 13px;
+        transition: background-color .16s, color .16s, border-color .16s;
+        &:hover, &:focus-visible { background: #007b8d; border-color: #007b8d; color: white; }
+    }
+    .home-official-news, .home-updates {
+        display: flex; flex-direction: column; padding-bottom: 10px;
+        .home-news-heading { margin-bottom: 6px; }
+    }
+    #home-news-list, .home-update-log {
+        flex: 1; display: grid; grid-auto-rows: 1fr; margin: 0;
+        @media (max-width: 740px) { grid-auto-rows: auto; }
+        li { align-items: center; padding-block: 9px; }
+        li:last-child { border-bottom: 0; }
+    }
     #home-news-list li, .home-update-log li { min-height: 50px; border-color: #e6edf2; }
     #home-news-list time, .home-update-log time { color: #627a90; }
     #home-news-list a, .home-update-log h3 { color: #253d51; font-size: 15px; }
@@ -201,7 +215,6 @@ body:has(#home-section:not([hidden])) .site-header { display: block; }
     button.home-recommendation-slot:hover { outline: 2px solid #55b9c8; outline-offset: 2px; }
     .home-recommendation-tag { font-size: 11px; line-height: 18px; padding: 0 7px; border-radius: 0 11px 0 8px; }
     .home-news-heading .home-news-source { font-size: 12px; }
-    .home-news-source > span:first-child { color: #43718b; }
 }
 @media (max-width: 760px) {
     body:has(#home-section:not([hidden])) {

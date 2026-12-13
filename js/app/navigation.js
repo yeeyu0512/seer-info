@@ -90,7 +90,7 @@ export function createNavigation(options) {
                         ? "type-chart"
                         : isLookup || isSealEncyclopedia || isSuitEncyclopedia || isAbnormalEncyclopedia
                             ? "encyclopedia"
-                            : targetId === "changelog-section" ? null : "home";
+                            : ["changelog-section", "privacy-content"].includes(targetId) ? null : "home";
 
         if (competitivePoolSection) competitivePoolSection.hidden = !isCompetitive;
         if (homeSection) homeSection.hidden = !isHome;
