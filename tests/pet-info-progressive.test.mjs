@@ -90,7 +90,7 @@ test("a slow base failure does not start any related API requests", async () => 
     assert.deepEqual(s.errors, ["base"]);
 });
 
-test("related API sections share at most four active requests", async () => {
+test("related API sections share at most eight active requests", async () => {
     let pending = 0, peak = 0, requests = 0;
     const repo = createLookupRepository({ fetchSeerJson: async (url, { signal }) => {
         assert(signal instanceof AbortSignal);
@@ -105,7 +105,10 @@ test("related API sections share at most four active requests", async () => {
         .map(kind => repo.fetchSeerPetRelatedRecords(group, kind)));
     assert.equal(result.flat().length, 24);
     assert.equal(requests, 24);
-    assert.equal(peak, 4);
+    assert.equal(peak, 8);
+    peak = 0;
+    await repo.fetchSeerPetRelatedRecords(Array.from({ length: 12 }, (_, i) => ({ id: i + 10 })), "skill");
+    assert.equal(peak, 8);
 });
 
 test("a stalled skill does not hold back ready skills or discard them on failure", async () => {
@@ -153,7 +156,9 @@ test("view renders stats immediately and does not replace skill tabs when other 
     const sections = view.beginSeerPetInfoSections(base, null);
     assert.match(panel.children[0].textContent, /體力181/);
     assert.match(panel.children[1].textContent, /正在載入魂印/);
-    assert.match(panel.children[2].textContent, /正在載入技能/);
+    const slot = panel.children[2].children[2].children[0];
+    assert.equal(slot.attributes.get("aria-busy"), "true");
+    assert.equal(slot.textContent, "");
     sections.showSkills(base.skill.map((reference, i) => ({ reference, record: { name: `技能${i}` } })));
     const skillNode = panel.children[2];
     const skillTabs = skillNode.children[1];
@@ -170,7 +175,7 @@ test("view renders stats immediately and does not replace skill tabs when other 
     next.showSkill("2", { name: "先抵達的技能" });
     const tabs = panel.children[2].children[1];
     assert.match(panel.children[2].textContent, /先抵達的技能/);
-    assert.match(panel.children[2].textContent, /技能載入中/);
+    assert.doesNotMatch(panel.children[2].textContent, /技能載入中/);
     next.showError("skills");
     assert.equal(panel.children[2].children[1], tabs);
     assert.match(panel.children[2].textContent, /先抵達的技能/);

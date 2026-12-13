@@ -227,6 +227,10 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
         background: url("../assets/site/site-icon.png") center / contain no-repeat;
     }
     #seer-lookup-section .seer-pet-illustration-empty span { color: #526c80; }
+    #seer-lookup-section #seer-lookup-type-icon,
+    #seer-lookup-section #seer-lookup-results .seer-lookup-result-type img {
+        filter: drop-shadow(0 0 1px #122f50b3);
+    }
     #seer-lookup-section #seer-lookup-results {
         scrollbar-color: #a9c5d2 transparent;
         scrollbar-width: thin;
@@ -252,7 +256,6 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
         & .seer-lookup-result-type {
             width: 24px;
             justify-content: center;
-            img { filter: drop-shadow(0 0 1px #122f50b3); }
         }
         & .seer-lookup-result-id { font-variant-numeric: tabular-nums; }
         & .seer-lookup-result-pet { color: #526c80; overflow-wrap: anywhere; }

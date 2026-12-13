@@ -24,7 +24,8 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
     let seerElementTypeCombinationsPromise = null;
     let seerElementTypeCombinations = [];
     // Details are split into sections, but share a single small upstream request budget.
-    const runRelatedRequest = createConcurrencyLimiter(4);
+    const relatedConcurrency = 8;
+    const runRelatedRequest = createConcurrencyLimiter(relatedConcurrency);
     const relatedCaches = { skill: seerSkillDetailsCache, skill_activation_item: seerSkillActivationItemCache, soulmark: seerSoulmarkDetailsCache, pet_advance: seerPetAdvanceCache };
 
     async function fetchCatalogPage(url) {
@@ -400,7 +401,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
         const pendingIds = uniqueIds.slice();
         const recordsById = new Map();
         let partialError;
-        const workers = Array.from({ length: Math.min(4, pendingIds.length) }, async () => {
+        const workers = Array.from({ length: Math.min(relatedConcurrency, pendingIds.length) }, async () => {
             while (pendingIds.length && shouldContinue()) {
                 const id = pendingIds.shift();
                 let promise = cache.get(id);

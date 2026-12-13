@@ -113,7 +113,8 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
         return statsSection;
     }
 
-    function buildSkillsSection(pet, skills, pending = false) {
+    function buildSkillsSection(pet) {
+        const skills = Array.isArray(pet.skill) ? pet.skill.map(reference => ({ reference })) : [];
         const itemSlots = [];
         const skillsSection = document.createElement("section");
         skillsSection.className = "seer-pet-info-section";
@@ -224,14 +225,11 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
             categorySkills
                 .slice()
                 .sort((first, second) => Number(first.reference.learning_level) - Number(second.reference.learning_level))
-                .forEach(({ reference, record }) => {
-                    if (record || !pending) {
-                        skillList.append(buildCard(reference, record));
-                        return;
-                    }
+                .forEach(({ reference }) => {
                     const slot = document.createElement("article");
                     slot.className = "seer-pet-skill";
-                    slot.textContent = "技能載入中…";
+                    slot.setAttribute("aria-busy", "true");
+                    slot.setAttribute("aria-label", "技能載入中");
                     skillList.append(slot);
                     const id = String((reference.skill || reference).id);
                     if (!pendingSlots.has(id)) pendingSlots.set(id, []);
@@ -322,7 +320,11 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
             },
             finishPending() {
                 for (const slots of pendingSlots.values()) {
-                    for (const { slot } of slots) slot.textContent = "技能資料暫時無法取得。";
+                    for (const { slot } of slots) {
+                        slot.removeAttribute("aria-busy");
+                        slot.removeAttribute("aria-label");
+                        slot.textContent = "技能資料暫時無法取得。";
+                    }
                 }
                 pendingSlots.clear();
             },
@@ -477,11 +479,10 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
         renderSeerPetInfoIdentity(pet, typeDetails);
         let stats = buildStatsSection(pet, null, null);
         if (pet.advance) markPetInfoStatus(stats, "正在載入覺醒種族值…");
-        let skills = loadingSection("技能", "正在載入技能…");
+        const skillView = buildSkillsSection(pet);
+        const skills = skillView.skillsSection;
         let soulmarks = loadingSection("魂印", "正在載入魂印…");
-        let skillView;
         let activationItems = new Map();
-        let itemsUnavailable = false;
         seerPetInfoPanel.replaceChildren(stats, soulmarks, skills);
         function showAdvance(advanceStats, error) {
             const next = buildStatsSection(pet, advanceStats, error);
@@ -491,30 +492,20 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
         return {
             showAdvance,
             showSkill(id, record) {
-                if (!skillView) {
-                    skillView = buildSkillsSection(pet, pet.skill.map(reference => ({ reference })), true);
-                    skills.replaceWith(skillView.skillsSection);
-                    skills = skillView.skillsSection;
-                    if (itemsUnavailable) markPetInfoStatus(skills, "學習道具資料暫時無法取得。");
-                }
                 skillView.fillSkill(id, record);
                 skillView.showActivationItems(activationItems);
             },
             showSkills(records) {
-                if (skillView) {
-                    skillView.finishPending();
-                    return;
+                for (const { reference, record } of records) {
+                    if (record) skillView.fillSkill(String((reference.skill || reference).id), record);
                 }
-                skillView = buildSkillsSection(pet, records);
-                skills.replaceWith(skillView.skillsSection);
-                skills = skillView.skillsSection;
+                skillView.finishPending();
                 skillView.showActivationItems(activationItems);
-                if (itemsUnavailable) markPetInfoStatus(skills, "學習道具資料暫時無法取得。");
             },
             showActivationItems(records) {
                 activationItems = new Map(records.filter(({ record }) => record?.id != null)
                     .map(({ record }) => [String(record.id), record]));
-                skillView?.showActivationItems(activationItems);
+                skillView.showActivationItems(activationItems);
             },
             showSoulmarks(records) {
                 const next = buildSoulmarkSection(pet, records);
@@ -523,14 +514,9 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
             },
             showError(section) {
                 if (section === "items") {
-                    itemsUnavailable = true;
-                    if (skillView) markPetInfoStatus(skills, "學習道具資料暫時無法取得。");
-                } else if (section === "skills" && skillView) {
-                    skillView.finishPending();
+                    markPetInfoStatus(skills, "學習道具資料暫時無法取得。");
                 } else if (section === "skills") {
-                    const next = loadingSection("技能", "技能資料暫時無法取得。");
-                    skills.replaceWith(next);
-                    skills = next;
+                    skillView.finishPending();
                 } else if (section === "soulmarks") {
                     const next = loadingSection("魂印", "魂印資料暫時無法取得。");
                     soulmarks.replaceWith(next);

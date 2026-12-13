@@ -1393,3 +1393,181 @@
         width: 100%;
     }
 }
+
+/* Shared pet details and related skins, including dialogs opened from the home page. */
+:is(#seer-pet-info-modal, #seer-related-skins-modal) {
+    --text: #193852;
+    --text-secondary: #38576e;
+    --text-muted: #567187;
+    --primary: #007b8d;
+    --primary-light: #008799;
+    --border: #dce8ef;
+    color-scheme: light;
+    color: var(--text);
+    background: #102c4966;
+    backdrop-filter: blur(5px);
+    .admin-confirm-dialog {
+        min-width: 0;
+        padding: 0;
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        background: white;
+        box-shadow: 0 18px 60px #102c4933;
+    }
+    header { flex: none; background: white; border-color: var(--border); }
+    .seer-pet-info-close { flex: none; width: 36px; height: 36px; border-radius: 10px; font-size: 24px; }
+    .seer-pet-info, .seer-related-skins-results {
+        min-height: 0;
+        scrollbar-width: thin;
+        scrollbar-color: #aec7d6 transparent;
+        overscroll-behavior: contain;
+    }
+    button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .seer-pet-info-message { margin: 5px 0 0; font-size: 13px; color: var(--text-muted); }
+    @media (max-width: 600px) { padding: 10px; }
+}
+#seer-pet-info-modal {
+    .seer-pet-info-dialog { width: min(840px, 100%); }
+    .seer-pet-info-modal-header { position: relative; padding: 16px 22px; }
+    .seer-pet-info-avatar {
+        width: 68px; height: 68px; flex-basis: 68px;
+        background: #eef6fa; border-color: #dceaf2; border-radius: 14px;
+    }
+    h2 { font-size: 21px; overflow-wrap: anywhere; }
+    .seer-pet-info-meta-item { background: #f2f7fa; border-color: transparent; font-weight: 600; }
+    .seer-pet-info-type-link {
+        color: #006878; background: #e2f6f7;
+        &:hover { border-color: #7bc8cf; }
+    }
+    .seer-pet-info-meta-item img, .seer-pet-skill-type-icon { filter: drop-shadow(0 0 1px #122f50b3); }
+    .seer-pet-info-wiki-button, .seer-pet-info-modal-actions button {
+        border-radius: 9px; font-size: 13px; min-height: 36px;
+    }
+    .seer-pet-info-wiki-button:hover { color: #006879; background: #def4f6; }
+    #seer-pet-info-skins { color: white; background: #007b8d; border-color: transparent; }
+    #seer-pet-info-skins:hover { background: #006675; }
+    .seer-pet-info {
+        flex: 1 1 auto;
+        display: grid;
+        grid-template-columns: minmax(0,1fr);
+        align-content: start;
+        gap: 20px;
+        padding: 20px 22px;
+    }
+    .seer-pet-info-section {
+        padding: 0; border: none;
+        h3 {
+            display: flex; align-items: center; gap: 8px; margin: 0 0 12px;
+            font-size: 16px; line-height: 1.4;
+            &::before { content: ""; width: 4px; height: 16px; background: #0099aa; border-radius: 3px; }
+        }
+    }
+    .seer-pet-stat-grid {
+        gap: 8px;
+        > div { background: #f2f7fa; padding: 10px 4px; border-radius: 10px; }
+        dt { font-size: 12px; }
+        dd { font-size: 18px; }
+        .seer-pet-stat-total {
+            background: #def5f6;
+            dt, dd { color: #006879; }
+        }
+    }
+    .seer-pet-stat-tabs, .seer-pet-soulmark-tabs { flex-wrap: wrap; margin-bottom: 10px; }
+    :is(.seer-pet-stat-tab, .seer-pet-soulmark-tab) {
+        padding: 6px 12px; min-height: 34px; margin: 0; font-size: 13px;
+        background: #eff5f9; color: #426178; border-color: transparent; border-radius: 9px;
+        &:hover { background: #def4f6; color: #006879; }
+        &:is([aria-pressed="true"], [aria-selected="true"]) { background: #007b8d; color: white; }
+    }
+    .seer-pet-soulmark-image { background: #fff; border-color: var(--border); border-radius: 10px; }
+    .seer-pet-soulmark {
+        margin: 0; border: 1px solid #d7ecef; border-radius: 10px; background: #f1fafb;
+        color: #2b5265; line-height: 1.8; font-size: 14px; overflow-wrap: anywhere;
+    }
+    .seer-pet-skill-list { gap: 10px; }
+    .seer-pet-skill[aria-busy="true"] {
+        min-height: 126px;
+        &::before {
+            content: "";
+            display: block;
+            height: 96px;
+            background:
+                linear-gradient(#c8dfe9 0 0) 0 3px / 36% 14px,
+                linear-gradient(#dae9f1 0 0) 0 31px / 68% 10px,
+                linear-gradient(var(--border) 0 0) 0 54px / 100% 1px,
+                linear-gradient(#dae9f1 0 0) 0 68px / 95% 9px,
+                linear-gradient(#dae9f1 0 0) 0 87px / 57% 9px;
+            background-repeat: no-repeat;
+            @media (prefers-reduced-motion: no-preference) {
+                animation: pet-skill-pulse 1.2s ease-in-out infinite alternate;
+            }
+        }
+    }
+    .seer-pet-skill {
+        background: #f7fafc; border-color: var(--border); border-radius: 12px;
+        padding: 13px 14px; overflow-wrap: anywhere;
+        .seer-pet-skill-heading { font-size: 15px; }
+        > p { margin: 6px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.7; }
+        .seer-pet-skill-badge { background: #fff0cd; color: #895000; font-size: 11px; }
+        .seer-pet-skill-activation-item { color: #895000; }
+        .seer-pet-skill-effects, .seer-pet-skill-description {
+            margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--border);
+            font-size: 13px; line-height: 1.75; color: #304f66;
+        }
+    }
+    @media (max-width: 740px) {
+        .seer-pet-info-modal-header { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
+        .seer-pet-info-identity { padding-right: 38px; gap: 10px; align-items: flex-start; }
+        h2 { font-size: 18px; }
+        .seer-pet-info-avatar { width: 52px; height: 52px; flex-basis: 52px; }
+        .seer-pet-info-close { position: absolute; top: 12px; right: 12px; }
+        .seer-pet-info-header-actions { width: 100%; gap: 6px; }
+        .seer-pet-info-wiki-button { flex: 1 1 0; min-width: 0; padding-inline: 3px; }
+        .seer-pet-info { padding: 16px 14px; gap: 18px; }
+        .seer-pet-skill-list { grid-template-columns: minmax(0,1fr); }
+        .seer-pet-stat-grid {
+            grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px;
+            > div { padding-block: 6px; }
+            dd { font-size: 16px; }
+            .seer-pet-stat-total {
+                grid-column: 4; grid-row: 1 / span 2; display: grid; align-content: center;
+                dd { font-size: 20px; }
+            }
+        }
+        .seer-pet-soulmark-card { gap: 8px; }
+        .seer-pet-soulmark-image { width: 42px; height: 42px; padding: 2px; flex-basis: 42px; }
+        .seer-pet-soulmark { padding: 10px 12px; font-size: 13px; }
+    }
+}
+
+@keyframes pet-skill-pulse {
+    to { opacity: .45; }
+}
+#seer-related-skins-modal {
+    .seer-related-skins-dialog { width: min(680px, 100%); max-height: min(82dvh, 680px); }
+    h2 { font-size: 19px; }
+    .seer-related-skins-results { gap: 10px; padding: 16px; grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-rows: max-content; }
+    .seer-related-skin-item {
+        display: grid; grid-template-columns: 54px minmax(0,1fr) 42px;
+        grid-template-rows: auto auto;
+        gap: 3px 10px; padding: 8px 10px; border-color: var(--border); background: #f7fafc;
+        &:hover:not(:disabled) { border-color: #79c4cb; background: #ebf9fa; }
+        &:only-child { grid-column: 1/-1; }
+    }
+    .seer-related-skin-thumbnail {
+        grid-column: 1; grid-row: 1/3; width: 54px; height: 54px;
+        border-radius: 10px; background: #e6eff5;
+    }
+    .seer-related-skin-category-icon { grid-column: 3; grid-row: 1/3; width: 42px; height: 42px; }
+    .seer-related-skin-details { grid-column: 2; grid-row: 1; align-self: end; }
+    .seer-related-skin-name { white-space: normal; overflow-wrap: anywhere; line-height: 1.45; }
+    .seer-related-skin-id { grid-column: 2; grid-row: 2; align-self: start; font-weight: 500; }
+    @media (max-width: 650px) {
+        .seer-related-skins-dialog { width: min(100%, 480px); }
+        .seer-related-skins-header { padding: 14px; }
+        .seer-related-skin-item { grid-template-columns: 46px minmax(0,1fr) 42px; }
+        .seer-related-skin-thumbnail { width: 46px; height: 46px; }
+        .seer-related-skins-header .seer-pet-info-message { text-wrap: pretty; font-size: 12px; }
+        .seer-related-skins-results { grid-template-columns: minmax(0,1fr); padding: 12px; gap: 8px; }
+    }
+}
