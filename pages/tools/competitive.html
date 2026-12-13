@@ -1,0 +1,57 @@
+        <section id="competitive-pool-section" class="panel competitive-pool-view" hidden>
+                <div class="panel-header competitive-pool-header">
+                    <div class="competitive-pool-heading">
+                        <h2 id="competitive-pool-message" class="panel-title competitive-pool-name" aria-live="polite">
+                            正在載入競技池資料…</h2>
+                        <p id="competitive-pool-period" class="panel-description"></p>
+                    </div>
+                    <div class="competitive-pool-header-actions">
+                        <div class="competitive-server-control">
+                            <label for="competitive-pool-server">伺服器</label>
+                            <select id="competitive-pool-server"><option value="tw">台服</option><option value="cn">陸服</option></select>
+                        </div>
+                        <button id="refresh-competitive-pool-button" class="secondary-button compact-button"
+                            type="button" hidden>重新整理</button>
+                    </div>
+                </div>
+                <div class="pool-navigation">
+                    <div id="competitive-content-tabs" class="competitive-content-tabs" role="group" aria-label="競技池內容" hidden>
+                        <button id="competitive-content-list" class="secondary-button compact-button" type="button" aria-pressed="true">競技池名單</button>
+                        <button id="competitive-content-votes" class="secondary-button compact-button" type="button" aria-pressed="false">競技池投票數據</button>
+                    </div>
+                    <div id="competitive-pool-type-tabs" class="competitive-pool-type-tabs" role="group"
+                        aria-label="競技池種類" hidden>
+                        <button id="competitive-pool-tab-banned" class="competitive-pool-type-tab" type="button"
+                            aria-controls="pool-banned" data-pool-type="banned">
+                            <span>禁止池</span><span class="competitive-pool-type-count" data-pool-type-count>0</span>
+                        </button>
+                        <button id="competitive-pool-tab-restricted" class="competitive-pool-type-tab" type="button"
+                            aria-controls="pool-restricted" data-pool-type="restricted">
+                            <span>限制池</span><span class="competitive-pool-type-count" data-pool-type-count>0</span>
+                        </button>
+                        <button id="competitive-pool-tab-semi-restricted" class="competitive-pool-type-tab" type="button"
+                            aria-controls="pool-semi_restricted" data-pool-type="semi_restricted">
+                            <span>準限制池</span><span class="competitive-pool-type-count" data-pool-type-count>0</span>
+                        </button>
+                    </div>
+                        <div class="competitive-vote-tabs" role="tablist" aria-label="票選池別">
+                            <button id="competitive-vote-restricted" class="competitive-pool-type-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="competitive-vote-results">限制池<span class="competitive-vote-top-n">前 20 名</span></button>
+                            <button id="competitive-vote-semi" class="competitive-pool-type-tab" type="button" role="tab" aria-selected="false" aria-controls="competitive-vote-results" tabindex="-1">準限制池<span class="competitive-vote-top-n">前 30 名</span></button>
+                        </div>
+                </div>
+                <section id="competitive-votes" aria-label="遊戲票選" hidden>
+                    <button id="competitive-vote-refresh" class="secondary-button compact-button" type="button">更新資料</button>
+                    <div class="competitive-vote-meta">
+                        <p id="competitive-vote-period" class="panel-description"></p>
+                        <div class="competitive-vote-source">
+                            <p id="competitive-vote-status" class="panel-description" aria-live="polite"></p>
+                            <details id="competitive-vote-policy-details" class="competitive-vote-policy-details" hidden>
+                                <summary aria-label="資料更新說明" title="資料更新說明">ⓘ</summary>
+                                <p id="competitive-vote-policy" class="competitive-vote-policy"></p>
+                            </details>
+                        </div>
+                    </div>
+                    <div id="competitive-vote-results" role="tabpanel" aria-labelledby="competitive-vote-restricted" aria-live="polite"></div>
+                </section>
+                <div id="competitive-pool-groups" class="pool-rosters" hidden></div>
+            </section>

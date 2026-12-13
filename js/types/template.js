@@ -24,27 +24,26 @@ export const TYPE_CALCULATOR_TEMPLATE = `
                     <div class="type-calc-controls-bar">
                         <div class="type-calc-mode-tabs" role="tablist" aria-label="計算模式切換">
                             <button id="type-calc-mode-attack" class="type-calc-mode-tab is-active" type="button" role="tab" aria-selected="true" data-mode="attack">
-                                ⚔️ 攻擊效果
+                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                                    <path d="M9 12 18 3h3v3l-9 9M5 11l8 8M9 15l-6 6M3 18l3 3"/>
+                                </svg>攻擊效果
                             </button>
                             <button id="type-calc-mode-defense" class="type-calc-mode-tab" type="button" role="tab" aria-selected="false" data-mode="defense">
-                                🛡️ 被攻擊效果
+                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                                    <path d="M12 2 3 6v5q0 6 9 11 9-5 9-11V6zM12 2v20"/>
+                                </svg>被攻擊效果
                             </button>
                         </div>
 
-                        <!-- 搜尋目標屬性 -->
-                        <div class="type-calc-search-box">
-                            <input id="type-calc-target-search" class="text-input type-calc-search-input" type="search" placeholder="搜尋目標屬性名稱…" autocomplete="off">
+                        <div class="type-calc-stats-bar type-calc-filter-pills" role="toolbar" aria-label="倍率篩選">
+                            <button class="type-calc-pill is-active" type="button" data-filter="all">全部 <span id="type-count-all">${SEER_TYPE_DATA.combinations.length}</span></button>
+                            <button class="type-calc-pill" type="button" data-filter="counter">克制 <span id="type-count-counter">0</span></button>
+                            <button class="type-calc-pill" type="button" data-filter="normal">普通 <span id="type-count-normal">0</span></button>
+                            <button class="type-calc-pill" type="button" data-filter="weak">微弱 <span id="type-count-weak">0</span></button>
+                            <button class="type-calc-pill" type="button" data-filter="zero">無效 <span id="type-count-zero">0</span></button>
                         </div>
-                    </div>
-
-                    <!-- 統計與快速篩選標籤 (採用遊戲官方正統術語：克制、普通、微弱、無效) -->
-                    <div class="type-calc-stats-bar">
-                        <div class="type-calc-filter-pills" role="toolbar" aria-label="倍率篩選">
-                            <button class="type-calc-pill is-active" type="button" data-filter="all">全部 (<span id="type-count-all">${SEER_TYPE_DATA.combinations.length}</span>)</button>
-                            <button class="type-calc-pill" type="button" data-filter="counter">克制 (<span id="type-count-counter">0</span>)</button>
-                            <button class="type-calc-pill" type="button" data-filter="normal">普通 (<span id="type-count-normal">0</span>)</button>
-                            <button class="type-calc-pill" type="button" data-filter="weak">微弱 (<span id="type-count-weak">0</span>)</button>
-                            <button class="type-calc-pill" type="button" data-filter="zero">無效 (<span id="type-count-zero">0</span>)</button>
+                        <div class="type-calc-search-box">
+                            <input id="type-calc-target-search" class="text-input type-calc-search-input" type="search" aria-label="搜尋目標屬性名稱" placeholder="搜尋目標屬性名稱…" autocomplete="off">
                         </div>
                     </div>
 

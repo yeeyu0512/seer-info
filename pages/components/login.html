@@ -1,0 +1,29 @@
+        <div id="login-modal" hidden>
+            <section id="login-section" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+
+                <div class="auth-modal-topbar">
+                    <span class="auth-modal-brand"><img src="./assets/site/site-icon.png?v=20261104" width="26" height="26" alt="">賽爾號資訊站</span>
+                    <button id="login-close" class="modal-close" type="button" aria-label="關閉登入視窗">×</button>
+                </div>
+
+                <h1 id="auth-title">站務登入</h1>
+
+                <p id="auth-description" class="panel-description">
+                    登入後即可使用管理員功能。
+                </p>
+
+                <label class="field-label" for="email">Email</label>
+                <input id="email" type="email" placeholder="name@example.com" autocomplete="email">
+
+                <label class="field-label" for="password">密碼</label>
+                <input id="password" type="password" placeholder="輸入密碼" autocomplete="current-password">
+
+                <button id="login-button" type="button">
+                    登入
+                </button>
+
+                <p id="login-message" role="status"></p>
+
+
+            </section>
+        </div>

@@ -33,6 +33,7 @@ test('management remains hidden for guests and regular users, visible only to co
             assert.equal(state.nodes.get(id).hidden, !visible);
         }
         assert.equal(state.nodes.get('about-login-trigger').hidden, visible);
+        assert.equal(state.nodes.get('home-login-trigger').hidden, visible);
     }
 });
 

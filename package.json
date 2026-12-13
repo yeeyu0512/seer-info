@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build:html": "node tools/build-html.mjs",
     "predev": "node tools/ensure-mintmarks.mjs",
     "dev": "node tools/dev-server.mjs",
     "test": "node --test",

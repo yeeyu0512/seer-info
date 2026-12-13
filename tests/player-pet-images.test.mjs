@@ -27,6 +27,22 @@ const skin = (id, petId = 7, resourceId = 1400123) => ({
     id, pet: { id: petId }, resource_id: resourceId, name: '測試皮膚', category: { id: 3 }
 });
 
+test('a warmed catalog skips skin requests only for matching pets', async () => {
+    let requests = 0;
+    const images = createPlayerPetImages({
+        loadCatalog: async () => ({ skins: [skin(123)] }),
+        fetchJson: async () => { requests++; return skin(123, 8, 1400124); }
+    });
+    await images.warmCatalog();
+    const img = image();
+    await images.set(img, { id: 7, skin_id: 123 });
+    assert.equal(img.src, head(1400123));
+    assert.equal(requests, 0);
+    await images.set(img, { id: 8, skin_id: 123 });
+    assert.equal(img.src, head(1400124));
+    assert.equal(requests, 1);
+});
+
 test('unskinned and legacy pets use the original head without fetching metadata', async () => {
     const images = createPlayerPetImages({ fetchJson: () => { throw new Error('unexpected request'); } });
     for (const skinId of [undefined, null, 0, -1, true, '123', 1.5, 0x100000000]) {
@@ -35,6 +51,18 @@ test('unskinned and legacy pets use the original head without fetching metadata'
         assert.equal(img.src, head(7));
         assert.equal(img.hidden, false);
     }
+});
+
+test('skinned heads wait for verified metadata without requesting the original first', async () => {
+    const images = createPlayerPetImages({ fetchJson: async () => skin(123) });
+    const img = image();
+    let verified;
+    const pending = images.set(img, { id: 7, skin_id: 123 }, value => { verified = value; });
+    assert.equal(img.src, '');
+    assert.equal(verified, undefined);
+    await pending;
+    assert.equal(verified.id, 123);
+    assert.equal(img.src, head(1400123));
 });
 
 test('uses skin resource IDs and shares metadata between duplicate pets', async () => {
@@ -194,7 +222,7 @@ test('late skin metadata cannot overwrite a reused or detached image', async () 
         else await images.set(img, { id: 8, skin_id: 0 });
         finish(skin(123));
         await pending;
-        assert.equal(img.src, head(detach ? 7 : 8));
+        assert.equal(img.src, detach ? '' : head(8));
     }
 });
 

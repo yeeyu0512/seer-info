@@ -1,3 +1,4 @@
+import { pages as publicRoutes, pageFile, pageForSection } from "./pages.js";
 import { normalizeCompetitiveServer } from "../competitive/servers.js";
 
 export function createNavigation(options) {
@@ -6,26 +7,14 @@ export function createNavigation(options) {
     const competitivePoolSection = document.getElementById("competitive-pool-section");
     const aboutSection = document.getElementById("about-section");
     const homeSection = document.getElementById("home-section");
-    const encyclopediaModeTabs = Array.from(encyclopediaSubTabs.querySelectorAll("[data-lookup-mode]"));
+    const encyclopediaModeTabs = Array.from(encyclopediaSubTabs?.querySelectorAll("[data-lookup-mode]") ?? []);
     const encyclopediaNav = document.getElementById("encyclopedia-nav");
     const encyclopediaNavSummary = encyclopediaNav?.querySelector?.("summary");
     const encyclopediaNavOptions = Array.from(encyclopediaNav?.querySelectorAll?.("[data-lookup-mode]") ?? []);
     const toolsNavSummary = document.getElementById("tools-nav")?.querySelector?.("summary");
     const seerLookupSection = document.getElementById("seer-lookup-section");
 
-    const publicRoutes = {
-        home: { section: "home-section" },
-        competitive: { section: "competitive-pool-section" },
-        pet: { section: "seer-lookup-section", mode: "pet" },
-        skin: { section: "seer-lookup-section", mode: "skin" },
-        mintmark: { section: "seal-encyclopedia-section" },
-        suit: { section: "suit-encyclopedia-section" },
-        abnormal: { section: "abnormal-encyclopedia-section" },
-        types: { section: "type-chart-section" },
-        training: { section: "training-section" },
-        damage: { section: "damage-calculator-section" },
-        about: { section: "about-section" }
-    };
+    const page = options.page;
 
     primaryMainTabs.forEach((tab) => {
         tab.addEventListener("click", () => {
@@ -51,6 +40,7 @@ export function createNavigation(options) {
     });
 
     function activateEncyclopediaMode(mode) {
+        if (page) return window.location.assign(pageFile(mode === "seal" ? "mintmark" : mode));
         if (mode === "abnormal") {
             activateTab("abnormal-encyclopedia-section");
             return;
@@ -70,6 +60,7 @@ export function createNavigation(options) {
     }
 
     function activateTab(targetId, settings) {
+        if (page) return window.location.assign(pageFile(pageForSection(targetId, settings?.mode)));
         return whenReady(targetId, () => showTab(targetId, settings));
     }
 
@@ -98,33 +89,34 @@ export function createNavigation(options) {
                             ? "encyclopedia"
                             : "home";
 
-        competitivePoolSection.hidden = !isCompetitive;
-        homeSection.hidden = !isHome;
-        seerLookupSection.hidden = !isLookup;
-        sealEncyclopediaSection.hidden = !isSealEncyclopedia;
+        if (competitivePoolSection) competitivePoolSection.hidden = !isCompetitive;
+        if (homeSection) homeSection.hidden = !isHome;
+        if (seerLookupSection) seerLookupSection.hidden = !isLookup;
+        if (sealEncyclopediaSection) sealEncyclopediaSection.hidden = !isSealEncyclopedia;
         if (isSealEncyclopedia) seerMintmarks.load();
-        suitEncyclopediaSection.hidden = !isSuitEncyclopedia;
+        if (suitEncyclopediaSection) suitEncyclopediaSection.hidden = !isSuitEncyclopedia;
         if (isSuitEncyclopedia) seerSuits.load();
         const abnormalSection = document.getElementById("abnormal-encyclopedia-section");
         if (abnormalSection) abnormalSection.hidden = !isAbnormalEncyclopedia;
         if (!isAbnormalEncyclopedia) seerAbnormal?.deactivate();
         if (typeChartSection) typeChartSection.hidden = !isTypeChart;
-        trainingSection.hidden = !isTraining;
+        if (trainingSection) trainingSection.hidden = !isTraining;
         const damageSection = document.getElementById("damage-calculator-section");
         if (damageSection) damageSection.hidden = !isDamage;
         if (isDamage) damageCalculator?.load();
         if (isTraining) seerTraining.load();
         else seerTraining?.cancelRestore?.();
 
-        aboutSection.hidden = !isAbout;
+        if (aboutSection) aboutSection.hidden = !isAbout;
 
-        encyclopediaSubTabs.hidden = mainTarget !== "encyclopedia";
+        if (encyclopediaSubTabs) encyclopediaSubTabs.hidden = mainTarget !== "encyclopedia";
         encyclopediaNavSummary?.classList.toggle("is-active", mainTarget === "encyclopedia");
         encyclopediaNavSummary?.setAttribute("aria-selected", String(mainTarget === "encyclopedia"));
         const isTool = isTypeChart || isTraining || isCompetitive || isDamage;
         toolsNavSummary?.classList.toggle("is-active", isTool);
         toolsNavSummary?.setAttribute("aria-selected", String(isTool));
-        document.getElementById("type-chart-sub-tabs").hidden = !isTypeChart;
+        const typeTabs = document.getElementById("type-chart-sub-tabs");
+        if (typeTabs) typeTabs.hidden = !isTypeChart;
         primaryMainTabs.forEach((tab) => {
             const isActive = tab.dataset.mainTarget === mainTarget;
             tab.classList.toggle("is-active", isActive);
@@ -203,11 +195,11 @@ export function createNavigation(options) {
 
     function restoreRouteFromUrl({ initial = false } = {}) {
         const params = new URLSearchParams(window.location.search);
-        const tab = params.get("tab");
+        const tab = page || params.get("tab");
 
         if (!tab && initial) return;
 
-        const route = publicRoutes[tab] || publicRoutes.home;
+        const route = Object.hasOwn(publicRoutes, tab) ? publicRoutes[tab] : publicRoutes.home;
 
         return whenReady(route.section, () => {
             const { seerLookup, seerMintmarks, seerSuits, seerTraining } = options;
@@ -219,6 +211,9 @@ export function createNavigation(options) {
             if (tab === "pet" && /^[1-9][0-9]{0,9}$/.test(id || "")) seerLookup.searchPetById(id);
             if (tab === "skin" && /^[1-9][0-9]{0,9}$/.test(id || "")) seerLookup.searchSkinById(id);
             showTab(route.section, { updateUrl: false });
+            const pet = params.get("pet");
+            if (tab === "skin" && /^[1-9][0-9]{0,9}$/.test(pet || "")) seerLookup.searchSkinsForPet(pet);
+            if (tab === "types" && /^[1-9][0-9]{0,9}$/.test(id || "")) options.typeCalculator.openLookup(Number(id));
             if (/^[1-9][0-9]{0,9}$/.test(id || "")) {
                 if (tab === "mintmark") void seerMintmarks.searchById(id);
                 if (tab === "suit") void seerSuits.searchById(id);

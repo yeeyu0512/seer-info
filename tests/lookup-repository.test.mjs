@@ -7,6 +7,19 @@ const repository = fetchSeerJson => createLookupRepository({
     convertToSimplifiedChinese: value => value
 });
 
+test("loading the published pet catalog also makes preview types available synchronously", async () => {
+    const snapshot = {
+        petCount: 1, pets: [{ id: 3507, typeId: 46 }],
+        types: [{ id: 46, name: "超能 冰", isDouble: true }]
+    };
+    const repo = createLookupRepository({
+        loadPetCatalogSnapshot: async () => snapshot,
+        fetchSeerJson: () => assert.fail("local type needs no API request")
+    });
+    const [pet] = await repo.fetchSeerPetCatalog();
+    assert.equal(repo.getElementTypeCombinations().find(type => type.id === pet.typeId).name, "超能 冰");
+});
+
 test("pet catalog stays separate from full details and duplicate consumers share requests", async () => {
     const calls = [];
     const repo = repository(async url => {

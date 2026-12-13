@@ -12,6 +12,7 @@ export function createSessionController({
     const adminLink = document.getElementById("admin-link");
     const logoutButton = document.getElementById("logout-button");
     const loginTrigger = document.getElementById("about-login-trigger");
+    const homeLoginTrigger = document.getElementById("home-login-trigger");
     let administrator = false;
     let revision = 0;
 
@@ -20,7 +21,8 @@ export function createSessionController({
         adminTools.hidden = !allowed;
         adminLink.hidden = !allowed;
         logoutButton.hidden = !allowed;
-        loginTrigger.hidden = allowed;
+        if (loginTrigger) loginTrigger.hidden = allowed;
+        if (homeLoginTrigger) homeLoginTrigger.hidden = allowed;
         if (!allowed) {
             adminTools.open = false;
         }

@@ -152,7 +152,7 @@ export function initSeerLookup(dependencies) {
     const seerSkinThumbnailFallbackCache = new Map();
     let seerSkinCategoriesPromise = null;
 
-    const { activateTab, convertToTraditionalChinese, convertToSimplifiedChinese, fetchSeerJson } = dependencies;
+    const { convertToTraditionalChinese, convertToSimplifiedChinese, fetchSeerJson } = dependencies;
 
     const { fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerSkinCategoryIds, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords, getElementTypeCombinations, getCachedElementTypeDetails, findCachedSkinEntry } = getSharedLookupRepository(dependencies);
     const resolveSeerWikiSoulmarkImage = createSoulmarkImageResolver(fetchSeerJson);
@@ -572,9 +572,9 @@ export function initSeerLookup(dependencies) {
                 if (!Number.isSafeInteger(petId) || petId < 1) {
                     throw new Error("請輸入有效的精靈 ID。");
                 }
-                const pet = await fetchSeerPetInfo(petId);
-                if (requestId !== seerLookupRequestId) return;
-                const settings = await getTaiwanProgressSettings();
+                const [pet, settings] = await Promise.all([
+                    fetchSeerPetInfo(petId), getTaiwanProgressSettings()
+                ]);
                 if (requestId !== seerLookupRequestId) return;
                 const combinations = petTypeFilterActive() ? await fetchSeerElementTypeCombinations() : [];
                 if (requestId !== seerLookupRequestId) return;
@@ -958,6 +958,22 @@ export function initSeerLookup(dependencies) {
         });
     }
 
+    function showPreviewType(pet, typeId, knownType, isCurrent) {
+        const name = knownType?.name || getElementTypeCombinations().find(type => type.id === Number(typeId))?.name
+            || pet.type?.name;
+        if (name || !typeId) {
+            seerLookupTypeName.textContent = name ? convertToTraditionalChinese(name) : "未知";
+            return;
+        }
+        seerLookupTypeName.textContent = "屬性載入中…";
+        fetchSeerElementTypeDetails(typeId).then(type => {
+            if (isCurrent()) seerLookupTypeName.textContent = type.name || "未知";
+        }).catch(error => {
+            if (isCurrent()) seerLookupTypeName.textContent = "屬性暫無法取得";
+            console.warn("Load preview type error:", error);
+        });
+    }
+
     function renderSeerPetPreview(pet, requestId, previewRequestId = null, { animateForm = false, knownType } = {}) {
         const isCurrent = () => requestId === seerLookupRequestId
             && (previewRequestId === null || previewRequestId === petPreviewRequestId);
@@ -983,7 +999,6 @@ export function initSeerLookup(dependencies) {
         seerLookupIllustrationCategoryIcon.removeAttribute("src");
         seerLookupTypeIcon.hidden = !typeId;
         if (typeId) seerLookupTypeIcon.src = typeIconUrl(typeId);
-        seerLookupTypeName.textContent = knownType?.name || "未知";
         petFormArtAnimation?.cancel();
         startArtProgress();
         loadMonsterImage(seerLookupIllustrationImage, petId, {
@@ -1008,11 +1023,7 @@ export function initSeerLookup(dependencies) {
         seerLookupSection.dataset.petView = "preview";
         seerPetInfoToggle.hidden = false;
         seerPetInfoToggle.disabled = false;
-        if (typeId && !knownType) {
-            fetchSeerElementTypeDetails(typeId).then(type => {
-                if (isCurrent() && currentSeerPetData === pet) seerLookupTypeName.textContent = type.name || "未知";
-            }).catch(error => console.warn("Load preview pet type error:", error));
-        }
+        showPreviewType(pet, typeId, knownType, () => isCurrent() && currentSeerPetData === pet);
         getAvailablePetForm(petId, true).then(form => {
             if (isCurrent() && currentSeerPetData === pet) seerPetPreviewForms.hidden = !form;
         });
@@ -1125,15 +1136,9 @@ export function initSeerLookup(dependencies) {
             seerLookupIllustrationCategoryIcon.removeAttribute("src");
         }
         const context = currentSeerSkinImageFallback;
-        const knownType = getElementTypeCombinations().find(type => type.id === Number(typeId));
         seerLookupTypeIcon.src = typeIconUrl(typeId);
         seerLookupTypeIcon.hidden = false;
-        seerLookupTypeName.textContent = knownType ? convertToTraditionalChinese(knownType.name) : "未知";
-        if (!knownType) {
-            fetchSeerElementTypeDetails(typeId).then(type => {
-                if (currentSeerSkinImageFallback === context) seerLookupTypeName.textContent = type.name || "未知";
-            }).catch(error => console.warn("Load skin preview type error:", error));
-        }
+        showPreviewType(pet, typeId, null, () => currentSeerSkinImageFallback === context);
         startArtProgress();
         loadSeerSkinPreviewImage(seerLookupIllustrationImage, "body", getSeerSkinImageResourceId(skin, "body"));
         seerLookupIllustrationImage.alt = `${skinName}立繪`;
@@ -1241,10 +1246,13 @@ export function initSeerLookup(dependencies) {
     function openSeerSkinSearchForCurrentPet() {
         if (!currentSeerPetId) return;
         const petId = petSkinOwnerId(currentSeerPetId);
+        window.location.assign("./skin.html?pet=" + encodeURIComponent(petId));
+    }
+
+    function searchSkinsForPet(petId) {
         setSeerLookupMode("skin");
         setSeerSkinSearchMode("pet");
         seerLookupIdInput.value = petId;
-        activateTab("seer-lookup-section");
         seerLookupIdInput.focus();
         startSeerPetLookup(petId);
     }
@@ -1252,12 +1260,7 @@ export function initSeerLookup(dependencies) {
     function openSeerSkinInSearch(skinId) {
         closeSeerRelatedSkinsModal(false);
         closeSeerPetInfoModal(false);
-        setSeerLookupMode("skin");
-        setSeerSkinSearchMode("skin");
-        seerLookupIdInput.value = String(skinId);
-        activateTab("seer-lookup-section");
-        seerLookupIdInput.focus();
-        startSeerPetLookup(String(skinId));
+        window.location.assign("./skin.html?id=" + encodeURIComponent(skinId));
     }
 
     function updateSeerModalScrollLock() {
@@ -1520,6 +1523,7 @@ export function initSeerLookup(dependencies) {
     seerPetBrowseLatest.addEventListener("click", browseLatestPets);
 
     lookupInstance = {
+        searchSkinsForPet,
         setMode: setSeerLookupMode,
         getMode: () => seerLookupMode,
         searchPetById: (petId) => {

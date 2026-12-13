@@ -501,32 +501,42 @@ body.has-admin-confirm-modal {
 
 /* Auth modal refinement */
 #login-modal #login-section {
+    --text: #193852;
+    --text-secondary: #526c80;
+    --text-muted: #58748a;
+    color: var(--text);
+    color-scheme: light;
+    scrollbar-color: #a4c4d2 white;
+    scrollbar-width: thin;
     width: min(400px, 100%);
     padding: 24px;
-    border-color: rgba(196,191,255,.2);
+    border: 0;
     border-radius: 18px;
-    background: linear-gradient(150deg, rgba(30, 35, 68, .97), rgba(10, 13, 29, .98));
-    box-shadow: 0 28px 70px rgba(0,0,0,.52), inset 0 1px rgba(255,255,255,.07);
+    background: white;
+    box-shadow: 0 20px 60px #102c4940;
+    --login-pad: 24px;
+    overflow-x: hidden;
 }
 
 #login-modal #login-section::before {
-    width: 150px;
-    height: 150px;
-    top: -88px;
-    right: -70px;
-    opacity: .7;
+    content: none;
 }
 
 .auth-modal-topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 20px;
+    margin: calc(-1 * var(--login-pad)) calc(-1 * var(--login-pad)) 20px;
+    padding: 16px var(--login-pad);
+    background: linear-gradient(90deg,#0b2144db,#11274355), url("../../assets/site/background-scene-1634.png") center 55% / cover;
 }
 
 .auth-modal-brand {
-    color: var(--primary-light);
-    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: white;
+    font-size: 15px;
     font-weight: 800;
     letter-spacing: .13em;
 }
@@ -555,12 +565,14 @@ body.has-admin-confirm-modal {
 
 #login-modal #login-section h1 {
     margin: 0;
-    font-size: 28px;
+    font-size: 23px;
+    color: var(--text);
     line-height: 1.2;
 }
 
 #login-modal #auth-description {
     margin: 6px 0 0;
+    color: #526c80;
 }
 
 #login-modal .field-label {
@@ -570,15 +582,30 @@ body.has-admin-confirm-modal {
 #login-modal #login-section input {
     margin-top: 6px;
     padding: 11px 13px;
+    background: #f5f8fb;
+    border: 1px solid #d6e5ef;
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 16px;
+    &::placeholder { color: #658095; }
+    &:focus { border-color: #00859a; box-shadow: 0 0 0 3px #00859a20; outline: none; }
 }
 
 #login-modal #login-section > #login-button {
+    background: #007b8d;
+    border: 0;
+    color: white;
+    border-radius: 10px;
+    box-shadow: none;
+    &:hover { background: #00697a; }
     min-height: 42px;
     margin-top: 16px;
 }
 
 #login-modal #login-message {
     margin: 7px 0 0;
+    color: #b02d46;
+    &:empty { display: none; }
 }
 
 @media (max-width: 680px) {
@@ -586,7 +613,8 @@ body.has-admin-confirm-modal {
 
     #login-modal #login-section {
         max-height: calc(100dvh - 24px);
-        padding: 20px 19px;
+        --login-pad: 19px;
+        padding: var(--login-pad);
     }
 
     #login-modal .auth-modal-topbar { margin-bottom: 13px; }

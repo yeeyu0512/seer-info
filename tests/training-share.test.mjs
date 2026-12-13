@@ -23,8 +23,8 @@ const dependencies = data => {const fetchCached = async url => {const key=url.sp
 test("share round trips every field and drops unrelated URL information",() => {
     for (const mode of ["base","PVE","PVP"]) { const c={...config(),mode}; assert.deepEqual(decodeShareConfig(encodeShareConfig(c)),c); }
     const url=new URL(createShareUrl("https://example.com/seer-info/?token=secret&tab=home#auth",config()));
-    assert.equal(url.pathname,"/seer-info/"); assert.equal(url.searchParams.get("tab"),"training");
-    assert.deepEqual([...url.searchParams.keys()],["tab","build"]); assert.equal(url.hash,"");
+    assert.equal(url.pathname,"/seer-info/training.html"); assert.equal(url.searchParams.has("tab"),false);
+    assert.deepEqual([...url.searchParams.keys()],["build"]); assert.equal(url.hash,"");
 });
 test("lonely nature ID zero can be shared and restored",async () => {
     const c={...config(),nature:0},data=records(),applied=[],messages=[];

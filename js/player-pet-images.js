@@ -1,6 +1,7 @@
 import { skinImageId } from './seer-training-selectors.js';
 import { createTrainingImages } from './training/images.js';
 import { skinThumbnailPetId } from './lookup/skin-image.js';
+import { loadPublishedPetCatalog } from './data/pet-catalog-snapshot.js';
 
 async function fetchImageData(url) {
     const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
@@ -10,8 +11,16 @@ async function fetchImageData(url) {
 
 // Reuse the site's skin resource overrides and original-appearance fallback.
 // This cache contains public image metadata only, never player query results.
-export function createPlayerPetImages({ fetchJson = fetchImageData } = {}) {
+export function createPlayerPetImages({ fetchJson = fetchImageData, loadCatalog = loadPublishedPetCatalog } = {}) {
     const requests = new Map();
+    let catalogRequest;
+    const skins = new Map();
+    function warmCatalog() {
+        catalogRequest ??= loadCatalog().then(catalog => {
+            for (const skin of catalog.skins || []) skins.set(Number(skin.id), skin);
+        }).catch(() => { catalogRequest = undefined; });
+        return catalogRequest;
+    }
     function fetchCached(url) {
         if (!requests.has(url)) {
             const pending = Promise.resolve().then(() => fetchJson(url)).catch(error => {
@@ -25,7 +34,8 @@ export function createPlayerPetImages({ fetchJson = fetchImageData } = {}) {
     const images = createTrainingImages({ fetchCached, simplified: value => value });
 
     return {
-        async set(image, pet) {
+        warmCatalog,
+        async set(image, pet, onSkin) {
             const id = Number(pet?.id);
             const skinId = pet?.skin_id;
             const token = {};
@@ -34,14 +44,19 @@ export function createPlayerPetImages({ fetchJson = fetchImageData } = {}) {
             const original = () => {
                 if (current()) images.set(image, { id });
             };
-            original();
-            if (!Number.isSafeInteger(skinId) || skinId <= 0 || skinId > 0xffffffff) return;
+            if (!Number.isSafeInteger(skinId) || skinId <= 0 || skinId > 0xffffffff) return original();
+            if (!current()) return;
+            images.clear(image);
             // Player queries encode 1500xxx appearances as 100000 + the skin catalog ID.
             const variantSkin = skinId > 100000 && skinId < 101000;
             const catalogSkinId = variantSkin ? skinId - 100000 : skinId;
             try {
-                const skin = await fetchCached(`https://api.seerapi.com/v1/pet_skin/${catalogSkinId}`);
-                if (!current() || Number(skin?.id) !== catalogSkinId || Number(skin?.pet?.id) !== id) return;
+                const local = skins.get(catalogSkinId);
+                const skin = Number(local?.pet?.id) === id ? local
+                    : await fetchCached(`https://api.seerapi.com/v1/pet_skin/${catalogSkinId}`);
+                if (!current()) return;
+                if (Number(skin?.id) !== catalogSkinId || Number(skin?.pet?.id) !== id) return original();
+                onSkin?.(skin);
                 const baseResource = String(skinThumbnailPetId(skin) ?? skinImageId(skin));
                 const resource = variantSkin ? baseResource.replace(/^1400/, '1500') : baseResource;
                 const corrected = resource.replace(/^1500(?=\d+$)/, '1400');
@@ -51,7 +66,7 @@ export function createPlayerPetImages({ fetchJson = fetchImageData } = {}) {
                     } });
                 } else images.set(image, { id: resource, skin, onUnavailable: original });
             } catch {
-                // The original image remains available when skin metadata fails.
+                original();
             }
         }
     };

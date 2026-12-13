@@ -1,7 +1,8 @@
+import { pageFile } from "./pages.js";
 import { openDialog, closeDialog } from "../shared/dialog-motion.js";
 import { enableDialogBackdropClose } from "../shared/dialog-backdrop.js";
 import { loadChineseConverters } from "../shared/chinese.js";
-import { abnormalUrl, filterAbnormals, validateAbnormalCatalog } from "../data/abnormal-catalog.js";
+import { filterAbnormals, validateAbnormalCatalog } from "../data/abnormal-catalog.js";
 
 export const SEARCH_CATEGORIES = [
     { key: "pet", endpoint: "pet", label: "精靈" },
@@ -61,6 +62,11 @@ export function initHomeSearch() {
     const clear = document.getElementById("home-search-clear");
     const dialog = document.getElementById("home-search-dialog");
     const opener = document.getElementById("home-search-open");
+    const home = document.getElementById("home-section");
+    const inline = document.getElementById("portal-search");
+    const matches = document.getElementById("portal-matches");
+    const placeholder = input.placeholder;
+    let pendingSearch;
     let controller;
     let generation = 0;
     const scopeTrigger = document.getElementById("home-search-scope-trigger");
@@ -97,7 +103,7 @@ export function initHomeSearch() {
         const opensBelow = below >= 240 || below >= above;
         const height = Math.min(270, opensBelow ? below : above);
         Object.assign(scopeOptions.style, {
-            left: `${box.left}px`, width: `${Math.max(152, box.width)}px`, maxHeight: `${height}px`,
+            left: `${box.left}px`, width: `${box.width}px`, maxHeight: `${height}px`,
             top: opensBelow ? `${box.bottom + 6}px` : "auto",
             bottom: opensBelow ? "auto" : `${innerHeight - box.top + 6}px`
         });
@@ -131,6 +137,48 @@ export function initHomeSearch() {
     new ResizeObserver(() => { if (scopeOptions.matches(":popover-open")) positionScope(); }).observe(dialog);
     syncScope();
 
+    const wideHeader = window.matchMedia("(min-width: 960px)");
+    function placeSearch() {
+        closeScope({ focus: false });
+        reset();
+        inline.hidden = !home && !wideHeader.matches;
+        opener.hidden = !inline.hidden;
+        input.placeholder = inline.hidden ? placeholder : "搜尋名稱、ID 或工具";
+        if (inline.hidden) {
+            dialog.append(form, status, results);
+        } else {
+            if (dialog.open) closeDialog(dialog);
+            inline.prepend(form);
+            matches.append(status, results);
+        }
+    }
+    placeSearch();
+    wideHeader.addEventListener("change", () => { if (!home) placeSearch(); });
+    document.addEventListener("pointerdown", event => {
+        if (!inline.hidden && !inline.contains(event.target)) reset();
+    });
+    document.addEventListener("focusin", event => {
+        if (!inline.hidden && !inline.contains(event.target)) reset();
+    });
+    window.addEventListener("scroll", () => {
+        if (!inline.hidden && scopeOptions.matches(":popover-open")) positionScope();
+    });
+    inline.addEventListener("keydown", event => {
+        if (event.isComposing || scopeOptions.matches(":popover-open")) return;
+        if (event.key === "Escape") {
+            event.preventDefault();
+            reset();
+            input.focus();
+        } else if (["ArrowDown", "ArrowUp"].includes(event.key) && !matches.hidden) {
+            const choices = [input, ...results.querySelectorAll("a, button")];
+            const index = choices.indexOf(event.target);
+            if (index < 0) return;
+            event.preventDefault();
+            const step = event.key === "ArrowDown" ? 1 : -1;
+            choices[(index + step + choices.length) % choices.length].focus();
+        }
+    });
+
     opener.addEventListener("click", () => {
         openDialog(dialog);
         input.focus();
@@ -153,6 +201,8 @@ export function initHomeSearch() {
     enableDialogBackdropClose(dialog);
 
     function reset() {
+        clearTimeout(pendingSearch);
+        matches.hidden = true;
         generation++;
         controller?.abort();
         results.replaceChildren();
@@ -169,10 +219,15 @@ export function initHomeSearch() {
         results.append(section);
         return { section, list };
     }
-    input.addEventListener("input", () => {
+    function scheduleSearch(event) {
         reset();
         clear.hidden = !input.value;
-    });
+        if (!inline.hidden && !event.isComposing && input.value.trim()) {
+            pendingSearch = setTimeout(() => form.requestSubmit(), 400);
+        }
+    }
+    input.addEventListener("input", scheduleSearch);
+    input.addEventListener("compositionend", scheduleSearch);
     scope.addEventListener("change", () => {
         syncScope();
         if (input.value.trim()) form.requestSubmit();
@@ -192,6 +247,10 @@ export function initHomeSearch() {
         const request = generation;
         controller = new AbortController();
         const activeController = controller;
+        if (!inline.hidden) {
+            matches.hidden = false;
+            matches.scrollTop = 0;
+        }
         results.hidden = false;
         results.setAttribute("aria-busy", "true");
         status.textContent = "正在搜尋…";
@@ -216,7 +275,8 @@ export function initHomeSearch() {
                 button.type = "button";
                 button.textContent = tool.name;
                 button.addEventListener("click", () => {
-                    closeDialog(dialog);
+                    if (dialog.open) closeDialog(dialog);
+                    else reset();
                     document.querySelector(`.site-header ${tool.selector}`).click();
                 });
                 li.append(button); list.append(li);
@@ -242,7 +302,7 @@ export function initHomeSearch() {
             records.forEach(record => {
                 const li = document.createElement("li"), link = document.createElement("a");
                 const name = document.createElement("span"), id = document.createElement("small");
-                link.href = category.key === "abnormal" ? abnormalUrl(record.id).href : `?tab=${category.key}&id=${record.id}`;
+                link.href = pageFile(category.key) + (category.key === "abnormal" ? "?abnormal=" : "?id=") + encodeURIComponent(record.id);
                 name.textContent = traditional(record.name);
                 id.textContent = `#${record.id}`;
                 if (category.key === "abnormal") {
@@ -269,6 +329,7 @@ export function initHomeSearch() {
         if (!count) {
             const empty = document.createElement("div");
             empty.className = "home-search-empty";
+            if (!failed.length) empty.classList.add("home-search-no-match");
             const heading = document.createElement("strong"), hint = document.createElement("p");
             const label = scope.selectedOptions[0].text;
             heading.textContent = failed.length ? "暫時無法完成搜尋" : `找不到「${query}」${scope.value === "all" ? "的搜尋結果" : `的${label}結果`}`;

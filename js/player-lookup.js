@@ -247,7 +247,7 @@ export function renderPetBag(container, pets) {
         if (Number.isInteger(id) && id > 0) {
             const image = container.ownerDocument.createElement("img");
             image.alt = "";
-            image.loading = "lazy";
+            image.loading = "eager";
             card.append(image);
         }
         const info = container.ownerDocument.createElement("div");
@@ -262,7 +262,15 @@ export function renderPetBag(container, pets) {
         card.append(info);
         container.append(card);
         const image = card.querySelector("img");
-        if (image) playerPetImages.set(image, pet);
+        if (image) playerPetImages.set(image, pet, skin => {
+            const badge = container.ownerDocument.createElement("span");
+            badge.className = "player-skin-badge";
+            badge.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l4 3 4-3 5 5-4 3v8H7v-8L3 9z"/></svg>';
+            badge.title = skin.name ? formatPlayerPetName(skin.name) : "已穿戴皮膚";
+            badge.setAttribute("role", "img");
+            badge.setAttribute("aria-label", skin.name ? `已穿戴皮膚：${badge.title}` : badge.title);
+            info.querySelector("small").append(badge);
+        });
     }
 }
 
@@ -442,6 +450,7 @@ async function refreshServiceStatus() {
 if (elements.form) {
     refreshServiceStatus();
     document.getElementById("player-lookup-dialog").addEventListener("player-lookup-open", refreshServiceStatus);
+    document.getElementById("player-lookup-dialog").addEventListener("player-lookup-open", playerPetImages.warmCatalog);
     setInterval(() => {
         if (document.getElementById("player-lookup-dialog").open) refreshServiceStatus();
     }, 30000);

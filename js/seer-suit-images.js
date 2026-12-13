@@ -83,7 +83,7 @@ async function headImage() {
 
 async function renderPart(id, active, report = () => {}) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 20000);
+    let timeout = setTimeout(() => controller.abort(), 20000);
     let cancelled = false;
     const visibilityCheck = setInterval(() => { if (!active()) { cancelled = true; controller.abort(); } }, 250);
     let player;
@@ -101,8 +101,10 @@ async function renderPart(id, active, report = () => {}) {
         const raw = new Uint8Array(size); let offset = 0; chunks.forEach(chunk => { raw.set(chunk, offset); offset += chunk.length; });
         const data = await prepareSuitSwf(raw);
         report("載入渲染工具");
+        clearTimeout(timeout);
         const runtime = await loadRuffleRuntime();
         if (controller.signal.aborted) throw new Error("圖片載入逾時");
+        timeout = setTimeout(() => controller.abort(), 20000);
         player = runtime.createPlayer(); player.className = "suit-shared-renderer"; player.setAttribute("aria-hidden", "true"); player.inert = true;
         document.body.append(player);
         report("渲染部件");
@@ -132,7 +134,7 @@ function boundedSet(cache, key, value, limit) { cache.set(key, value); while (ca
 
 export function createSuitImageService(fetchJson) {
     const equipCache = new Map(), partCache = new Map(), imageCache = new Map(), pending = new Map();
-    let tail = Promise.resolve(), paused = false;
+    let tail = Promise.resolve(), retryAt = 0, nextDownload = 0;
     async function equips(record) {
         const result = [];
         for (const ref of record.equips || []) {
@@ -142,9 +144,9 @@ export function createSuitImageService(fetchJson) {
                 boundedSet(equipCache, ref.id, promise, 256);
                 promise.catch(() => equipCache.delete(ref.id));
             }
-            result.push(await equipCache.get(ref.id));
+            result.push(equipCache.get(ref.id));
         }
-        return result;
+        return Promise.all(result);
     }
     async function image(record, active = () => true, onProgress = () => {}) {
         if (imageCache.has(record.id)) { onProgress({ completed: 1, total: 1, label: "圖片已暫存" }); return imageCache.get(record.id); }
@@ -159,7 +161,7 @@ export function createSuitImageService(fetchJson) {
         const wanted = () => task.checks.some(check => check());
         task.promise = tail.then(async () => {
             if (!wanted()) return undefined;
-            if (paused) return null;
+            if (Date.now() < retryAt) return null;
             try {
                 report({ completed: 0, total: null, label: "讀取部件資料…" });
                 const pieces = await equips(record);
@@ -169,22 +171,40 @@ export function createSuitImageService(fetchJson) {
                 const total = pieces.length + 2;
                 let completed = 1;
                 const layers = [];
-                for (const piece of pieces) {
-                    if (!wanted()) return undefined;
-                    const partLabel = `${SUIT_PARTS[piece.part_type.id].name}（${completed}/${pieces.length}）`;
-                    report({ completed, total, label: `載入${partLabel}` });
-                    if (!partCache.has(piece.id)) {
-                        let canvas = null;
-                        try { canvas = await renderPart(piece.id, wanted, stage => report({ completed, total, label: `${stage}：${partLabel}` })); }
-                        catch (error) { if (error.cancelled) return undefined; boundedSet(partCache, piece.id, null, PART_CACHE_LIMIT); if (error.pause) paused = true; throw error; }
-                        finally { await new Promise(resolve => setTimeout(resolve, 500)); }
-                        boundedSet(partCache, piece.id, canvas, PART_CACHE_LIMIT);
+                let cursor = 0, failure;
+                const active = () => !failure && wanted();
+                async function worker() {
+                    while (active() && cursor < pieces.length) {
+                        const index = cursor++;
+                        const piece = pieces[index];
+                        const part = SUIT_PARTS[piece.part_type.id];
+                        let canvas = partCache.get(piece.id);
+                        if (!canvas) {
+                            // Space request starts, allowing the previous renderer to keep working.
+                            const start = Math.max(performance.now(), nextDownload);
+                            nextDownload = start + 500;
+                            const wait = start - performance.now();
+                            if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+                            if (!active()) return;
+                            try {
+                                canvas = await renderPart(piece.id, active, stage => report({
+                                    completed, total, label: `${stage}：${part.name}（已完成 ${completed - 1}/${pieces.length}）`
+                                }));
+                            } catch (error) {
+                                if (error.pause) retryAt = Date.now() + 60000;
+                                failure ??= error;
+                                return;
+                            }
+                            boundedSet(partCache, piece.id, canvas, PART_CACHE_LIMIT);
+                        }
+                        layers[index] = { canvas, ...part };
+                        completed++;
+                        report({ completed, total, label: `部件已完成 ${completed - 1}/${pieces.length}` });
                     }
-                    if (!partCache.get(piece.id)) throw new Error("部件圖片暫時無法載入");
-                    layers.push({ canvas: partCache.get(piece.id), ...SUIT_PARTS[piece.part_type.id] });
-                    completed++;
-                    report({ completed, total, label: `部件已完成 ${completed - 1}/${pieces.length}` });
                 }
+                await Promise.all([worker(), worker()]);
+                if (failure?.cancelled) return undefined;
+                if (failure) throw failure;
                 if (!wanted()) return undefined;
                 report({ completed, total, label: "組裝套裝圖片…" });
                 const canvas = document.createElement("canvas"); canvas.width = canvas.height = 1000;
@@ -206,10 +226,10 @@ export function createSuitImageService(fetchJson) {
                 report({ completed: total, total, label: "圖片載入完成" }); return result;
             } catch (error) {
                 console.warn(`套裝 ${record.id} 圖片無法載入`, error);
-                boundedSet(imageCache, record.id, null, 48); return null;
+                return null;
             }
         }).finally(() => pending.delete(record.id));
         pending.set(record.id, task); tail = task.promise.catch(() => {}); return task.promise;
     }
-    return { image, equips };
+    return { image, equips, retrySeconds: () => Math.max(0, Math.ceil((retryAt - Date.now()) / 1000)) };
 }

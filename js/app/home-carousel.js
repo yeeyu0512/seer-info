@@ -25,7 +25,7 @@ export function initHomeCarousel(home, slides = homeCarouselSlides) {
         panel.setAttribute("aria-label", `${index + 1} / ${slides.length}`);
         const placeholder = document.createElement("span");
         placeholder.className = "home-carousel-placeholder";
-        placeholder.textContent = `圖片待補 · ${index + 1}`;
+        placeholder.textContent = "圖片載入中";
         panel.append(placeholder);
         if (slide.src) {
             const image = document.createElement("img");

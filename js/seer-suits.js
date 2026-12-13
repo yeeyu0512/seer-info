@@ -140,7 +140,13 @@ export function initSeerSuits(root, { fetchSeerJson, convertToTraditionalChinese
             progressPercent.hidden = true;
             progressArea.hidden = Boolean(source);
             if (source) { previewImage.src = source; previewImage.alt = `${record.name}組裝預覽`; previewImage.classList.remove("is-base"); imageStatus.textContent = ""; }
-            else { previewImage.alt = "未穿戴的小賽爾"; imageStatus.textContent = source === null ? "此套裝暫無預覽圖片，仍可查看下方資料。" : "圖片載入已暫停，\n重新選擇套裝即可繼續。"; }
+            else {
+                previewImage.alt = "未穿戴的小賽爾";
+                const seconds = images.retrySeconds();
+                imageStatus.textContent = seconds
+                    ? `圖片來源暫停服務，請於 ${seconds} 秒後重新點選套裝。`
+                    : "目前無法顯示預覽，請重新點選套裝再試。";
+            }
         });
         images.equips(record).then(equips => {
             if (selectionVersion !== version) return;

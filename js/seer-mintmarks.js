@@ -43,7 +43,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
     const previous = content.querySelector("[data-seal-prev]");
     const next = content.querySelector("[data-seal-next]");
     const dialog = document.createElement("dialog");
-    dialog.className = "seal-dialog";
+    dialog.className = "seal-dialog mintmark-detail";
     dialog.setAttribute("aria-labelledby", "seal-detail-title");
     document.body.append(dialog);
     let records = [];
@@ -152,7 +152,9 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
         meta.textContent = `#${record.id} · ${TYPES[record.type?.id] || "刻印"}`;
         identity.append(title, meta);
         header.append(imageSlot(record), identity, close);
-        dialog.append(header);
+        const details = document.createElement("div");
+        details.className = "mintmark-detail-body";
+        dialog.append(header, details);
         const columns = [["初始", record.base_attr_value], [record.extra_attr_value ? "最大" : "最終", record.max_attr_value], ["隱藏", record.extra_attr_value], ["最終", record.extra_attr_value ? mintmarkFinalStats(record) : null]].filter(([, values]) => values);
         if (columns.length) {
             const table = document.createElement("table");
@@ -180,7 +182,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
                 });
                 if (key === "total") row.className = "seal-stat-total";
             });
-            dialog.append(table);
+            details.append(table);
         }
         // Keep effect text, but omit numeric descriptions already covered by the table.
         const descriptionText = convertToTraditionalChinese(record.desc || "").split(/[,，、;；\n]+/)
@@ -189,13 +191,13 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
             const description = document.createElement("p");
             description.className = "seal-description";
             description.textContent = descriptionText;
-            dialog.append(description);
+            details.append(description);
         }
         if (record.pet?.length || record.skill?.length) {
             const links = document.createElement("p");
             links.className = "seal-meta";
             links.textContent = [record.pet?.length ? `適用精靈 ID：${record.pet.map(item => item.id).join("、")}` : "", record.skill?.length ? `適用技能 ID：${record.skill.map(item => item.id).join("、")}` : ""].filter(Boolean).join("\n");
-            dialog.append(links);
+            details.append(links);
         }
         if (!dialog.open) openDialog(dialog);
     }

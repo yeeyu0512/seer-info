@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { files, renderIndex } from './build-html.mjs';
 import { readFile, realpath } from 'node:fs/promises';
 import { resolve, relative, isAbsolute, extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -28,7 +29,7 @@ export function createDevServer(root = ROOT, mintmarkDirectory = resolve(root, '
             const file = await realpath(resolve(base, isMintmark ? parts.slice(2).join('/') : name));
             const rel = relative(await realpath(base), file);
             if (rel.startsWith('..') || isAbsolute(rel)) return response.writeHead(403).end();
-            const body = await readFile(file);
+            const body = root === ROOT && files.has(name) ? renderIndex(files.get(name)) : await readFile(file);
             response.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
             response.end(request.method === 'HEAD' ? undefined : body);
         } catch (error) {

@@ -1,5 +1,6 @@
 import { createNavigation } from "./app/navigation.js";
-import { initHome } from "./app/home.js";
+import { initHeader } from "./app/header.js";
+import { legacyDestination, pageFile } from "./app/pages.js";
 import { initHomeSearch } from "./app/home-search.js";
 import { initSelectionPickers } from "./shared/selection-picker.js";
 import { loadChineseConverters } from "./shared/chinese.js";
@@ -8,8 +9,11 @@ import { createAuthView } from "./account/auth-view.js";
 import { createSessionController } from "./app/session-controller.js";
 
 const byId = id => document.getElementById(id);
+const page = document.body.dataset.page;
+const destination = legacyDestination(location.href);
 const status = byId("route-load-status");
 const features = {
+    page,
     primaryMainTabs: Array.from(document.querySelectorAll("[data-main-target]")),
     sealEncyclopediaSection: byId("seal-encyclopedia-section"),
     suitEncyclopediaSection: byId("suit-encyclopedia-section"),
@@ -20,21 +24,24 @@ const features = {
 };
 const lookupSection = "seer-lookup-section";
 const petActions = {
-    setMode: mode => features.seerLookup.setMode(mode),
     openPetInfo: id => whenReady(lookupSection, () => features.seerLookup.openPetInfo(id)),
 };
+async function ensurePetMarkup() {
+    if (byId(lookupSection)) return;
+    const response = await fetch("./pet-preview.html");
+    if (!response.ok) throw new Error("無法載入精靈資訊視窗");
+    const template = document.createElement("template");
+    template.innerHTML = await response.text();
+    if (!template.content.querySelector("#seer-pet-info-modal")) throw new Error("精靈資訊視窗不完整");
+    document.querySelector("main.container").append(template.content);
+}
 const loaders = {
     async [lookupSection]() {
-        const [{ initSeerLookup }, converters] = await Promise.all([import("./seer-lookup.js"), loadChineseConverters()]);
+        const [{ initSeerLookup }, converters] = await Promise.all([import("./seer-lookup.js"), loadChineseConverters(), ensurePetMarkup()]);
         features.seerLookup = initSeerLookup({
-            ...converters, fetchSeerJson, activateTab,
+            ...converters, fetchSeerJson,
             openTypeLookup(id) {
-                whenReady("type-chart-section", () => {
-                    if (!features.typeCalculator.openLookup(id)) return;
-                    activateTab("type-chart-section");
-                    features.typeChartSection.scrollIntoView({ behavior: "smooth", block: "start" });
-                    byId("type-calc-tab-lookup").focus({ preventScroll: true });
-                });
+                location.assign(pageFile("types") + "?id=" + encodeURIComponent(id));
             },
         });
     },
@@ -102,20 +109,34 @@ function whenReady(section, run) {
     });
 }
 
-const { activateTab, restoreRouteFromUrl } = createNavigation(features);
-initHome({ seerLookup: petActions, activateTab, whenReady });
-initHomeSearch();
-restoreRouteFromUrl({ initial: true });
-queueMicrotask(() => initSelectionPickers());
+if (destination && destination.pathname !== location.pathname) {
+    location.replace(destination);
+} else {
+    if (destination) history.replaceState(history.state, "", destination);
+    await startPage();
+}
 
-const sessionReady = Promise.all([import("./auth.js"), import("./admin.js"), import("./supabase.js")])
-    .then(([auth, { isAdmin }, { supabaseClient }]) => {
-        const session = createSessionController({ ...auth, isAdmin, supabaseClient, activateTab });
-        void session.checkSession();
-        return session;
+async function startPage() {
+    const { activateTab, restoreRouteFromUrl } = createNavigation(features);
+    initHeader();
+    if (page === "home") {
+        const { initHome } = await import("./app/home.js");
+        initHome({ seerLookup: petActions });
+    }
+    if (page === "about") (await import("./app/about.js")).initAbout();
+    initHomeSearch();
+    restoreRouteFromUrl({ initial: true });
+    queueMicrotask(() => initSelectionPickers());
+
+    const sessionReady = Promise.all([import("./auth.js"), import("./admin.js"), import("./supabase.js")])
+        .then(([auth, { isAdmin }, { supabaseClient }]) => {
+            const session = createSessionController({ ...auth, isAdmin, supabaseClient, activateTab });
+            void session.checkSession();
+            return session;
+        });
+    sessionReady.catch(error => console.warn("Staff session unavailable:", error));
+    createAuthView({
+        login: async (...args) => (await import("./auth.js")).login(...args),
+        onAuthenticated: async () => (await sessionReady).checkSession(),
     });
-sessionReady.catch(error => console.warn("Staff session unavailable:", error));
-createAuthView({
-    login: async (...args) => (await import("./auth.js")).login(...args),
-    onAuthenticated: async () => (await sessionReady).checkSession(),
-});
+}

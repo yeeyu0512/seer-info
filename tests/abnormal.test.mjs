@@ -84,7 +84,7 @@ test("transformation durations belong to results and curse outcomes are alternat
 
 test("status sharing preserves GitHub Pages paths and isolates existing resource parameters", () => {
     const url = abnormalUrl(15, "https://example.com/project/?tab=pet&id=12&build=old&server=cn&keep=1");
-    assert.equal(url.pathname, "/project/");
+    assert.equal(url.pathname, "/project/abnormal.html");
     assert.equal(url.searchParams.get("abnormal"), "15");
     assert.equal(abnormalUrl(0, url.href).searchParams.get("abnormal"), "0");
     assert.equal(url.searchParams.get("keep"), "1");
@@ -93,7 +93,7 @@ test("status sharing preserves GitHub Pages paths and isolates existing resource
 });
 
 test("entry page has unique IDs and exposes status navigation and modal", () => {
-    const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    const html = readFileSync(new URL("../abnormal.html", import.meta.url), "utf8");
     const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
     assert.equal(new Set(ids).size, ids.length);
     assert.equal((html.match(/data-lookup-mode="abnormal"/g) || []).length, 2);

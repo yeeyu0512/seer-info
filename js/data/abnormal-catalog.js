@@ -8,7 +8,8 @@ export function filterAbnormals(abnormals, query = "", category = "全部", norm
 export function abnormalUrl(id, href = window.location.href) {
     const url = new URL(href);
     for (const key of ["id", "build", "server"]) url.searchParams.delete(key);
-    url.searchParams.set("tab", "abnormal");
+    url.pathname = new URL("./abnormal.html", url).pathname;
+    url.searchParams.delete("tab");
     if (id !== null && id !== undefined) url.searchParams.set("abnormal", id);
     else url.searchParams.delete("abnormal");
     return url;

@@ -66,6 +66,34 @@ test("SWF preparation expands bounds and removes author-stage placement", async 
     assert.throws(() => suitPartSourceUrl(-1));
 });
 
+test("suit image retries failed parts after the source cooldown", async t => {
+    let now = 1000;
+    t.mock.method(Date, "now", () => now);
+    t.mock.method(console, "warn", () => {});
+    const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 429 }));
+    const service = createSuitImageService(async () => ({ id: 12, part_type: { id: 4 } }));
+    const record = { id: 1, equips: [{ id: 12 }] };
+    await service.image(record);
+    assert.equal(service.retrySeconds(), 60);
+    await service.image(record);
+    assert.equal(fetch.mock.callCount(), 1);
+    now += 60000;
+    await service.image(record);
+    assert.equal(fetch.mock.callCount(), 2);
+});
+
+test("suit metadata starts together and retains layer order across out-of-order responses", async () => {
+    const pending = new Map();
+    const service = createSuitImageService(url => new Promise(resolve => {
+        pending.set(Number(new URL(url).pathname.split("/").pop()), resolve);
+    }));
+    const pieces = service.equips({ equips: [{ id: 12 }, { id: 13 }] });
+    assert.deepEqual([...pending.keys()], [12, 13]);
+    pending.get(13)({ id: 13 });
+    pending.get(12)({ id: 12 });
+    assert.deepEqual(await pieces, [{ id: 12 }, { id: 13 }]);
+});
+
 test("unselected suits make no requests and shared equipment metadata is reused", async () => {
     let requests = 0;
     const service = createSuitImageService(async () => { requests++; return { id: 12, name: "部件", part_type: { id: 0 } }; });

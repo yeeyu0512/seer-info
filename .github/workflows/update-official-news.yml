@@ -63,6 +63,8 @@ jobs:
         run: node tools/prepare-pet-catalog.mjs
 
       - uses: actions/configure-pages@v6
+      - name: Assemble catalog HTML
+        run: npm run build:html
       - name: Prepare static website
         shell: bash
         run: |

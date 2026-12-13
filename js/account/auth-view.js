@@ -5,8 +5,10 @@ export function createAuthView({ login, onAuthenticated, document = globalThis.d
     const loginMessage = document.getElementById("login-message");
     const loginButton = document.getElementById("login-button");
     let modalPointerStartedOnBackdrop = false;
+    let opener;
 
     function openLoginModal() {
+        opener = document.activeElement;
         loginModal.classList.remove("is-closing");
         loginModal.hidden = false;
         emailInput.focus();
@@ -19,9 +21,14 @@ export function createAuthView({ login, onAuthenticated, document = globalThis.d
             if (!loginModal.classList.contains("is-closing")) return;
             loginModal.hidden = true;
             loginModal.classList.remove("is-closing");
+            if (!opener?.hidden) opener?.focus?.({ preventScroll: true });
         }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180);
     }
-    document.getElementById("about-login-trigger").addEventListener("click", openLoginModal);
+    document.getElementById("about-login-trigger")?.addEventListener("click", openLoginModal);
+    document.getElementById("home-login-trigger")?.addEventListener("click", openLoginModal);
+    loginModal.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeLoginModal();
+    });
     document.getElementById("login-close").addEventListener("click", closeLoginModal);
     loginModal.addEventListener("pointerdown", event => { modalPointerStartedOnBackdrop = event.target === loginModal; });
     loginModal.addEventListener("click", event => {

@@ -85,7 +85,7 @@ const server = http.createServer((req, res) => {
                 'js/seer-abnormal.js', 'opencc-js', 'gem-construction.png', 'assets/icons/types/']) {
                 assert(!startup.some(url => url.includes(path)), `homepage should defer ${path}`);
             }
-            await page.locator('#home-search-open').click();
+            await page.locator('#portal-search #home-search-input').click();
             await page.locator('#home-search-input').waitFor();
             await page.keyboard.press('Escape');
             await openCatalog();

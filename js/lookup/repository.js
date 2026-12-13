@@ -41,7 +41,12 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
     function getPetCatalogSnapshot() {
         if (!loadPetCatalogSnapshot) return Promise.resolve(null);
         if (!petCatalogSnapshotPromise) {
-            petCatalogSnapshotPromise = loadPetCatalogSnapshot().catch(() => {
+            petCatalogSnapshotPromise = loadPetCatalogSnapshot().then(snapshot => {
+                if (snapshot?.types && !seerElementTypeCombinations.length) {
+                    seerElementTypeCombinations = snapshot.types;
+                }
+                return snapshot;
+            }).catch(() => {
                 petCatalogSnapshotPromise = null;
                 return null;
             });

@@ -1,34 +1,11 @@
 import { openDialog, closeDialog } from "../shared/dialog-motion.js";
 import { initHomeCarousel } from "./home-carousel.js";
-import { initAbout } from "./about.js";
+import { pageFile, pageForSection } from "./pages.js";
 import { enableDialogBackdropClose } from "../shared/dialog-backdrop.js";
 import { loadMonsterImage } from "../lookup/skin-image.js";
 
 // Home only routes to the existing tools; lookup remains owned by seer-lookup.
-export function initHome({ seerLookup, activateTab, whenReady = (_section, run) => run() }) {
-    initAbout();
-    const navMenus = ["admin-tools", "encyclopedia-nav", "tools-nav"].map(id => document.getElementById(id));
-    navMenus.forEach(menu => {
-        menu.addEventListener("click", (event) => {
-            if (event.target.closest(".admin-nav-menu a, .admin-nav-menu button")) {
-                menu.open = false;
-                if (menu.id !== "admin-tools") menu.querySelector("summary").focus({ preventScroll: true });
-            }
-        });
-    });
-    document.addEventListener("click", (event) => {
-        navMenus.forEach(menu => {
-            if (!menu.contains(event.target)) menu.open = false;
-        });
-    });
-    document.addEventListener("keydown", (event) => {
-        const openMenus = navMenus.filter(menu => menu.open);
-        if (event.key === "Escape" && openMenus.length) {
-            const focusedMenu = openMenus.find(menu => menu.contains(event.target)) ?? openMenus[0];
-            openMenus.forEach(menu => { menu.open = false; });
-            focusedMenu.querySelector("summary").focus();
-        }
-    });
+export function initHome({ seerLookup }) {
     const home = document.getElementById("home-section");
     initHomeCarousel(home);
     loadOfficialNews(home);
@@ -44,13 +21,10 @@ export function initHome({ seerLookup, activateTab, whenReady = (_section, run) 
     document.getElementById("home-gem-close").addEventListener("click", () => closeDialog(gemDialog));
     gemDialog.addEventListener("close", () => gemOpener.focus({ preventScroll: true }));
     enableDialogBackdropClose(gemDialog);
-    document.querySelector(".site-header .logo").addEventListener("click", (event) => {
-        event.preventDefault();
-        activateTab("home-section");
-    });
-    home.querySelectorAll("[data-home-target]").forEach((button) => {
-        button.addEventListener("click", () => whenReady(button.dataset.homeTarget,
-            () => openHomeShortcut(button, { seerLookup, activateTab })));
+    home.querySelectorAll("[data-home-target]").forEach(button => {
+        button.addEventListener("click", () => {
+            window.location.assign(pageFile(pageForSection(button.dataset.homeTarget, button.dataset.homeMode)));
+        });
     });
     home.querySelectorAll("[data-home-pet-id]").forEach((button) => {
         const portrait = button.querySelector("[data-home-portrait-id]");

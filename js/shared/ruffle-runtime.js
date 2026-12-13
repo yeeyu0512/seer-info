@@ -9,9 +9,16 @@ export function loadRuffleRuntime() {
         script.src = RUFFLE_URL;
         script.async = true;
         const timeout = setTimeout(() => reject(new Error("圖片渲染器載入逾時")), 30000);
-        script.onload = () => { clearTimeout(timeout); resolve(window.RufflePlayer.newest()); };
+        script.onload = () => {
+            clearTimeout(timeout);
+            try { resolve(window.RufflePlayer.newest()); }
+            catch (error) { reject(error); }
+        };
         script.onerror = () => { clearTimeout(timeout); reject(new Error("圖片渲染器載入失敗")); };
         document.head.append(script);
+    }).catch(error => {
+        runtime = undefined;
+        throw error;
     });
     return runtime;
 }

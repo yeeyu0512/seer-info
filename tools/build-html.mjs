@@ -1,0 +1,56 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { pages, pageFile } from '../js/app/pages.js';
+
+function source(name) {
+    return readFileSync(new URL('../pages/' + name + '.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+}
+
+const catalog = ['pet', 'skin', 'mintmark', 'suit', 'abnormal'];
+const tools = ['competitive', 'types', 'training', 'damage'];
+const stylesBySection = {
+    11: ['types','damage'], 12: ['training'], 14: ['about'], 15: ['damage'],
+    17: ['abnormal'], 18: ['competitive'], 19: ['pet','skin']
+};
+function styles(page) {
+    const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+    return [...css.matchAll(/@import url\("\.\/(sections\/(\d+)[^"]+)"\)/g)]
+        .filter(([, , number]) => !stylesBySection[+number] || stylesBySection[+number].includes(page))
+        .map(([, path]) => '    <link rel="stylesheet" href="./css/' + path + '">').join('\n');
+}
+
+const components = (...names) => names.map(name => source('components/' + name)).join('\n');
+const petDialogs = () => components('pet-dialogs', 'pet-types');
+export const files = new Map(Object.keys(pages).map(page => [pageFile(page), page]));
+files.set('pet-preview.html', 'preview');
+
+export function renderIndex(page = 'home') {
+    if (page === 'preview') return '<link rel="stylesheet" href="./css/sections/19-pet-catalog.css">\n' +
+        source('catalog/pet-skin') + petDialogs();
+    const isCatalog = catalog.includes(page);
+    const content = isCatalog
+        ? source('catalog/navigation') + source('catalog/' + (pages[page].mode ? 'pet-skin' : page))
+        : source(tools.includes(page) ? 'tools/' + page : page);
+    const dialogs = {
+        home: () => components('gallery', 'home-dialogs'),
+        pet: petDialogs, skin: petDialogs,
+        types: () => components('type-picker'), damage: () => components('type-picker'),
+        training: () => components('pet-types')
+    };
+    const slots = {
+        page, styles: styles(page), content, dialogs: dialogs[page]?.() || '',
+        catalogStyle: isCatalog ? '    <link rel="stylesheet" href="./css/catalog.css">' : '',
+        header: components('header').replace('{{staffLogin}}', page === 'home' ? components('staff-login') : ''),
+        footer: components('footer'),
+        login: components('login'), player: components('player')
+    };
+    const html = source('index').replace(/\{\{(\w+)\}\}/g, (_, key) => slots[key]);
+    if (page === 'home') return html;
+    return html.replaceAll('賽爾號資訊站｜精靈圖鑑、模擬培養與實用工具', pages[page].title + '｜賽爾號資訊站')
+        .replace(/(rel="canonical" href="|property="og:url" content=")https:\/\/seerinfo\.app\//g,
+            '$1https://seerinfo.app/' + pageFile(page));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    for (const [file, page] of files) writeFileSync(new URL('../' + file, import.meta.url), renderIndex(page));
+}

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<!-- Generated from pages/index.html and page fragments by npm run build:html -->
+
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+
+    <title>賽爾號資訊站｜精靈圖鑑、模擬培養與實用工具</title>
+    <meta name="description" content="賽爾號非官方玩家資訊站，整合精靈、皮膚、刻印與套裝圖鑑，提供屬性克制、模擬培養、PVE 傷害試算、競技池與台服玩家查詢。">
+    <link rel="canonical" href="https://seerinfo.app/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="賽爾號資訊站">
+    <meta property="og:title" content="賽爾號資訊站｜精靈圖鑑、模擬培養與實用工具">
+    <meta property="og:description" content="賽爾號非官方玩家資訊站，整合精靈、皮膚、刻印與套裝圖鑑，提供屬性克制、模擬培養、PVE 傷害試算、競技池與台服玩家查詢。">
+    <meta property="og:url" content="https://seerinfo.app/">
+    <meta property="og:image" content="https://seerinfo.app/assets/site/site-icon.png?v=20261104">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="128">
+    <meta property="og:image:height" content="128">
+    <meta property="og:image:alt" content="賽爾號資訊站書本圖示">
+    <meta property="og:locale" content="zh_TW">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="賽爾號資訊站｜精靈圖鑑、模擬培養與實用工具">
+    <meta name="twitter:description" content="賽爾號非官方玩家資訊站，整合精靈、皮膚、刻印與套裝圖鑑，提供屬性克制、模擬培養、PVE 傷害試算、競技池與台服玩家查詢。">
+    <meta name="twitter:image" content="https://seerinfo.app/assets/site/site-icon.png?v=20261104">
+    <meta name="twitter:image:alt" content="賽爾號資訊站書本圖示">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "賽爾號資訊站",
+      "alternateName": "Seer Information Station",
+      "description": "賽爾號非官方玩家資訊站，整合精靈、皮膚、刻印與套裝圖鑑，提供屬性克制、模擬培養、PVE 傷害試算、競技池與台服玩家查詢。",
+      "inLanguage": "zh-Hant",
+      "url": "https://seerinfo.app/"
+    }
+    </script>
+
+    <link rel="icon" href="./favicon.ico?v=20261104" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128">
+    <link rel="icon" href="./assets/site/favicon-32.png?v=20261104" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="./assets/site/apple-touch-icon.png?v=20261104" sizes="180x180">
+{{styles}}
+    <link rel="stylesheet" href="./css/public-background.css?v=20261103_mobile_background">
+
+
+    <script type="importmap">
+        {
+            "imports": {
+                "./js/shared/seerapi-health.js": "./js/shared/seerapi-health.js?v=20261212_retry",
+                "./js/app/home.js": "./js/app/home.js?v=20261213_pages",
+                "./js/app/home-search.js": "./js/app/home-search.js?v=20261213_pages",
+                "./js/app/home-carousel.js": "./js/app/home-carousel.js?v=20261213_pages",
+                "./js/shared/selection-picker.js": "./js/shared/selection-picker.js?v=20261213_pages",
+                "./js/supabase.js": "./js/supabase.js?v=20261213_pages",
+                "./js/account/auth-view.js": "./js/account/auth-view.js?v=20261103_login_only",
+                "./js/shared/chinese.js": "./js/shared/chinese.js?v=20261213_pages",
+                "./js/app/navigation.js": "./js/app/navigation.js?v=20261213_pages",
+                "./js/lookup/pet-info-view.js": "./js/lookup/pet-info-view.js?v=20261213_details",
+                "./js/seer-lookup.js": "./js/seer-lookup.js?v=20261213_details",
+                "./js/lookup/repository.js": "./js/lookup/repository.js?v=20261213_details",
+                "./js/competitive/view-controller.js": "./js/competitive/view-controller.js?v=20261103_competitive_list",
+                "./js/competitive/votes-view.js": "./js/competitive/votes-view.js?v=20261103_vote_layout",
+                "./js/player-lookup.js": "./js/player-lookup.js?v=20261103_query_hint"
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="./css/home-portal.css">
+    <link rel="stylesheet" href="./css/portal-pages.css">
+{{catalogStyle}}
+</head>
+
+<body data-page="{{page}}">
+    <script type="module" async src="./js/seerapi-status.js?v=20261212_retry"></script>
+
+{{header}}
+    <main class="container">
+        <p id="route-load-status" role="status" hidden></p>
+{{login}}
+{{content}}
+    </main>
+{{dialogs}}
+{{footer}}
+    <script type="module" src="./js/main.js?v=20261213_pages"></script>
+{{player}}
+</body>
+</html>

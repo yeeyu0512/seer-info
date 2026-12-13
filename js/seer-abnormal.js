@@ -18,6 +18,7 @@ export function initSeerAbnormal(section, { normalize = value => value, fetchImp
     const content = section.querySelector("#abnormal-encyclopedia-content");
     const dialog = document.getElementById("abnormal-detail-dialog");
     const detail = dialog.querySelector(".abnormal-detail-content");
+    const header = dialog.querySelector(".abnormal-detail-header");
     const closeButton = dialog.querySelector(".abnormal-dialog-close");
     let catalog, request, generation = 0, activeId = null, opener = null;
     let query = "", category = "全部", page = 1;
@@ -45,7 +46,8 @@ export function initSeerAbnormal(section, { normalize = value => value, fetchImp
         }).join("");
     }
     function renderDetail(item) {
-        detail.innerHTML = `<header class="abnormal-detail-header">${identity(item)}<div><h2 id="abnormal-detail-title" tabindex="-1">${escapeHtml(item.name)}</h2><div class="abnormal-badges">${badges(item)}</div></div></header>
+        header.innerHTML = `${identity(item)}<div><h2 id="abnormal-detail-title" tabindex="-1">${escapeHtml(item.name)}</h2><div class="abnormal-badges">${badges(item)}</div></div>`;
+        detail.innerHTML = `
             <p class="abnormal-detail-description">${escapeHtml(item.description)}</p>
             ${item.verificationStatus === "pending" ? '<p class="abnormal-verification">效果待確認</p>' : ""}
             ${listSection("特殊判定", item.effects)}
@@ -62,8 +64,8 @@ export function initSeerAbnormal(section, { normalize = value => value, fetchImp
         renderDetail(item);
         if (updateUrl) window.history.pushState(null, "", abnormalUrl(id));
         if (!dialog.open) openDialog(dialog);
-        dialog.scrollTop = 0;
-        detail.querySelector("h2").focus({ preventScroll: true });
+        detail.scrollTop = 0;
+        header.querySelector("h2").focus({ preventScroll: true });
         return true;
     }
     function closeSilently() {
@@ -76,7 +78,7 @@ export function initSeerAbnormal(section, { normalize = value => value, fetchImp
         if (activeId === null || dialog.open) return;
         activeId = null;
         const url = new URL(window.location.href);
-        if (url.searchParams.get("tab") === "abnormal") {
+        if (url.searchParams.has("abnormal")) {
             url.searchParams.delete("abnormal");
             window.history.pushState(null, "", url);
             (opener?.isConnected ? opener : content.querySelector("input"))?.focus({ preventScroll: true });

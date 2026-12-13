@@ -37,12 +37,10 @@ export function createCompetitiveView({
 
     let currentCompetitivePoolCharacters = [];
 
-    let selectedCompetitivePoolType = "banned";
-
     refreshCompetitivePoolButton.addEventListener("click", () => loadCurrentCompetitivePool());
     serverSelect.addEventListener("change", () => {
         const url = new URL(window.location.href);
-        url.searchParams.set("tab", "competitive");
+        url.searchParams.delete("tab");
         url.searchParams.set("server", serverSelect.value);
         url.searchParams.delete("poolview");
         if (url.href !== window.location.href) window.history.pushState(null, "", url);
@@ -51,9 +49,9 @@ export function createCompetitiveView({
 
     competitivePoolTypeTabButtons.forEach((button) => {
         button.addEventListener("click", () => {
-            selectedCompetitivePoolType = button.dataset.poolType;
-            updateCompetitivePoolTypeTabs();
-            renderCompetitivePoolCharacters();
+            const group = document.getElementById(button.getAttribute("aria-controls"));
+            group?.focus({ preventScroll: true });
+            group?.scrollIntoView({ block: "start" });
         });
         button.addEventListener("keydown", (event) => {
             const index = competitivePoolTypeTabButtons.indexOf(button);
@@ -65,7 +63,7 @@ export function createCompetitiveView({
             if (nextIndex === null) return;
             event.preventDefault();
             competitivePoolTypeTabButtons[nextIndex].focus();
-            competitivePoolTypeTabButtons[nextIndex].click();
+
         });
     });
 
@@ -78,7 +76,7 @@ export function createCompetitiveView({
         listButton.setAttribute("aria-pressed", String(!showVotes));
         votesButton.setAttribute("aria-pressed", String(showVotes));
         votesView.setActive(showVotes, server);
-        refreshCompetitivePoolButton.hidden = showVotes;
+        refreshCompetitivePoolButton.hidden = true;
         renderCompetitivePoolTitle(competitivePoolMessage, server, "正在載入競技池資料…");
         competitivePoolPeriod.textContent = "";
         competitivePoolTypeTabs.hidden = true;
@@ -106,21 +104,15 @@ export function createCompetitiveView({
 
             competitivePoolPeriod.textContent = `${formatCompetitivePoolDate(pool.start_at)} 至 ${formatCompetitivePoolDate(pool.end_at)}`;
             currentCompetitivePoolCharacters = pool.competitive_pool_characters || [];
-            const availableTypes = new Set(currentCompetitivePoolCharacters.map((character) => character.pool_type));
-            if (!availableTypes.has(selectedCompetitivePoolType)) {
-                selectedCompetitivePoolType = ["banned", "restricted", "semi_restricted"]
-                    .find((type) => availableTypes.has(type)) || "banned";
-            }
             competitivePoolTypeTabs.hidden = false;
             updateCompetitivePoolTypeTabs();
             renderCompetitivePoolCharacters();
             renderCompetitivePoolTitle(competitivePoolMessage, server, pool.name);
             competitivePoolGroups.hidden = false;
-            competitivePoolGroups.setAttribute("aria-labelledby", competitivePoolTypeTabButtons
-                .find((button) => button.dataset.poolType === selectedCompetitivePoolType)?.id || "");
         } catch (error) {
             if (requestId !== competitivePoolRequestId) return;
             console.error("Load competitive pool error:", error);
+            refreshCompetitivePoolButton.hidden = false;
             renderCompetitivePoolTitle(competitivePoolMessage, server, "競技池資料載入失敗，請稍後重新整理。");
         } finally {
             if (requestId === competitivePoolRequestId) refreshCompetitivePoolButton.disabled = false;
@@ -134,14 +126,8 @@ export function createCompetitiveView({
         }, {});
 
         competitivePoolTypeTabButtons.forEach((button) => {
-            const isSelected = button.dataset.poolType === selectedCompetitivePoolType;
-            button.classList.toggle("is-active", isSelected);
-            button.setAttribute("aria-selected", String(isSelected));
-            button.tabIndex = isSelected ? 0 : -1;
             button.querySelector("[data-pool-type-count]").textContent = String(counts[button.dataset.poolType] || 0);
         });
-        const selectedTab = competitivePoolTypeTabButtons.find((button) => button.dataset.poolType === selectedCompetitivePoolType);
-        if (selectedTab) competitivePoolGroups.setAttribute("aria-labelledby", selectedTab.id);
     }
 
     function renderCompetitivePoolCharacters() {
@@ -150,17 +136,33 @@ export function createCompetitiveView({
             restricted: { marker: "2", className: "is-restricted", title: "限制池：最多攜帶 2 隻" },
             semi_restricted: { marker: "3", className: "is-semi-restricted", title: "準限制池：最多攜帶 3 隻" }
         };
-        const type = types[selectedCompetitivePoolType];
-        const characters = currentCompetitivePoolCharacters.filter((character) => character.pool_type === selectedCompetitivePoolType);
         clearObservedTypeIcons(competitivePoolGroups);
         competitivePoolGroups.replaceChildren();
-        competitivePoolGroups.setAttribute("aria-label", type.title);
+        for (const [key, type] of Object.entries(types)) {
+            const group = document.createElement("section");
+            group.id = `pool-${key}`;
+            group.className = "pool-roster " + type.className;
+            group.tabIndex = -1;
+            group.setAttribute("aria-label", type.title);
+            const heading = document.createElement("h3");
+            heading.textContent = type.title.split("：")[0];
+            const grid = document.createElement("div");
+            grid.className = "competitive-pool-pet-list";
+            group.append(heading, grid);
+            competitivePoolGroups.append(group);
+            const characters = currentCompetitivePoolCharacters
+                .filter(character => character.pool_type === key)
+                .sort((a, b) => b.seer_pet_id - a.seer_pet_id);
+            renderGroup(grid, type, characters);
+        }
+    }
 
+    function renderGroup(grid, type, characters) {
         if (characters.length === 0) {
             const empty = document.createElement("p");
             empty.className = "competitive-pool-empty";
             empty.textContent = "此池目前沒有精靈";
-            competitivePoolGroups.append(empty);
+            grid.append(empty);
             return;
         }
 
@@ -191,7 +193,7 @@ export function createCompetitiveView({
             petName.title = character.pet_name;
             item.append(avatar, typeIcon, marker, petId, petName);
             item.addEventListener("click", () => seerLookup.openPetInfo(character.seer_pet_id));
-            competitivePoolGroups.append(item);
+            grid.append(item);
         });
     }
 

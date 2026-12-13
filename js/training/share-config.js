@@ -37,7 +37,7 @@ export function decodeShareConfig(encoded) {
 export function createShareUrl(href,config) {
     const url = new URL(href);
     url.search = ""; url.hash = "";
-    url.searchParams.set("tab","training"); url.searchParams.set("build",encodeShareConfig(config));
+    url.pathname = new URL("./training.html", url).pathname; url.searchParams.set("build",encodeShareConfig(config));
     return url.href;
 }
 
