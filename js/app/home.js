@@ -4,6 +4,35 @@ import { initHomeCarousel } from "./home-carousel.js";
 import { enableDialogBackdropClose } from "../shared/dialog-backdrop.js";
 import { loadMonsterImage } from "../lookup/skin-image.js";
 
+function canPreload() {
+    const connection = navigator.connection;
+    return !connection?.saveData && !["slow-2g", "2g", "3g"].includes(connection?.effectiveType);
+}
+
+function scheduleRecommendations(section, preload) {
+    if (!section || !window.IntersectionObserver) return;
+    const observe = () => {
+        let nearby = false;
+        let scheduled = false;
+        const warm = () => {
+            scheduled = false;
+            if (!nearby || !canPreload()) return;
+            observer.disconnect();
+            preload();
+        };
+        const observer = new IntersectionObserver(entries => {
+            nearby = entries[entries.length - 1].isIntersecting;
+            if (!nearby || scheduled || !canPreload()) return;
+            scheduled = true;
+            if (window.requestIdleCallback) window.requestIdleCallback(warm);
+            else setTimeout(warm, 800);
+        }, { rootMargin: "200px 0px" });
+        observer.observe(section);
+    };
+    if (document.readyState === "complete") observe();
+    else window.addEventListener("load", observe, { once: true });
+}
+
 // Home only routes to the existing tools; lookup remains owned by seer-lookup.
 export function initHome({ seerLookup, activateTab }) {
     const home = document.getElementById("home-section");
@@ -27,9 +56,25 @@ export function initHome({ seerLookup, activateTab }) {
             activateTab(button.dataset.homeTarget, { mode: button.dataset.homeMode });
         });
     });
+    scheduleRecommendations(home.querySelector(".home-recommendations"), seerLookup.preload);
     home.querySelectorAll("[data-home-pet-id]").forEach((button) => {
         const portrait = button.querySelector("[data-home-portrait-id]");
         if (portrait) loadMonsterImage(portrait, portrait.dataset.homePortraitId);
+        let timer;
+        const cancel = () => clearTimeout(timer);
+        const prepare = () => {
+            cancel();
+            timer = setTimeout(() => {
+                if (canPreload() && document.readyState === "complete") {
+                    seerLookup.prefetchPetInfo(button.dataset.homePetId);
+                }
+            }, 150);
+        };
+        button.addEventListener("mouseenter", prepare);
+        button.addEventListener("focus", prepare);
+        button.addEventListener("mouseleave", cancel);
+        button.addEventListener("blur", cancel);
+        button.addEventListener("click", cancel);
         button.addEventListener("click", () => seerLookup.openPetInfo(button.dataset.homePetId));
     });
 }

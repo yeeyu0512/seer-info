@@ -44,6 +44,9 @@ const features = {
 };
 const lookupSection = "seer-lookup-section";
 const petActions = {
+    preload: () => loadSection(lookupSection).catch(() => {}),
+    prefetchPetInfo: id => loadSection(lookupSection)
+        .then(() => features.seerLookup.prefetchPetInfo(id)).catch(() => {}),
     openPetInfo: id => whenReady(lookupSection, () => features.seerLookup.openPetInfo(id)),
 };
 async function ensurePetMarkup() {
@@ -107,6 +110,14 @@ async function catalogDependencies() {
 
 const pending = new Map();
 let navigationId = 0;
+function loadSection(section) {
+    if (!loaders[section]) return Promise.resolve();
+    if (!pending.has(section)) {
+        pending.set(section, loaders[section]().then(() => { delete loaders[section]; })
+            .finally(() => pending.delete(section)));
+    }
+    return pending.get(section);
+}
 function whenReady(section, run) {
     const id = ++navigationId;
     status.hidden = true;
@@ -115,11 +126,7 @@ function whenReady(section, run) {
     status.classList.toggle("training-restore-loading", loadingBuild);
     status.textContent = loadingBuild ? "正在載入分享配置…" : "正在載入功能…";
     status.hidden = false;
-    if (!pending.has(section)) {
-        pending.set(section, loaders[section]().then(() => { delete loaders[section]; })
-            .finally(() => pending.delete(section)));
-    }
-    return pending.get(section).then(() => {
+    return loadSection(section).then(() => {
         if (id !== navigationId) return;
         status.hidden = true;
         return run();

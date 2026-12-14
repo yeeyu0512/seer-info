@@ -161,7 +161,7 @@ body:has(#home-section:not([hidden])) {
     #home-news-list a, .home-update-log h3 { color: #253d51; font-size: 15px; }
     #home-news-list a:hover { color: #007c90; }
     .home-recommendations { grid-column: 1; }
-    .home-recommendation-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .home-recommendation-slots { container-type: inline-size; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
     .home-recommendation-slot {
         width: 100%;
         height: auto; aspect-ratio: 1;
@@ -246,10 +246,19 @@ body:has(#home-section:not([hidden])) .site-header { display: block; }
     #home-section:not([hidden]) .home-recommendation-slots { gap: 6px; }
 }
 #home-section .home-recommendation-tag { max-width: none; }
-#home-section .home-recommendation-slot:is(:nth-child(4n+1), :nth-child(4n+2)) .home-recommendation-note { left: 0; right: auto; }
-#home-section .home-recommendation-slot:is(:nth-child(4n+3), :nth-child(4n)) .home-recommendation-note { left: auto; right: 0; }
-#home-section .home-recommendation-slot:is(:nth-child(4n+1), :nth-child(4n+2)) .home-recommendation-note::after { left: 24px; right: auto; }
-#home-section .home-recommendation-slot:is(:nth-child(4n+3), :nth-child(4n)) .home-recommendation-note::after { left: auto; right: 24px; }
+/* Open toward the middle of each row, including the second desktop row. */
+@media (width > 760px) {
+    .home-recommendation-slot:is(:nth-child(6n+4), :nth-child(6n+5), :nth-child(6n)) {
+        --note-left: auto;
+        --note-right: 0;
+    }
+}
+@media (max-width: 760px) {
+    .home-recommendation-slot:is(:nth-child(4n+3), :nth-child(4n)) {
+        --note-left: auto;
+        --note-right: 0;
+    }
+}
 @media (max-width: 760px) {
     body:has(#home-section:not([hidden])) .primary-main-tabs > * {
         position: relative;

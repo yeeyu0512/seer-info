@@ -1562,6 +1562,7 @@ export function initSeerLookup(dependencies) {
             seerLookupIdInput.value = id;
             startSeerPetLookup(id);
         },
+        prefetchPetInfo: fetchSeerPetInfo,
         openPetInfo: (petId) => {
             const normalizedPetId = String(petId || "").trim();
             showSeerPetInfo({ id: normalizedPetId });

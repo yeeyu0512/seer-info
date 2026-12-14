@@ -1,5 +1,6 @@
 import { createConcurrencyLimiter, mapWithConcurrency } from "../shared/concurrency.js";
 import { loadPublishedPetCatalog } from "../data/pet-catalog-snapshot.js";
+import { loadSkill } from "./skill-cache.js";
 
 const sharedRepositories = new WeakMap();
 export function getSharedLookupRepository(dependencies) {
@@ -422,7 +423,8 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
                     if (parsedUrl.origin !== "https://api.seerapi.com") {
                         throw new Error(`SeerAPI 回傳了無效的 ${resource} 資料網址。`);
                     }
-                    promise = runRelatedRequest(() => fetchSeerJson(parsedUrl.href, { signal: AbortSignal.timeout(20000) }))
+                    const request = () => runRelatedRequest(() => fetchSeerJson(parsedUrl.href, { signal: AbortSignal.timeout(20000) }));
+                    promise = (resource === "skill" ? loadSkill(id, request) : request())
                         .catch((error) => {
                             cache.delete(id);
                             throw error;
