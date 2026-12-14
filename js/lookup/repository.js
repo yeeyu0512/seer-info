@@ -19,6 +19,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
     let seerSkinCatalogPromise = null;
     let seerPetCatalogPromise = null;
     let petCatalogSnapshotPromise = null;
+    let previewPets = [];
     let seerSkinEntriesPromise = null;
     let cachedSkinEntries = [];
     let seerElementTypeCombinationsPromise = null;
@@ -43,6 +44,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
         if (!loadPetCatalogSnapshot) return Promise.resolve(null);
         if (!petCatalogSnapshotPromise) {
             petCatalogSnapshotPromise = loadPetCatalogSnapshot().then(snapshot => {
+                previewPets = snapshot?.pets ?? [];
                 if (snapshot?.types && !seerElementTypeCombinations.length) {
                     seerElementTypeCombinations = snapshot.types;
                 }
@@ -390,6 +392,11 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
         return fetchSeerPetDetails(petId);
     }
 
+    async function fetchPetFormPreview(petId) {
+        // A catalog preview only needs the name and type. Leave full details to the dialog.
+        return previewPets.find(pet => pet.id === Number(petId)) ?? fetchSeerPetInfo(petId);
+    }
+
     async function fetchSeerPetRelatedRecords(references, resource, shouldContinue = () => true, onRecord) {
         const cache = relatedCaches[resource];
         if (!cache) throw new Error(`Unknown related resource: ${resource}`);
@@ -445,7 +452,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
     }
     return { fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerSkinCategoryIds, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords,
         getElementTypeCombinations: () => seerElementTypeCombinations,
-        findCachedSkinEntry,
+        findCachedSkinEntry, fetchPetFormPreview,
         getCachedElementTypeDetails: id => elementTypeDetailsCache.get(String(id))
     };
 }

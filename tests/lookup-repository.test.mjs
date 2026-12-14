@@ -20,6 +20,21 @@ test("loading the published pet catalog also makes preview types available synch
     assert.equal(repo.getElementTypeCombinations().find(type => type.id === pet.typeId).name, "超能 冰");
 });
 
+test("form switches reuse catalog rows without replacing full details or blocking direct lookups", async () => {
+    const row = { id: 13311, name: "聖光靈神SP", typeId: 65 };
+    const calls = [];
+    const repo = createLookupRepository({
+        loadPetCatalogSnapshot: async () => ({ petCount: 1, pets: [row] }),
+        fetchSeerJson: async url => { calls.push(url); return { id: Number(url.split("/").at(-1)), skill: [] }; }
+    });
+    await repo.fetchSeerPetCatalog();
+    assert.equal(await repo.fetchPetFormPreview("13311"), row);
+    assert.equal(calls.length, 0);
+    assert.deepEqual((await repo.fetchSeerPetInfo(13311)).skill, []);
+    await Promise.all([repo.fetchPetFormPreview(3311), repo.fetchPetFormPreview("3311")]);
+    assert.equal(calls.length, 2);
+});
+
 test("pet catalog stays separate from full details and duplicate consumers share requests", async () => {
     const calls = [];
     const repo = repository(async url => {

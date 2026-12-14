@@ -1,4 +1,4 @@
-import { loadSkinImage, cancelSkinImage, loadMonsterImage, skinThumbnailPetId } from "./lookup/skin-image.js";
+import { loadSkinImage, cancelSkinImage, loadMonsterImage, monsterImageUrl, skinThumbnailPetId } from "./lookup/skin-image.js";
 import { createPetResultButton } from "./lookup/pet-result.js";
 import { createLookupBrowseController } from "./lookup/browse-controller.js";
 import { createLookupDialogs } from "./lookup/dialogs.js";
@@ -154,7 +154,7 @@ export function initSeerLookup(dependencies) {
 
     const { convertToTraditionalChinese, convertToSimplifiedChinese, fetchSeerJson } = dependencies;
 
-    const { fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerSkinCategoryIds, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords, getElementTypeCombinations, getCachedElementTypeDetails, findCachedSkinEntry } = getSharedLookupRepository(dependencies);
+    const { fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerSkinCategoryIds, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords, getElementTypeCombinations, getCachedElementTypeDetails, findCachedSkinEntry, fetchPetFormPreview } = getSharedLookupRepository(dependencies);
     const resolveSeerWikiSoulmarkImage = createSoulmarkImageResolver(fetchSeerJson);
     const { startLatestSeerBrowse, startSeerPetTypeFilter, sortSeerPetResults, loadMoreSeerPetTypeFilterResults, loadMoreSeerBrowseResults, updateSeerBrowseLoadingProgress, loadSeerBrowsePage, updateSeerBrowseSentinel, clearSeerBrowseSentinel, getBrowseState, resetBrowseState } = createLookupBrowseController({
         seerLookupResults,
@@ -974,6 +974,18 @@ export function initSeerLookup(dependencies) {
         });
     }
 
+    // Keep the paired artwork available while the visitor switches forms.
+    const formArtwork = new Map();
+    function prepareFormArtwork(id, kind) {
+        const url = monsterImageUrl(id, kind);
+        if (formArtwork.has(url)) return;
+        const image = new Image();
+        formArtwork.set(url, image);
+        image.onerror = () => formArtwork.delete(url);
+        image.src = url;
+        image.decode?.().catch(() => {});
+    }
+
     function renderSeerPetPreview(pet, requestId, previewRequestId = null, { animateForm = false, knownType } = {}) {
         const isCurrent = () => requestId === seerLookupRequestId
             && (previewRequestId === null || previewRequestId === petPreviewRequestId);
@@ -1025,7 +1037,15 @@ export function initSeerLookup(dependencies) {
         seerPetInfoToggle.disabled = false;
         showPreviewType(pet, typeId, knownType, () => isCurrent() && currentSeerPetData === pet);
         getAvailablePetForm(petId, true).then(form => {
-            if (isCurrent() && currentSeerPetData === pet) seerPetPreviewForms.hidden = !form;
+            if (!isCurrent() || currentSeerPetData !== pet) return;
+            seerPetPreviewForms.hidden = !form;
+            if (form && !animateForm && !navigator.connection?.saveData) {
+                prepareFormArtwork(petId, "body");
+                prepareFormArtwork(form.id, "body");
+                prepareFormArtwork(form.id, "head");
+                // Reuse the pending details request on click, retry normally on failure.
+                void fetchPetFormPreview(form.id).catch(() => {});
+            }
         });
     }
 
@@ -1035,7 +1055,7 @@ export function initSeerLookup(dependencies) {
         petFormArtAnimation = image.animate?.([
             { opacity: 0.28, transform: "scale(.96)" },
             { opacity: 1, transform: "scale(1)" }
-        ], { duration: 260, easing: "ease-out" });
+        ], { duration: 150, easing: "ease-out" });
     }
 
     async function loadSeerPetInfo(pet) {
@@ -1488,8 +1508,9 @@ export function initSeerLookup(dependencies) {
         const previewRequestId = ++petPreviewRequestId;
         seerPetPreviewFormStatus.textContent = "";
         if (targetId === String(currentSeerPetData?.id)) return;
+        seerPetPreviewFormStatus.textContent = "切換中…";
         try {
-            const pet = await fetchSeerPetInfo(targetId);
+            const pet = await fetchPetFormPreview(targetId);
             await renderSeerPetPreview(pet, requestId, previewRequestId, { animateForm: true });
         } catch (error) {
             if (requestId !== seerLookupRequestId || previewRequestId !== petPreviewRequestId) return;
