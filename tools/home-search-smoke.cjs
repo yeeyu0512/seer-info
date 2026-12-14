@@ -175,10 +175,11 @@ const server = http.createServer((req, res) => {
         const panelTop = await page.locator('.home-carousel').evaluate(node => node.getBoundingClientRect().top);
         await page.locator('#portal-search #home-search-input').click();
         await page.locator('#home-search-input').fill('譜尼');
-        await page.locator('.home-search-submit').click();
+        await page.locator('#home-search-results a[href="pet.html?id=5000"]').waitFor();
         await page.waitForFunction(() => document.querySelector('#home-search-results').getAttribute('aria-busy') === 'false');
         assert.equal(await page.locator('#home-search-results a[href="pet.html?id=5000"]').count(), 1, 'search returns the matching pet');
         assert.equal(await page.locator('#home-search-results a[href*="skin.html"]').count() > 0, true, 'search returns skins');
+        assert.equal(await page.locator('.home-search-all-results').textContent(), '查看全部搜尋結果');
         fs.mkdirSync(path.join(root, 'artifacts', 'home-search'), { recursive: true });
         await page.locator('.home-carousel img').first().evaluate(img => img.decode());
         await page.screenshot({ path: path.join(root, 'artifacts/home-search/desktop.png'), fullPage: true });
@@ -196,7 +197,6 @@ const server = http.createServer((req, res) => {
         assert.equal(await page.locator('#home-search-results').isVisible(), false);
         await selectScope('tools');
         await page.locator('#home-search-input').fill('屬性克制');
-        await page.locator('.home-search-submit').click();
         await page.locator('#home-search-results button').getByText('屬性克制', { exact: true }).click();
         await page.waitForURL('**/types.html');
         await page.locator('#type-chart-section').waitFor();
@@ -204,8 +204,11 @@ const server = http.createServer((req, res) => {
         assert.equal(await page.locator('#portal-search').isVisible(), true, 'search opens from type calculator');
         await selectScope('pet');
         await page.locator('#home-search-input').fill('5000');
-        await page.locator('.home-search-submit').click();
-        await page.locator('#home-search-results a[href="pet.html?id=5000"]').waitFor();
+        await page.locator('#portal-search #home-search-results[aria-busy="false"] a[href="pet.html?id=5000"]').waitFor({ timeout: 6000 });
+        assert.equal(await page.locator('.home-search-all-results').count(), 0, 'single match links directly to the pet');
+        await page.locator('#portal-search .home-search-submit').click();
+        await page.waitForURL('**/result.html?q=5000&scope=pet');
+        await page.locator('#search-page #home-search-results a[href="pet.html?id=5000"]').waitFor();
         await page.locator('#home-search-results a[href="pet.html?id=5000"]').click();
         await page.waitForURL('**/pet.html?id=5000');
         await page.locator('#seer-lookup-section').waitFor({ state: 'visible' });
@@ -221,13 +224,12 @@ const server = http.createServer((req, res) => {
         });
         for (const [query, expected] of [['empty', '找不到符合'], ['failure', '暫時無法查詢']]) {
             await page.locator('#home-search-input').fill(query);
-            await page.locator('.home-search-submit').click();
             await page.waitForFunction(text => document.querySelector('#home-search-status').textContent.includes(text), expected);
         }
+        const slow = page.waitForRequest(r => new URL(r.url()).searchParams.get('name') === 'slow');
         await page.locator('#home-search-input').fill('slow');
-        await page.locator('.home-search-submit').click();
+        await slow;
         await page.locator('#home-search-input').fill('new');
-        await page.locator('.home-search-submit').click();
         await page.locator('#home-search-results a').getByText('new', { exact: true }).waitFor();
         await page.waitForTimeout(700);
         assert.equal(await page.locator('#home-search-results a').getByText('slow', { exact: true }).count(), 0);
@@ -239,7 +241,11 @@ const server = http.createServer((req, res) => {
         await page.waitForURL('**/about.html');
         await page.locator('#home-search-open').click();
         await page.locator('#home-search-dialog').waitFor();
-        await page.keyboard.press('Escape');
+        await page.locator('#home-search-input').fill('5000');
+        await page.locator('#home-search-input').press('Enter');
+        await page.waitForURL('**/result.html?q=5000');
+        await page.locator('#search-page #home-search-input').waitFor();
+        assert.equal(await page.locator('#search-page #home-search-input').inputValue(), '5000');
         await page.locator('.logo').click();
         for (const width of [1440, 1024, 800, 761, 760, 390, 320]) {
             await page.setViewportSize({ width, height: 1000 });

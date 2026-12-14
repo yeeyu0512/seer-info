@@ -131,6 +131,10 @@ node tools/check-assets.mjs
 
 ### 專案結構
 
+要改網頁，從 [pages/ 的來源對照表](pages/README.md) 開始。根目錄的公開頁面與 `pet-preview.html` 是 `npm run build:html` 的產物；`admin.html` 是手寫的獨立頁面，不在此流程內。
+
+VS Code 檔案總管會把產物收在 `package.json` 下。展開即可開啟，實際路徑不變。暫存 `tmp/`、預覽 `artifacts/` 和本機工具執行檔則只從側邊欄隱藏，原檔不清除；若要看暫存，可用檔案總管直接開。
+
 ```text
 .
 ├─ pages/                     共用骨架、元件與各公開頁面模板

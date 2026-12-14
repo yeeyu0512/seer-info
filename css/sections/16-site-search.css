@@ -90,16 +90,16 @@
     border: 1px solid var(--night-edge, #d1e0eb); border-radius: 9px; background: var(--night-panel, white); color: var(--text);
     box-shadow: 0 12px 32px #173d5826; overflow-y: auto; overscroll-behavior: contain;
 }
-#home-search-dialog #home-search-scope-options button {
+:is(#home-search-dialog, #search-page) #home-search-scope-options button {
     display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 40px;
     margin: 0; padding: 9px 12px; border: 0; border-radius: 5px; background: transparent;
     color: var(--night-ink, #25445b); text-align: left; font-size: 13px;
 }
-#home-search-dialog #home-search-scope-options button[aria-selected="true"] { background: var(--night-accent-bg, #d7f3f6); color: var(--night-accent, #006675); font-weight: 700; }
+:is(#home-search-dialog, #search-page) #home-search-scope-options button[aria-selected="true"] { background: var(--night-accent-bg, #d7f3f6); color: var(--night-accent, #006675); font-weight: 700; }
 #home-search-scope-options button[aria-selected="true"]::after { content: "✓"; margin-left: 12px; color: var(--night-accent, #007b8d); }
-#home-search-dialog #home-search-scope-options button:hover,
-#home-search-dialog #home-search-scope-options button:focus-visible { background: #007b8d; color: #fff; outline: 0; }
-#home-search-dialog #home-search-scope-options button[aria-selected="true"]:focus-visible { background: #006675; }
+:is(#home-search-dialog, #search-page) #home-search-scope-options button:hover,
+:is(#home-search-dialog, #search-page) #home-search-scope-options button:focus-visible { background: #007b8d; color: #fff; outline: 0; }
+:is(#home-search-dialog, #search-page) #home-search-scope-options button[aria-selected="true"]:focus-visible { background: #006675; }
 .home-search-field { position: relative; min-width: 0; }
 #home-search-dialog input, #home-search-dialog select, #home-search-dialog button {
     box-sizing: border-box; margin: 0; min-height: 44px; border-radius: 5px;
@@ -141,6 +141,19 @@
     padding: 24px 16px; border: 1px dashed var(--night-edge, #dae6ee); border-radius: 8px;
     background: var(--night-field, #f6fafc); text-align: center;
 }
+:is(#portal-search, #search-page) #home-search-results .home-search-no-match {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    text-wrap: balance;
+}
+:is(#portal-search, #search-page) #home-search-results .home-search-no-match p {
+    margin: 0;
+    color: var(--night-muted, #526c80);
+    font-size: 13px;
+    line-height: 1.6;
+}
+#home-search-results .home-search-easter-egg-art { display: block; width: 104px; max-width: 100%; height: auto; margin: 0 auto 10px; }
 .home-search-empty strong { display: block; color: var(--night-ink, #193852); font-size: 15px; overflow-wrap: anywhere; }
 #home-search-dialog #home-search-results .home-search-empty p { margin: 10px 0 0; color: var(--night-muted, #506d83); font-size: 12px; }
 #home-search-dialog #home-search-results .home-search-empty button {

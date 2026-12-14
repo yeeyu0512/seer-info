@@ -2,6 +2,8 @@ import { pageFile } from "./pages.js";
 import { openDialog, closeDialog } from "../shared/dialog-motion.js";
 import { enableDialogBackdropClose } from "../shared/dialog-backdrop.js";
 import { loadChineseConverters } from "../shared/chinese.js";
+import { loadSkinImage, monsterImageUrl } from "../lookup/skin-image.js";
+import { findExactSkinThumbnailPet, skinImageResourceId } from "../lookup/skin-thumbnail.js";
 import { filterAbnormals, validateAbnormalCatalog } from "../data/abnormal-catalog.js";
 
 export const SEARCH_CATEGORIES = [
@@ -21,12 +23,16 @@ const TOOLS = [
     { name: "玩家查詢", words: "玩家 米米號 戰績 段位", selector: '[data-open-player-lookup]' }
 ];
 
+export function homeSearchEasterEgg(query) {
+    return query.normalize("NFKC").trim().toUpperCase() === "VRC" ? "請不要搜尋陰溝老鼠" : null;
+}
+
 export function findHomeTools(query, simplified = value => value) {
     const needle = simplified(query.normalize("NFKC").trim()).toLowerCase();
     return needle ? TOOLS.filter(tool => simplified(`${tool.name} ${tool.words}`).toLowerCase().includes(needle)) : [];
 }
 
-export async function searchHomeCategory(category, query, { signal, simplified = value => value, fetchImpl = fetch } = {}) {
+export async function searchHomeCategory(category, query, { signal, simplified = value => value, fetchImpl = fetch, limit = 4, offset = 0 } = {}) {
     const term = simplified(query.normalize("NFKC").trim());
     if (category.key === "abnormal") {
         const response = await fetchImpl(new URL("../../data/abnormal.json", import.meta.url), { signal });
@@ -37,10 +43,10 @@ export async function searchHomeCategory(category, query, { signal, simplified =
             ? catalog.abnormals.filter(item => item.id === Number(term))
             : filterAbnormals(catalog.abnormals, term, "全部", simplified);
         matches.sort((a, b) => Number(simplified(b.name) === term) - Number(simplified(a.name) === term));
-        return { records: matches.slice(0, 4), more: matches.length > 4 };
+        return { records: matches.slice(offset, offset + limit), more: matches.length > offset + limit };
     }
     const numeric = /^[1-9][0-9]{0,9}$/.test(term);
-    const params = new URLSearchParams({ name: term, limit: "4", offset: "0", expand: "true" });
+    const params = new URLSearchParams({ name: term, limit: String(limit), offset: String(offset), expand: "true" });
     const url = `https://api.seerapi.com/v1/${category.endpoint}${numeric ? `/${term}` : `?${params}`}`;
     const response = await fetchImpl(url, { signal, headers: { Accept: "application/json" } });
     if (numeric && response.status === 404) return { records: [], more: false };
@@ -51,6 +57,16 @@ export async function searchHomeCategory(category, query, { signal, simplified =
         && record.id > 0 && typeof record.name === "string" && !record.is_hidden);
     records.sort((a, b) => Number(simplified(b.name) === term) - Number(simplified(a.name) === term));
     return { records, more: !numeric && Boolean(data.next) };
+}
+
+export function homeSearchThumbnail(category, record) {
+    if (category === "abnormal") return record.icon;
+    if (category === "skin") {
+        const id = skinImageResourceId(record);
+        return id ? monsterImageUrl(id) : null;
+    }
+    return category === "pet" && Number.isSafeInteger(record.id) && record.id > 0
+        ? monsterImageUrl(record.id) : null;
 }
 
 export function initHomeSearch() {
@@ -66,11 +82,35 @@ export function initHomeSearch() {
     const inline = document.getElementById("portal-search");
     const matches = document.getElementById("portal-matches");
     const placeholder = input.placeholder;
+    const resultPage = document.getElementById("search-page");
+    const limit = resultPage ? 12 : 4;
+    let composing = false;
+
+    function resultHref(query, category = scope.value) {
+        const params = new URLSearchParams({ q: query });
+        if (category !== "all") params.set("scope", category);
+        return pageFile("result") + "?" + params;
+    }
     let pendingSearch;
     let controller;
     let generation = 0;
+    let fallbackCatalog;
+    async function findSkinThumbnailFallback(skin, isCurrent) {
+        if (!isCurrent()) return null;
+        fallbackCatalog ??= import("../data/pet-catalog-snapshot.js")
+            .then(module => module.loadPublishedPetCatalog())
+            .catch(() => { fallbackCatalog = undefined; return null; });
+        const catalog = await fallbackCatalog;
+        if (!catalog || !isCurrent()) return null;
+        const pet = findExactSkinThumbnailPet(catalog.pets, skin.name.trim(), skin.pet?.id);
+        return pet ? monsterImageUrl(pet.id) : null;
+    }
     const scopeTrigger = document.getElementById("home-search-scope-trigger");
     const scopeOptions = document.getElementById("home-search-scope-options");
+    if (resultPage) {
+        scopeTrigger.classList.add("secondary-button", "compact-button");
+        form.querySelector(".home-search-submit").classList.add("primary-button", "compact-button");
+    }
     const optionButtons = Array.from(scope.options, option => {
         const button = document.createElement("button");
         button.type = "button";
@@ -140,6 +180,13 @@ export function initHomeSearch() {
     const wideHeader = window.matchMedia("(min-width: 960px)");
     function placeSearch() {
         closeScope({ focus: false });
+        if (resultPage) {
+            inline.hidden = true;
+            opener.hidden = false;
+            document.getElementById("search-page-form").append(form);
+            document.getElementById("search-page-matches").append(status, results);
+            return;
+        }
         reset();
         inline.hidden = !home && !wideHeader.matches;
         opener.hidden = !inline.hidden;
@@ -161,7 +208,7 @@ export function initHomeSearch() {
         if (!inline.hidden && !inline.contains(event.target)) reset();
     });
     window.addEventListener("scroll", () => {
-        if (!inline.hidden && scopeOptions.matches(":popover-open")) positionScope();
+        if ((!inline.hidden || resultPage) && scopeOptions.matches(":popover-open")) positionScope();
     });
     inline.addEventListener("keydown", event => {
         if (event.isComposing || scopeOptions.matches(":popover-open")) return;
@@ -180,7 +227,7 @@ export function initHomeSearch() {
     });
 
     opener.addEventListener("click", () => {
-        openDialog(dialog);
+        if (!resultPage) openDialog(dialog);
         input.focus();
     });
     document.getElementById("home-search-close").addEventListener("click", () => closeDialog(dialog));
@@ -208,42 +255,101 @@ export function initHomeSearch() {
         results.replaceChildren();
         results.hidden = true;
         results.setAttribute("aria-busy", "false");
+        status.classList.remove("home-search-sr");
         status.textContent = "支援名稱、ID 與繁簡中文；圖鑑資料包含陸服進度。";
     }
-    function group(label) {
+    function createEmptyState(title, { noMatch = true } = {}) {
+        const empty = document.createElement("div");
+        empty.className = "home-search-empty";
+        if (noMatch) empty.classList.add("home-search-no-match");
+        const heading = document.createElement("strong");
+        heading.textContent = title;
+        empty.append(heading);
+        return empty;
+    }
+    function group(label, before = null) {
         const section = document.createElement("section");
-        const heading = document.createElement("h3");
+        const heading = document.createElement(resultPage ? "h2" : "h3");
         const list = document.createElement("ul");
         heading.textContent = label;
         section.append(heading, list);
-        results.append(section);
-        return { section, list };
+        results.insertBefore(section, before);
+        const badge = resultPage ? document.createElement("span") : null;
+        if (badge) heading.append(badge);
+        function updateCount() {
+            if (badge) badge.textContent = list.children.length + " 筆";
+        }
+        return { section, list, updateCount };
     }
     function scheduleSearch(event) {
-        reset();
         clear.hidden = !input.value;
+        if (!event.isComposing && homeSearchEasterEgg(input.value)) {
+            void runSearch();
+            return;
+        }
+        if (resultPage) return;
+        reset();
         if (!inline.hidden && !event.isComposing && input.value.trim()) {
-            pendingSearch = setTimeout(() => form.requestSubmit(), 400);
+            pendingSearch = setTimeout(runSearch, 400);
         }
     }
     input.addEventListener("input", scheduleSearch);
-    input.addEventListener("compositionend", scheduleSearch);
+    input.addEventListener("compositionstart", () => { composing = true; });
+    input.addEventListener("compositionend", event => {
+        composing = false;
+        scheduleSearch(event);
+    });
+    input.addEventListener("keydown", event => {
+        if (event.key === "Enter" && (event.isComposing || event.keyCode === 229)) event.preventDefault();
+    });
     scope.addEventListener("change", () => {
         syncScope();
-        if (input.value.trim()) form.requestSubmit();
-        else reset();
+        if (input.value.trim()) {
+            if (resultPage) form.requestSubmit();
+            else runSearch();
+        } else if (!resultPage) reset();
     });
     clear.addEventListener("click", () => {
         input.value = "";
         clear.hidden = true;
-        reset();
+        if (!resultPage) reset();
         input.focus();
     });
-    form.addEventListener("submit", async event => {
+    form.addEventListener("submit", event => {
         event.preventDefault();
+        if (composing) return;
+        const query = input.value.normalize("NFKC").trim();
+        if (!query) { input.focus(); return; }
+        if (homeSearchEasterEgg(query)) void runSearch();
+        else location.assign(resultHref(query));
+    });
+
+    async function runSearch() {
         reset();
         const query = input.value.normalize("NFKC").trim();
         if (!query) { input.focus(); return; }
+        const egg = homeSearchEasterEgg(query);
+        if (egg) {
+            if (!inline.hidden) {
+                matches.hidden = false;
+                matches.scrollTop = 0;
+            }
+            const empty = createEmptyState(egg);
+            const art = document.createElement("img");
+            art.className = "home-search-easter-egg-art";
+            art.alt = "";
+            art.width = art.height = 104;
+            art.decoding = "async";
+            art.addEventListener("error", () => art.remove(), { once: true });
+            art.src = new URL("../../assets/site/vrc.gif", import.meta.url).href;
+            empty.prepend(art);
+            empty.setAttribute("aria-hidden", "true");
+            status.classList.add("home-search-sr");
+            status.textContent = egg;
+            results.append(empty);
+            results.hidden = false;
+            return;
+        }
         const request = generation;
         controller = new AbortController();
         const activeController = controller;
@@ -269,83 +375,191 @@ export function initHomeSearch() {
         const timer = setTimeout(() => activeController.abort(), 12000);
         const tools = scope.value === "all" || scope.value === "tools" ? findHomeTools(query, simplified) : [];
         if (tools.length) {
-            const { list } = group("工具");
+            const { list, updateCount } = group("工具");
             tools.forEach(tool => {
                 const li = document.createElement("li"), button = document.createElement("button");
                 button.type = "button";
                 button.textContent = tool.name;
+                if (resultPage) button.classList.add("seer-lookup-result");
                 button.addEventListener("click", () => {
                     if (dialog.open) closeDialog(dialog);
-                    else reset();
+                    else if (!resultPage) reset();
                     document.querySelector(`.site-header ${tool.selector}`).click();
                 });
                 li.append(button); list.append(li);
             });
+            updateCount();
         }
-        const categories = SEARCH_CATEGORIES.filter(category => scope.value === "all" || scope.value === category.key);
+        const selectedScope = scope.value;
+        const categories = SEARCH_CATEGORIES.filter(category => selectedScope === "all" || selectedScope === category.key);
         status.textContent = categories.length ? "正在搜尋圖鑑…" : tools.length ? `找到 ${tools.length} 個工具。` : "找不到符合的工具，請試試其他名稱。";
-        const settled = await Promise.allSettled(categories.map(category => searchHomeCategory(category, query, {
-            simplified, signal: activeController.signal
-        })));
-        clearTimeout(timer);
-        if (request !== generation) return;
         let count = tools.length;
-        const failed = [];
         let more = false;
-        settled.forEach((result, index) => {
-            const category = categories[index];
-            if (result.status === "rejected") { failed.push(category.label); return; }
-            const { records, more: hasMore } = result.value;
+        const failedByIndex = [];
+        const sections = [];
+        let settled = false;
+        const failed = [];
+        function reportFinished() {
+            status.textContent = `${count ? `顯示 ${count} 筆結果${more && !resultPage ? "（各圖鑑最多 4 筆）" : ""}。` : failed.length ? "目前無法取得完整搜尋結果。" : "找不到符合的結果，請確認名稱或 ID。"}${failed.length ? ` ${failed.join("、")}暫時無法查詢，請重新搜尋。` : ""}`;
+        }
+        await Promise.all(categories.map(async (category, index) => {
+            let response;
+            try {
+                response = await searchHomeCategory(category, query, {
+                    simplified, signal: activeController.signal, limit
+                });
+            } catch {
+                if (request === generation) failedByIndex[index] = category.label;
+                return;
+            }
+            if (request !== generation) return;
+            const { records, more: hasMore } = response;
             more ||= hasMore;
             if (!records.length && !hasMore) return;
-            const { section, list } = group(category.label);
-            records.forEach(record => {
-                const li = document.createElement("li"), link = document.createElement("a");
-                const name = document.createElement("span"), id = document.createElement("small");
-                link.href = pageFile(category.key) + (category.key === "abnormal" ? "?abnormal=" : "?id=") + encodeURIComponent(record.id);
-                name.textContent = traditional(record.name);
-                id.textContent = `#${record.id}`;
-                if (category.key === "abnormal") {
-                    const icon = document.createElement("img"), copy = document.createElement("span"), summary = document.createElement("span");
-                    icon.src = record.icon; icon.alt = ""; icon.width = 32; icon.height = 32;
-                    icon.className = "home-search-result-icon";
-                    copy.className = "home-search-result-copy";
-                    summary.className = "home-search-result-summary";
-                    summary.textContent = record.summary;
-                    copy.append(name, summary);
-                    link.append(icon, copy, id);
-                } else link.append(name, id);
-                li.append(link); list.append(li);
-            });
-            count += records.length;
-            if (hasMore) {
-                const hint = document.createElement("p");
-                hint.textContent = "還有其他結果，請輸入更完整的名稱縮小範圍。";
-                section.append(hint);
+            const nextSection = sections.slice(index + 1).find(Boolean);
+            const { section, list, updateCount } = group(category.label, nextSection);
+            sections[index] = section;
+            const renderedIds = new Set();
+            function appendRecords(items) {
+                items.forEach(record => {
+                    if (renderedIds.has(record.id)) return;
+                    renderedIds.add(record.id);
+                    count++;
+                    const li = document.createElement("li"), link = document.createElement("a");
+                    const name = document.createElement(resultPage ? "strong" : "span"), id = document.createElement("small");
+                    const content = resultPage ? document.createElement("span") : link;
+                    if (resultPage) {
+                        link.className = "seer-lookup-result";
+                        content.className = "seer-lookup-result-content";
+                        name.className = "seer-lookup-result-name";
+                        id.className = "seer-lookup-result-id";
+                    }
+                    link.href = pageFile(category.key) + (category.key === "abnormal" ? "?abnormal=" : "?id=") + encodeURIComponent(record.id);
+                    name.textContent = traditional(record.name);
+                    id.textContent = `#${record.id}`;
+                    const thumbnail = homeSearchThumbnail(category.key, record);
+                    if (thumbnail) {
+                        const icon = document.createElement("img");
+                        icon.alt = ""; icon.width = icon.height = 32;
+                        icon.loading = "lazy"; icon.decoding = "async"; icon.fetchPriority = "low";
+                        icon.className = "home-search-result-icon";
+                        const hide = () => {
+                            if (resultPage) icon.parentElement?.replaceChildren(Array.from(name.textContent)[0] || "");
+                            else icon.style.visibility = "hidden";
+                        };
+                        if (resultPage) {
+                            const frame = document.createElement("span");
+                            frame.className = "seer-lookup-result-thumbnail";
+                            frame.setAttribute("aria-hidden", "true");
+                            icon.style.opacity = "0";
+                            icon.addEventListener("load", () => { icon.style.opacity = ""; });
+                            frame.append(icon);
+                            content.append(frame);
+                        } else content.append(icon);
+                        if (category.key === "skin") {
+                            const isCurrent = () => request === generation && icon.isConnected;
+                            loadSkinImage(icon, thumbnail, {
+                                isCurrent,
+                                fallback: () => findSkinThumbnailFallback(record, isCurrent),
+                                onUnavailable: hide
+                            });
+                        } else {
+                            icon.addEventListener("error", hide, { once: true });
+                            icon.src = thumbnail;
+                        }
+                    }
+                    const copy = document.createElement("span");
+                    copy.className = resultPage ? "seer-lookup-result-details" : "home-search-result-copy";
+                    copy.append(name);
+                    if (category.key === "abnormal") {
+                        const summary = document.createElement("span");
+                        summary.className = "home-search-result-summary";
+                        summary.textContent = record.summary;
+                        copy.append(summary);
+                    }
+                    content.append(copy);
+                    if (resultPage) link.append(content);
+                    link.append(id);
+                    li.append(link); list.append(li);
+                });
+                updateCount();
             }
-        });
+            appendRecords(records);
+            if (hasMore && resultPage) {
+                let offset = limit;
+                const button = document.createElement("button");
+                button.className = "home-search-more secondary-button compact-button";
+                button.type = "button";
+                button.textContent = "載入更多" + category.label;
+                section.append(button);
+                button.addEventListener("click", async () => {
+                    button.disabled = true;
+                    const before = list.children.length;
+                    try {
+                        const next = await searchHomeCategory(category, query, {
+                            simplified, limit, offset, signal: AbortSignal.any([activeController.signal, AbortSignal.timeout(12000)])
+                        });
+                        if (request !== generation) return;
+                        offset += limit;
+                        appendRecords(next.records);
+                        if (settled) reportFinished();
+                        if (!next.more) button.remove();
+                        else button.textContent = "載入更多" + category.label;
+                        if (before < list.children.length) list.children[before].querySelector("a").focus();
+                        else if (!button.isConnected) list.lastElementChild?.querySelector("a").focus();
+                    } catch {
+                        if (request === generation) button.textContent = "重新載入" + category.label;
+                    } finally {
+                        if (request === generation) button.disabled = false;
+                    }
+                });
+            }
+            if (count) status.textContent = `已找到 ${count} 筆結果，仍在搜尋其他分類…`;
+        }));
+        clearTimeout(timer);
+        if (request !== generation) return;
+        failed.push(...failedByIndex.filter(Boolean));
+        settled = true;
         results.setAttribute("aria-busy", "false");
-        status.textContent = `${count ? `顯示 ${count} 筆結果${more ? "（各圖鑑最多 4 筆）" : ""}。` : failed.length ? "目前無法取得完整搜尋結果。" : "找不到符合的結果，請確認名稱或 ID。"}${failed.length ? ` ${failed.join("、")}暫時無法查詢，請重新搜尋。` : ""}`;
+        reportFinished();
         if (!count) {
-            const empty = document.createElement("div");
-            empty.className = "home-search-empty";
-            if (!failed.length) empty.classList.add("home-search-no-match");
-            const heading = document.createElement("strong"), hint = document.createElement("p");
+            const hint = document.createElement("p");
             const label = scope.selectedOptions[0].text;
-            heading.textContent = failed.length ? "暫時無法完成搜尋" : `找不到「${query}」${scope.value === "all" ? "的搜尋結果" : `的${label}結果`}`;
+            const heading = failed.length ? "暫時無法完成搜尋" : `找不到「${query}」${scope.value === "all" ? "的搜尋結果" : `的${label}結果`}`;
             hint.textContent = failed.length ? "資料來源暫時無法連線，請稍後重新搜尋。" : "請試試其他名稱或 ID，也可以調整搜尋分類。";
-            empty.append(heading, hint);
+            const empty = createEmptyState(heading, { noMatch: !failed.length });
+            empty.append(hint);
             if (failed.length || scope.value !== "all") {
                 const retry = document.createElement("button");
                 retry.type = "button";
                 retry.textContent = failed.length ? "重新搜尋" : "搜尋全部分類";
                 retry.addEventListener("click", () => {
                     if (!failed.length) { scope.value = "all"; syncScope(); }
-                    form.requestSubmit();
+                    if (!failed.length && resultPage) location.assign(resultHref(query));
+                    else runSearch();
                 });
                 empty.append(retry);
             }
             results.append(empty);
+        } else if (!resultPage && count > 1) {
+            const full = document.createElement("a");
+            full.className = "home-search-all-results";
+            full.href = resultHref(query, selectedScope);
+            full.textContent = "查看全部搜尋結果";
+            results.append(full);
         }
-    });
+    }
+
+    if (resultPage) {
+        const params = new URLSearchParams(location.search);
+        input.value = (params.get("q") || "").slice(0, 80);
+        const category = params.get("scope");
+        if (optionButtons.some(option => option.dataset.value === category)) scope.value = category;
+        syncScope();
+        clear.hidden = !input.value;
+        if (input.value.trim()) {
+            document.getElementById("search-page-description").hidden = true;
+            void runSearch();
+        }
+    }
 }

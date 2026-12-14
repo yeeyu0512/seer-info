@@ -1,4 +1,5 @@
-import { loadSkinImage, cancelSkinImage, loadMonsterImage, monsterImageUrl, skinThumbnailPetId } from "./lookup/skin-image.js";
+import { loadSkinImage, cancelSkinImage, loadMonsterImage, monsterImageUrl } from "./lookup/skin-image.js";
+import { findExactSkinThumbnailPet, skinImageResourceId } from "./lookup/skin-thumbnail.js";
 import { createPetResultButton } from "./lookup/pet-result.js";
 import { createLookupBrowseController } from "./lookup/browse-controller.js";
 import { createLookupDialogs } from "./lookup/dialogs.js";
@@ -433,6 +434,7 @@ export function initSeerLookup(dependencies) {
     }
 
     function invalidateSeerPetLookup() {
+        delete seerLookupSection.dataset.loadingId;
         if (seerLookupDebounceTimer !== null) {
             window.clearTimeout(seerLookupDebounceTimer);
             seerLookupDebounceTimer = null;
@@ -460,7 +462,11 @@ export function initSeerLookup(dependencies) {
             void startSeerPetTypeFilter(requestId);
             return;
         }
-        void lookupSeerPet(query, requestId).then(() => {
+        const direct = /^\d+$/.test(query) && (seerLookupMode === "pet" || seerSkinSearchMode === "skin");
+        seerLookupSection.toggleAttribute("data-loading-id", direct);
+        void lookupSeerPet(query, requestId).finally(() => {
+            if (requestId === seerLookupRequestId) delete seerLookupSection.dataset.loadingId;
+        }).then(() => {
             if (revealPreview && requestId === seerLookupRequestId && currentSeerPetData && seerLookupMode === "pet") revealMobilePetPreview();
             if (openInfoWhenLoaded && requestId === seerLookupRequestId && currentSeerPetData) {
                 showSeerPetInfo(currentSeerPetData, infoModalOpener, true);
@@ -551,6 +557,15 @@ export function initSeerLookup(dependencies) {
         updateSeerPetTypeCurrentDisplay();
     }
 
+    function showIdLookupMessage(subject) {
+        const detail = document.createElement("span");
+        detail.className = "lookup-query-detail";
+        detail.textContent = subject + "資料";
+        const label = document.createElement("span");
+        label.append("正在查詢", detail, "…");
+        seerLookupMessage.replaceChildren(label);
+    }
+
     async function lookupSeerPet(query, requestId) {
         if (requestId !== seerLookupRequestId) return;
         if (seerLookupMode === "skin") {
@@ -561,9 +576,8 @@ export function initSeerLookup(dependencies) {
         seerLookupSection.dataset.petPresentation = isDirectLookup ? "direct" : "browse";
         updatePetResultsControls();
         seerPetBackToResults.textContent = isDirectLookup ? "‹ 瀏覽最新精靈" : "‹ 返回清單";
-        seerLookupMessage.textContent = /^\d+$/.test(query)
-            ? "正在查詢精靈資料…"
-            : "正在搜尋精靈名稱…";
+        if (isDirectLookup) showIdLookupMessage("精靈");
+        else seerLookupMessage.textContent = "正在搜尋精靈名稱…";
         seerLookupPreview.hidden = true;
         seerLookupResults.hidden = true;
         try {
@@ -673,9 +687,8 @@ export function initSeerLookup(dependencies) {
             await searchSeerSkinsForPet(query, requestId);
             return;
         }
-        seerLookupMessage.textContent = /^\d+$/.test(query)
-            ? "正在查詢皮膚資料…"
-            : "正在搜尋皮膚名稱…";
+        if (isDirectLookup) showIdLookupMessage("皮膚");
+        else seerLookupMessage.textContent = "正在搜尋皮膚名稱…";
         seerLookupPreview.hidden = true;
         seerLookupResults.hidden = true;
         try {
@@ -769,9 +782,7 @@ export function initSeerLookup(dependencies) {
     }
 
     function getSeerSkinImageResourceId(skin, kind = "head") {
-        const thumbnailPetId = kind === "head" ? skinThumbnailPetId(skin) : null;
-        if (thumbnailPetId !== null) return String(thumbnailPetId);
-        return Number(skin && skin.id) === 840 ? "1400812" : getSeerSkinResourceId(skin);
+        return skinImageResourceId(skin, kind);
     }
 
     async function loadSeerSkinEntry(skin) {
@@ -1190,11 +1201,7 @@ export function initSeerLookup(dependencies) {
                 }
             });
         });
-        const pets = Array.from(petsById.values());
-        const exactNameMatches = pets.filter((pet) => String(pet.name || "").trim() === skinName);
-        return exactNameMatches.find((pet) => String(pet.id) === linkedPetId)
-            || exactNameMatches[0]
-            || null;
+        return findExactSkinThumbnailPet([...petsById.values()], skinName, linkedPetId);
     }
 
     function findSeerPetForSkinThumbnailFallback(skin, linkedPet) {

@@ -1,4 +1,4 @@
-body[data-page]:is([data-page="competitive"], [data-page="types"], [data-page="training"], [data-page="damage"], [data-page="changelog"], [data-page="privacy"], [data-page="about"], :has(#encyclopedia-sub-tabs:not([hidden]))) {
+body[data-page]:is([data-page="competitive"], [data-page="types"], [data-page="training"], [data-page="damage"], [data-page="changelog"], [data-page="result"], [data-page="privacy"], [data-page="about"], :has(#encyclopedia-sub-tabs:not([hidden]))) {
     background: linear-gradient(#102b50a8, #24507933 100px, var(--night-page, #f5f8fb) 325px),
         url("../assets/site/background-scene-1634.png") center top / 100% 330px no-repeat,
         var(--night-page, #f5f8fb);
@@ -411,7 +411,7 @@ body[data-page]:not([data-page="home"]) {
 @scope (main.container > .panel) to (dialog, [role="dialog"], [role="listbox"], .site-picker-options) {
     :scope:is(#seer-lookup-section, #seal-encyclopedia-section, #suit-encyclopedia-section,
         #abnormal-encyclopedia-section, #type-chart-section, #competitive-pool-section,
-        #training-section, #damage-calculator-section, #about-section) {
+        #training-section, #damage-calculator-section, #about-section, #search-page) {
         color-scheme: var(--site-scheme, light);
         accent-color: #007b8d;
         & :is(h1,h2,h3,h4,strong,b,dt,dd,summary,label,output,.panel-title,

@@ -199,7 +199,9 @@ export function createLookupBrowseController({
                 seerBrowseSentinel = sentinel;
                 seerLookupResults.append(sentinel);
             }
-            seerLookupMessage.textContent = `共 ${state.pets.length} 隻精靈 · 已顯示 ${state.nextIndex} 隻`;
+            seerLookupMessage.textContent = globalThis.matchMedia?.("(max-width: 900px)").matches
+                ? `已顯示 ${state.nextIndex}／${state.pets.length}`
+                : `共 ${state.pets.length} 隻精靈 · 已顯示 ${state.nextIndex} 隻`;
         }
 
     function sortSeerPetResults(requestId) {

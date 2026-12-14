@@ -89,9 +89,9 @@
                     <div><h2 id="home-search-dialog-title">全站搜尋</h2><p>搜尋圖鑑與工具，直接前往你要的內容。</p></div>
                     <button id="home-search-close" type="button" aria-label="關閉全站搜尋">×</button>
                 </header>
-                <form id="home-search-form" role="search" aria-label="全站搜尋">
+                <form id="home-search-form" action="./result.html" method="get" role="search" aria-label="全站搜尋">
                     <div class="home-search-scope-picker">
-                        <select id="home-search-scope" aria-label="搜尋範圍" hidden tabindex="-1">
+                        <select id="home-search-scope" name="scope" aria-label="搜尋範圍" hidden tabindex="-1">
                             <option value="all">全部分類</option>
                             <option value="pet">精靈</option><option value="skin">皮膚</option>
                             <option value="mintmark">刻印</option><option value="suit">套裝</option>
@@ -103,7 +103,7 @@
                     </div>
                     <div class="home-search-field">
                         <label for="home-search-input" class="home-search-sr">名稱、ID、效果或工具名稱</label>
-                        <input id="home-search-input" type="search" placeholder="輸入名稱、ID、效果或工具名稱…" autocomplete="off" maxlength="80" aria-describedby="home-search-status" required>
+                        <input id="home-search-input" name="q" type="search" placeholder="輸入名稱、ID、效果或工具名稱…" autocomplete="off" maxlength="80" aria-describedby="home-search-status" required>
                         <button id="home-search-clear" type="button" aria-label="清除搜尋" hidden>×</button>
                     </div>
                     <button class="home-search-submit" type="submit" aria-label="搜尋" title="搜尋">

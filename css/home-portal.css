@@ -304,7 +304,12 @@ body:has(#home-section:not([hidden])) .site-header { display: block; }
         margin-top: 14px;
         padding-top: 14px;
         border-top: 1px solid var(--home-line);
-        .home-bot-mini-actions :is(a, button) { min-height: 44px; }
+        .home-bot-mini-actions :is(a, button) {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+        }
     }
 }
 @media (min-width: 620px) and (max-width: 1120px) {
@@ -314,6 +319,9 @@ body:has(#home-section:not([hidden])) .site-header { display: block; }
     }
 }
 
+@keyframes search-spin {
+    to { transform: rotate(1turn); }
+}
 #portal-search {
     position: absolute;
     inset: 86px 0 auto;
@@ -367,6 +375,30 @@ body:has(#home-section:not([hidden])) .site-header { display: block; }
     #portal-matches { margin-top: 8px; padding: 14px; max-height: min(55dvh, 460px); overflow: auto; overscroll-behavior: contain; }
     #home-search-status, #home-search-results p, small, .home-search-result-summary { color: var(--night-muted, #526c80); font-size: 13px; margin: 0; }
     #home-search-results { gap: 12px; margin-top: 12px; }
+    #home-search-status:has(+ #home-search-results[aria-busy="true"]) {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px;
+        border-radius: 10px;
+        background: var(--night-field, #f6fafc);
+        color: var(--night-accent, #006273);
+        font-weight: 600;
+    }
+    #home-search-status:has(+ #home-search-results[aria-busy="true"])::before {
+        content: "";
+        flex: none;
+        width: 14px;
+        height: 14px;
+        border: 2px solid var(--night-edge, #c0e5e9);
+        border-top-color: currentColor;
+        border-right-color: currentColor;
+        border-radius: 50%;
+        @media (prefers-reduced-motion: no-preference) {
+            animation: search-spin .8s linear infinite;
+        }
+    }
+    #home-search-results:empty { margin-top: 0; }
     /* 保留讀屏器的搜尋狀態，畫面只顯示含關鍵字的提示。 */
     #portal-matches:has(.home-search-no-match) #home-search-status {
         position: absolute;
@@ -376,7 +408,7 @@ body:has(#home-section:not([hidden])) .site-header { display: block; }
         clip-path: inset(50%);
     }
     #home-search-results:has(.home-search-no-match) { margin-top: 0; }
-    #home-search-results .home-search-empty {
+    #home-search-results .home-search-empty:not(.home-search-no-match) {
         display: grid;
         justify-items: center;
         gap: 6px;
@@ -407,6 +439,37 @@ body:has(#home-section:not([hidden])) .site-header { display: block; }
     }
     #home-search-scope-options button { font-size: 13px; padding: 3px; text-align: center; }
     #home-search-scope-options button::after { display: none; }
+    #home-search-results li :is(a, button) {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+    }
+    #home-search-results li :is(small, .home-search-result-summary) { font-weight: 400; }
+    #home-search-results a.home-search-all-results {
+        justify-content: center;
+        gap: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--night-accent, #006273);
+        background: var(--night-accent-bg, #def4f6);
+        border: 0;
+        border-radius: 10px;
+    }
+    #home-search-results li :is(a, button)::after {
+        content: "";
+        flex: none;
+        margin: 0 4px 0 auto;
+        color: var(--night-accent, #007b8d);
+        width: 6px;
+        height: 6px;
+        border: solid currentColor;
+        border-width: 2px 2px 0 0;
+        transform: rotate(45deg);
+    }
+    #home-search-results a.home-search-all-results:is(:hover, :focus-visible) {
+        box-shadow: inset 0 0 0 1px currentColor;
+    }
     :is(button, a):focus-visible { outline: 2px solid #008297; }
     #home-search-results :is(button,a):hover, #home-search-scope-options button:is(:hover,[aria-selected=true]) { background: var(--night-accent-bg, #e2f6f8); color: var(--night-accent, #006273); }
 }

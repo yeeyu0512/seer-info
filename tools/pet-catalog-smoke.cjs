@@ -156,7 +156,8 @@ const server = http.createServer((req, res) => {
                 }), true, 'mobile info and skin actions appear together above artwork and within the viewport after selection');
                 await page.screenshot({ path: path.join(process.env.TEMP || root, `seer-mobile-preview-${width}.png`) });
             }
-            assert.match(await page.locator('#seer-lookup-message').textContent(), /共 29 隻精靈.*已顯示 20 隻/);
+            assert.equal(await page.locator('#seer-lookup-message').textContent(),
+                width <= 900 ? '已顯示 20／29' : '共 29 隻精靈 · 已顯示 20 隻');
             if (width <= 900) await page.locator('#seer-pet-back-to-results').click();
             await page.locator('#seer-pet-sort-trigger').click(); await page.locator('#seer-pet-sort-options [data-value="id-asc"]').click();
             assert.match(await results.first().textContent(), /#1$/);

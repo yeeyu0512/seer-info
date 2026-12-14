@@ -1,7 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SEARCH_CATEGORIES, searchHomeCategory } from "../js/app/home-search.js";
+import { SEARCH_CATEGORIES, homeSearchEasterEgg, homeSearchThumbnail, searchHomeCategory } from "../js/app/home-search.js";
+
+test("the VRC easter egg matches whole queries only", () => {
+    for (const q of ["VRC", "vrc", " vRc ", "ＶＲＣ"]) {
+        assert.equal(homeSearchEasterEgg(q), "請不要搜尋陰溝老鼠");
+    }
+    for (const q of ["VR", "VRChat", "VRC 123", "aVRC", ""]) assert.equal(homeSearchEasterEgg(q), null);
+});
+
+test("global search uses lightweight static thumbnails only", () => {
+    const base = "https://newseer.61.com/web/monster/head/";
+    assert.equal(homeSearchThumbnail("pet", { id: 5000 }), base + "5000.png");
+    assert.equal(homeSearchThumbnail("skin", { id: 12 }), base + "140012.png");
+    assert.equal(homeSearchThumbnail("skin", { id: 12, resource_id: 12345 }), base + "12345.png");
+    assert.equal(homeSearchThumbnail("skin", { id: 702 }), base + "164.png");
+    assert.equal(homeSearchThumbnail("skin", { id: 840 }), base + "1400812.png");
+    assert.equal(homeSearchThumbnail("abnormal", { icon: "assets/icons/example.png" }), "assets/icons/example.png");
+    for (const category of ["mintmark", "suit", "tools"]) assert.equal(homeSearchThumbnail(category, { id: 12 }), null);
+});
 
 const catalog = JSON.parse(readFileSync(new URL("../data/abnormal.json", import.meta.url), "utf8"));
 const abnormal = SEARCH_CATEGORIES.find(category => category.key === "abnormal");
