@@ -162,6 +162,8 @@ test("view renders stats immediately and does not replace skill tabs when other 
     sections.showSkills(base.skill.map((reference, i) => ({ reference, record: { name: `技能${i}` } })));
     const skillNode = panel.children[2];
     const skillTabs = skillNode.children[1];
+    assert.match(skillNode.textContent, /道具習得/);
+    assert.match(skillNode.textContent, /學習道具：#9/);
     sections.showActivationItems([{ record: { id: 9, name: "測試道具", item_number: 2 } }]);
     sections.showAdvance({ hp: 190 });
     sections.showError("soulmarks");

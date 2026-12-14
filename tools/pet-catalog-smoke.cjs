@@ -42,13 +42,18 @@ const server = http.createServer((req, res) => {
                     apiRequests.push(url);
                     const [, resource, id] = url.pathname.split('/').slice(1);
                     const records = {
+                        skill_effect_type: [{ id: 5, pve_effective: true }, { id: 833, pve_effective: false }],
                         pet: pets, element_type_combination: combinations, element_type: combinations,
                         mintmark: [
                             { id: 41001, name: '備援刻印', type: { id: 3 }, mintmark_class: { id: 1 }, max_attr_value: { hp: 30 } },
                             { id: 41002, name: '其他精靈的刻印', type: { id: 0 }, pet: [{ id: 1 }], max_attr_value: { hp: 30 } }
                         ],
                         mintmark_class: [{ id: 1, name: '備援系列' }],
-                        skill: [{ id: 1, name: '測試技能', power: 150, max_pp: 5, type: { id: 1 }, category: { id: 1 }, skill_effect: [{ info: '測試效果。'.repeat(40) }] }],
+                        skill: [{ id: 1, name: '測試技能', power: 150, max_pp: 5, priority: 2, accuracy: 95, must_hit: true, type: { id: 1 }, category: { id: 1 }, skill_effect: [
+                            { effect: { id: 5 }, info: '15% 降低對手命中等級 1 級' },
+                            { effect: { id: 833 }, analyze_info: '[sprite name=iconHit]吸取體力' },
+                            { info: '測試效果。'.repeat(40) }
+                        ] }],
                         soulmark: [{ id: 1, desc: '回合開始時觸發測試效果。|受到攻擊時判定附加效果。' }],
                         pet_skin: skins,
                         pet_skin_category: [{ id: 0, name: '普通' }, { id: 1, name: '限定' }]
@@ -195,6 +200,21 @@ const server = http.createServer((req, res) => {
             assert.equal(await infoContent.locator(':scope > :first-child > h3').textContent(), '種族值');
             assert.equal(await page.locator('#seer-pet-info-title').textContent(), selectedName);
             await infoContent.getByRole('heading', { name: /^技能（/ }).waitFor();
+            const effectRows = infoContent.locator('.seer-pet-skill-effects li');
+            await effectRows.first().waitFor();
+            assert.equal(await infoContent.locator('.seer-pet-skill-category').first().textContent(), '物理攻擊');
+            assert.deepEqual(await infoContent.locator('.seer-pet-skill-stats dd').allTextContents(), ['150', '+2', '5', '必中']);
+            assert.deepEqual(await effectRows.locator('.seer-pet-effect-id').allTextContents(), ['效果 ID 5', '效果 ID 833']);
+            assert.match(await effectRows.nth(1).textContent(), /^效果 ID 833吸取體力$/);
+            assert.match(await effectRows.nth(2).textContent(), /^測試效果/);
+            const modes = infoContent.locator('.seer-skill-mode');
+            assert.equal(await modes.getByText('PVP').getAttribute('aria-pressed'), 'true');
+            await modes.getByText('PVE').click();
+            await effectRows.nth(1).waitFor({ state: 'hidden' });
+            assert.equal(await effectRows.first().isVisible(), true);
+            assert.equal(await effectRows.nth(2).isVisible(), true, 'unknown effects remain visible');
+            await modes.getByText('PVP').click();
+            await effectRows.nth(1).waitFor();
             assert.equal(await infoContent.evaluate(node => {
                 node.scrollTo({ top: node.scrollHeight, behavior: 'instant' });
                 return node.scrollHeight <= node.clientHeight || node.scrollTop > 0;

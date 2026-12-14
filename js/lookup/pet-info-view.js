@@ -1,6 +1,9 @@
 import { typeIconUrl, genderIconUrl, ASSETS } from "../shared/assets.js";
 import { SEER_TYPE_DATA } from "../seer-type-data.js";
 import { cancelSkinImage, loadMonsterImage } from "./skin-image.js";
+import { createSkillEffectMode } from "./skill-effect-mode.js";
+
+const skillCategoryNames = { 1: "物理攻擊", 2: "特殊攻擊", 4: "屬性技能" };
 
 export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetInfoAvatar, seerPetInfoMeta, convertToTraditionalChinese, openTypeLookup, closeSeerPetInfoModal, resolveSeerWikiSoulmarkImage }) {
     function buildStatsSection(pet, advanceStats, advanceLoadError) {
@@ -120,6 +123,7 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
         skillsSection.className = "seer-pet-info-section";
         const skillsTitle = document.createElement("h3");
         skillsTitle.textContent = `技能（${skills.length}）`;
+        const effectMode = createSkillEffectMode(skillsTitle);
         const skillCategories = [
             { key: "normal", label: "普通技能", skills: [] },
             { key: "advanced", label: "神諭覺醒", skills: [] },
@@ -148,74 +152,110 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
             const nameGroup = document.createElement("div");
             nameGroup.className = "seer-pet-skill-name";
             const typeId = Number(record && record.type && record.type.id);
+            const categoryId = Number(record?.category?.id);
             if (Number.isSafeInteger(typeId) && typeId > 0) {
                 const typeIcon = document.createElement("img");
                 typeIcon.className = "seer-pet-skill-type-icon";
-                typeIcon.src = Number(record && record.category && record.category.id) === 4
+                typeIcon.src = categoryId === 4
                     ? ASSETS.attributeSkill
                     : typeIconUrl(typeId);
                 typeIcon.alt = "";
                 typeIcon.setAttribute("aria-hidden", "true");
                 typeIcon.loading = "lazy";
                 typeIcon.addEventListener("error", () => typeIcon.remove(), { once: true });
-                nameGroup.append(typeIcon);
+                heading.append(typeIcon);
             }
             const name = document.createElement("strong");
             name.textContent = convertToTraditionalChinese(record && record.name || "技能資料未提供");
             nameGroup.append(name);
+            heading.append(nameGroup);
             if (reference.is_fifth) {
                 const fifth = document.createElement("span");
                 fifth.className = "seer-pet-skill-badge";
                 fifth.textContent = "第五技能";
-                nameGroup.append(fifth);
+                heading.append(fifth);
             }
-            heading.append(nameGroup);
+            const activationItemId = reference.skill_activation_item?.id;
             const learningLevel = Number(reference.learning_level);
-            const learningLevelText = Number.isFinite(learningLevel)
-                ? `學習等級：${learningLevel}級`
-                : "學習等級：特殊";
-            const statsText = document.createElement("p");
+            const learningLevelText = activationItemId != null ? "道具習得"
+                : Number.isFinite(learningLevel) && learningLevel > 0 ? `${learningLevel} 級習得`
+                : "特殊習得";
+            const categoryLabel = document.createElement("span");
+            categoryLabel.className = "seer-pet-skill-category";
+            categoryLabel.textContent = skillCategoryNames[categoryId] || "分類未知";
+            const level = document.createElement("span");
+            level.className = "seer-pet-skill-level";
+            level.textContent = learningLevelText;
+            const meta = document.createElement("div");
+            meta.className = "seer-pet-skill-meta";
+            meta.append(categoryLabel, level);
+            nameGroup.append(meta);
+            const statsText = document.createElement("dl");
             const power = record && record.power !== null && record.power !== undefined ? record.power : "—";
             const pp = record && record.max_pp !== null && record.max_pp !== undefined ? record.max_pp : "—";
             const accuracy = record && record.accuracy !== null && record.accuracy !== undefined ? `${record.accuracy}%` : "—";
-            statsText.textContent = `威力 ${power} · PP ${pp} · 命中 ${accuracy} · ${learningLevelText}`;
+            const priority = record?.priority;
+            const priorityText = priority > 0 ? `+${priority}` : priority ?? "—";
+            for (const [label, value] of [["威力", power], ["先制", priorityText], ["PP", pp], ["命中", accuracy]]) {
+                const stat = document.createElement("div");
+                const term = document.createElement("dt");
+                const number = document.createElement("dd");
+                term.textContent = label;
+                number.textContent = value;
+                if (label === "命中" && record?.must_hit === true) {
+                    term.hidden = true;
+                    number.textContent = "必中";
+                    number.className = "skill-stat-must-hit";
+                }
+                if (label === "威力" || label === "先制") {
+                    number.className = Number(value) ? "skill-stat-highlight" : "skill-stat-muted";
+                }
+                stat.append(term, number);
+                statsText.append(stat);
+            }
+            statsText.className = "seer-pet-skill-stats";
             item.append(heading, statsText);
-            const activationItemId = reference.skill_activation_item
-                && reference.skill_activation_item.id;
             const skillEffects = Array.isArray(record && record.skill_effect)
                 ? record.skill_effect
                 : [];
-            const effectTexts = skillEffects
-                .map((effect) => {
-                    if (effect && typeof effect.info === "string" && effect.info.trim()) {
-                        return effect.info.trim();
-                    }
-                    if (!effect || typeof effect.analyze_info !== "string" || !effect.analyze_info.trim()) {
-                        return "";
-                    }
-                    return effect.analyze_info
-                        .replace(/\[(?:sprite\s+[^\]]+|\/?color(?:=[^\]]*)?)\]/gi, "")
-                        .trim();
-                })
-                .filter(Boolean);
-            if (effectTexts.length) {
-                const effects = document.createElement("ul");
-                effects.className = "seer-pet-skill-effects";
-                effectTexts.forEach((effectText) => {
-                    const effectItem = document.createElement("li");
-                    effectItem.textContent = convertToTraditionalChinese(effectText);
-                    effects.append(effectItem);
-                });
-                item.append(effects);
+            const effects = document.createElement("ul");
+            effects.className = "seer-pet-skill-effects";
+            const rows = [];
+            for (const entry of skillEffects) {
+                const id = entry?.effect?.id;
+                const info = typeof entry?.info === "string" ? entry.info.trim() : "";
+                const analysis = typeof entry?.analyze_info === "string" ? entry.analyze_info : "";
+                const text = info || analysis.replace(/\[(?:sprite\s+[^\]]+|\/?color(?:=[^\]]*)?)\]/gi, "").trim();
+                const row = document.createElement("li");
+                if (/^\d+$/.test(id)) {
+                    const badge = document.createElement("span");
+                    badge.className = "seer-pet-effect-id";
+                    badge.textContent = `效果 ID ${id}`;
+                    row.append(badge);
+                }
+                if (text) {
+                    const description = document.createElement("span");
+                    description.textContent = convertToTraditionalChinese(text);
+                    row.append(description);
+                }
+                if (row.children.length) {
+                    effects.append(row);
+                    rows.push({ element: row, id });
+                }
             }
+            if (rows.length) effectMode.add(item, effects, rows);
             if (record && record.info) {
                 const description = document.createElement("p");
                 description.className = "seer-pet-skill-description";
                 description.textContent = convertToTraditionalChinese(String(record.info));
                 item.append(description);
             }
-            if (activationItemId !== undefined && activationItemId !== null) {
-                itemSlots.push({ id: String(activationItemId), item });
+            if (activationItemId != null) {
+                const label = document.createElement("p");
+                label.className = "seer-pet-skill-activation-item";
+                label.textContent = `學習道具：#${activationItemId}`;
+                item.append(label);
+                itemSlots.push({ id: String(activationItemId), label });
             }
             return item;
         }
@@ -291,20 +331,15 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
                     if (selected && moveFocus) tab.focus();
                 });
             };
-            skillsSection.append(skillsTitle, tabList, ...panels.map(({ panel }) => panel));
+            skillsSection.append(effectMode.header, tabList, ...panels.map(({ panel }) => panel));
             activateSkillTab(visibleSkillCategories[0].key);
         } else {
-            skillsSection.append(skillsTitle, renderSkillList(skills));
+            skillsSection.append(effectMode.header, renderSkillList(skills));
         }
         function showActivationItems(records) {
             for (const slot of itemSlots) {
                 const activationItem = records.get(slot.id);
                 if (!activationItem?.name) continue;
-                if (!slot.label) {
-                    slot.label = document.createElement("p");
-                    slot.label.className = "seer-pet-skill-activation-item";
-                    slot.item.append(slot.label);
-                }
                 const itemNumber = Number(activationItem.item_number);
                 const count = Number.isFinite(itemNumber) && itemNumber > 1 ? ` ×${itemNumber}` : "";
                 slot.label.textContent = `學習道具：${convertToTraditionalChinese(String(activationItem.name))}${count}`;

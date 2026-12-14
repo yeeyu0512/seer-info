@@ -452,8 +452,49 @@
     background: rgba(147, 135, 255, .18);
 }
 
+.seer-skill-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 12px;
+    margin-bottom: 10px;
+}
+#seer-pet-info-modal #seer-pet-info .seer-skill-header h3 { margin: 0; }
+.seer-skill-header small {
+    text-align: right;
+    color: var(--night-muted, #526c80);
+    font-size: 12px;
+}
+@media (max-width: 620px) {
+    .seer-skill-header small { grid-column: 1 / -1; grid-row: 2; }
+}
+.seer-skill-mode {
+    grid-column: 3;
+    grid-row: 1;
+    display: flex;
+    margin-inline-start: auto;
+    padding: 3px;
+    border-radius: 20px;
+    background: var(--night-field, #eff5f9);
+}
+#seer-pet-info .seer-skill-mode button {
+    margin: 0;
+    min-height: 34px;
+    padding: 4px 13px;
+    font-size: 13px;
+    font-weight: 700;
+    border: 0;
+    border-radius: 18px;
+    box-shadow: none;
+    background: transparent;
+    color: var(--night-secondary, #435f75);
+}
+#seer-pet-info .seer-skill-mode button[aria-pressed="true"] { background: #007b8d; color: white; }
+.seer-pet-skill-effects[hidden], .seer-pet-skill-effects li[hidden] { display: none; }
+
 .seer-pet-skill-list {
     display: grid;
+    align-items: start;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
 }
@@ -463,6 +504,7 @@
 }
 
 .seer-pet-skill {
+    container-type: inline-size;
     min-width: 0;
     padding: 9px 10px;
     border: 1px solid rgba(196, 191, 255, .1);
@@ -473,30 +515,44 @@
 .seer-pet-skill-heading {
     display: flex;
     align-items: center;
-    gap: 7px;
-    color: var(--text);
-    font-size: 12px;
+    gap: 10px;
+    margin: -13px -14px 0;
+    padding: 12px 14px;
+    background: linear-gradient(105deg, var(--night-accent-bg, #e4f6fa), var(--night-field, #f5f9fd));
+    border-radius: 13px 13px 0 0;
+    color: var(--night-ink, #163651);
 }
-
 .seer-pet-skill-name {
-    display: flex;
+    flex: 1;
     min-width: 0;
-    align-items: center;
-    gap: 6px;
-}
-
-.seer-pet-skill-name strong {
-    min-width: 0;
+    line-height: 1.35;
     overflow-wrap: anywhere;
 }
-
 .seer-pet-skill-type-icon {
-    flex: 0 0 20px;
-    width: 20px;
-    height: 20px;
+    width: 34px;
+    height: 34px;
+    flex: none;
     object-fit: contain;
 }
-
+.seer-pet-skill-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    margin-top: 3px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--night-muted, #526c80);
+}
+.seer-pet-skill-category {
+    color: var(--night-accent, #006273);
+    font-weight: 600;
+}
+.seer-pet-skill-level {
+    padding-inline-start: 8px;
+    border-inline-start: 1px solid var(--night-edge, #bad2dd);
+    line-height: 1;
+}
 .seer-pet-skill > p {
     margin: 5px 0 0;
     color: var(--text-secondary);
@@ -512,18 +568,89 @@
     color: var(--text-muted);
 }
 
+.seer-pet-skill-stats {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr .8fr minmax(66px, 1fr);
+    align-items: baseline;
+    line-height: 22px;
+    margin: 10px 0 0;
+    color: var(--night-muted, #526c80);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+.seer-pet-skill-stats > div:last-child { justify-content: end; }
+.seer-pet-skill-stats > div {
+    display: flex;
+    gap: 4px;
+    align-items: baseline;
+    white-space: nowrap;
+}
+.seer-pet-skill-stats dd {
+    margin: 0;
+    color: var(--night-ink, #193852);
+    font-size: 13px;
+    font-weight: 600;
+}
+.seer-pet-skill-stats dd.skill-stat-highlight {
+    color: var(--night-accent, #006273);
+    font-size: 15px;
+    font-weight: 700;
+}
+.seer-pet-skill-stats dd.skill-stat-muted {
+    color: inherit;
+    font-weight: 500;
+}
+.seer-pet-skill-stats dd.skill-stat-must-hit {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 700;
+}
+.skill-stat-must-hit::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    color: var(--night-accent, #007b8d);
+    background:
+        radial-gradient(circle, currentColor 1.5px, transparent 2px 5px, currentColor 5px 6px, transparent 6.5px),
+        linear-gradient(currentColor 25%, transparent 25% 75%, currentColor 75%) center / 1.5px 100% no-repeat,
+        linear-gradient(90deg, currentColor 25%, transparent 25% 75%, currentColor 75%) center / 100% 1.5px no-repeat;
+}
+
 .seer-pet-skill-effects {
     display: grid;
-    gap: 4px;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 8px;
     margin: 7px 0 0;
-    padding-left: 17px;
+    padding-left: 0;
+    list-style: none;
     color: var(--text-secondary);
     font-size: 11px;
     line-height: 1.5;
 }
 
-.seer-pet-skill-effects li::marker {
-    color: var(--primary-light);
+.seer-pet-skill-effects li {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    align-items: start;
+    text-wrap: pretty;
+}
+.seer-pet-skill-effects li > :only-child { grid-column: 1 / -1; }
+.seer-pet-effect-id {
+    justify-self: start;
+    margin-top: 1px;
+    display: inline-block;
+
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--night-accent-bg, #def4f6);
+    color: var(--night-accent, #006273);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+    white-space: nowrap;
 }
 
 .seer-pet-skill-badge {
@@ -1504,12 +1631,39 @@
         }
     }
     .seer-pet-skill {
-        background: var(--night-field, #f7fafc); border-color: var(--border); border-radius: 12px;
+        background: var(--night-panel, #fff); border-color: var(--border); border-radius: 14px;
         padding: 13px 14px; overflow-wrap: anywhere;
-        .seer-pet-skill-heading { font-size: 15px; }
+        .seer-pet-skill-heading { font-size: 16px; }
         > p { margin: 6px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.7; }
         .seer-pet-skill-badge { background: var(--night-warning-bg, #fff0cd); color: var(--night-warning, #895000); font-size: 11px; }
-        .seer-pet-skill-activation-item { color: var(--night-warning, #895000); }
+        .seer-skill-no-effect:not([hidden]) {
+            display: flex;
+            font-weight: 700;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 10px;
+            padding: 7px;
+            border-radius: 8px;
+            color: var(--night-muted, #526c80);
+            background: var(--night-field, #f3f7fb);
+            &::before {
+                content: "";
+                width: 11px;
+                height: 11px;
+                border: 1px solid currentColor;
+                border-radius: 50%;
+                background: linear-gradient(135deg, transparent 44%, currentColor 46% 54%, transparent 56%);
+            }
+        }
+        .seer-pet-skill-activation-item {
+            margin-top: 10px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: var(--night-warning-bg, #fff5df);
+            color: var(--night-warning, #805000);
+            font-weight: 600;
+        }
         .seer-pet-skill-effects, .seer-pet-skill-description {
             margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--border);
             font-size: 13px; line-height: 1.75; color: var(--night-secondary, #304f66);

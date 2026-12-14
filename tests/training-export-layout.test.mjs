@@ -25,7 +25,7 @@ test("export labels and columns are compact and include zero team bonuses",()=>{
     assert.equal(find("個性").y,find("天賦").y);
     assert.equal(find("體力上限").y,find("年費加成").y);
     for (const value of ["個性","天賦","體力上限","年費加成"]) {
-        assert.equal(find(value).color,"#c8d5ea");assert.ok(find(value).font.startsWith("700 "));
+        assert.equal(find(value).color,"#d8eaff");assert.ok(find(value).font.startsWith("700 "));
         assert.ok(find(value).font.includes("22px"));
     }
     assert.ok(!find("開朗").font.startsWith("700 "));
