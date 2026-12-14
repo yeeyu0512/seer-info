@@ -1,24 +1,24 @@
 .privacy-skip {
     position: fixed; top: 8px; left: 8px; z-index: 9999;
-    background: white; color: #006779; padding: 10px; border-radius: 8px;
+    background: var(--night-panel, white); color: var(--night-accent, #006779); padding: 10px; border-radius: 8px;
 }
 .privacy-skip:not(:focus) { transform: translateY(-160%); }
 main.container > .privacy-shell {
-    color-scheme: light;
+    color-scheme: var(--site-scheme, light);
     padding: clamp(16px, 2vw, 26px);
     overflow: visible;
-    --line: #e0eaf1;
-    --ink: #19364f;
-    --accent: #007486;
+    --line: var(--night-edge, #e0eaf1);
+    --ink: var(--night-ink, #19364f);
+    --accent: var(--night-accent, #007486);
 }
 .privacy-heading {
     display: grid; grid-template-columns: 1fr auto; gap: 6px 20px;
     border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 22px;
     h1 { margin: 0; font-size: clamp(20px, 2vw, 23px); color: var(--ink); }
-    p { margin: 0; color: #526c80; font-size: 14px; line-height: 1.7; }
+    p { margin: 0; color: var(--night-muted, #526c80); font-size: 14px; line-height: 1.7; }
     .privacy-updated {
         grid-area: 1 / 2 / 3 / 3; align-self: center;
-        padding: 6px 12px; border-radius: 8px; background: #f0f7fa; font-size: 13px;
+        padding: 6px 12px; border-radius: 8px; background: var(--night-field, #f0f7fa); font-size: 13px;
     }
 }
 .privacy-grid {
@@ -26,7 +26,7 @@ main.container > .privacy-shell {
     align-items: start; gap: clamp(24px, 3vw, 42px);
 }
 .privacy-toc {
-    position: sticky; top: 84px; background: #f6f9fc;
+    position: sticky; top: 84px; background: var(--night-field, #f6f9fc);
     border: 1px solid var(--line); border-radius: 12px; padding: 12px;
     max-height: calc(100dvh - 100px); overflow: auto;
     .privacy-toc-title { margin: 4px 10px 10px; color: var(--ink); font-weight: 700; }
@@ -34,27 +34,27 @@ main.container > .privacy-shell {
     li { counter-increment: toc; }
     a {
         display: flex; align-items: center; gap: 10px; min-height: 40px;
-        padding: 6px 10px; border-radius: 8px; text-decoration: none; font-size: 14px; color: #39566e;
+        padding: 6px 10px; border-radius: 8px; text-decoration: none; font-size: 14px; color: var(--night-secondary, #39566e);
     }
     a::before { content: counter(toc,decimal-leading-zero); color: var(--accent); font-size: 12px; font-variant-numeric: tabular-nums; }
-    a:hover, a:focus-visible { color: #006679; background: #dff3f6; }
+    a:hover, a:focus-visible { color: var(--night-accent, #006679); background: var(--night-accent-bg, #dff3f6); }
 }
 .privacy-document {
-    font-size: 15px; line-height: 1.9; overflow-wrap: anywhere; color: #374f65;
+    font-size: 15px; line-height: 1.9; overflow-wrap: anywhere; color: var(--night-secondary, #374f65);
     p { margin: 8px 0 0; }
     p:first-child { margin-top: 0; }
     a { color: var(--accent); text-underline-offset: 3px; }
     strong { color: var(--ink); }
-    .privacy-intro { padding: 15px 18px; border-left: 3px solid #50afbb; border-radius: 4px 10px 10px 4px; background: #f0f9fb; }
+    .privacy-intro { padding: 15px 18px; border-left: 3px solid #50afbb; border-radius: 4px 10px 10px 4px; background: var(--night-field, #f0f9fb); }
     .privacy-section { padding: 22px 0; }
     .privacy-section + .privacy-section { border-top: 1px solid var(--line); }
     .privacy-section:last-child { padding-bottom: 0; }
     h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 19px; line-height: 1.5; color: var(--ink); }
-    h2 span { background: #dff3f6; color: var(--accent); border-radius: 8px; padding: 5px 8px; font-size: 13px; }
-    :target h2 span { background: var(--accent); color: white; }
+    h2 span { background: var(--night-accent-bg, #dff3f6); color: var(--accent); border-radius: 8px; padding: 5px 8px; font-size: 13px; }
+    :target h2 span { background: #007486; color: white; }
     h3 { margin: 19px 0 0; color: var(--ink); font-size: 16px; }
     .privacy-contact-link { font-weight: 600; }
-    .privacy-contact-link:hover { color: #005466; }
+    .privacy-contact-link:hover { color: var(--night-accent, #005466); }
 }
 @media (max-width: 800px) {
     .privacy-heading, .privacy-grid { grid-template-columns: minmax(0,1fr); }

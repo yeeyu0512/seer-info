@@ -1,12 +1,12 @@
 /* Scroll long descriptions independently of the title and close button. */
 .seal-dialog:is(.mintmark-detail, .abnormal-dialog) {
-    --text: #193852;
-    --text-secondary: #506d83;
-    --surface-light: #f1f6fa;
-    --border: #dce8ef;
+    --text: var(--night-ink, #193852);
+    --text-secondary: var(--night-muted, #506d83);
+    --surface-light: var(--night-field, #f1f6fa);
+    --border: var(--night-edge, #dce8ef);
     --inset: clamp(14px, 3vw, 24px);
-    color-scheme: light;
-    background: white;
+    color-scheme: var(--site-scheme, light);
+    background: var(--night-panel, white);
     width: min(560px, 100vw - 24px);
     max-height: calc(100dvh - 32px);
     padding: var(--inset);
@@ -40,9 +40,9 @@
         line-height: 1.4;
         caption { margin-bottom: 10px; font-size: 14px; }
         th, td { padding: 7px 12px; }
-        .seal-stat-max { color: #007586; }
-        .seal-stat-total { background: #e6f6f7; }
-        .seal-stat-total th { color: #006675; }
+        .seal-stat-max { color: var(--night-accent, #007586); }
+        .seal-stat-total { background: var(--night-field, #e6f6f7); }
+        .seal-stat-total th { color: var(--night-accent, #006675); }
     }
     .mintmark-detail-body p { margin: 12px 0 0; }
     @media (max-width: 480px), (max-height: 540px) {
@@ -59,14 +59,14 @@ html:has(body:is([data-page="suit"], [data-page="abnormal"])) {
 }
 
 body[data-page] :is(#suit-encyclopedia-section, #abnormal-encyclopedia-section, #abnormal-detail-dialog) {
-    --primary-light: #007586;
-    --text-muted: #577187;
-    --surface-light: #f1f6fa;
-    --text-secondary: #506d83;
-    --border: #dce8ef;
-    .abnormal-badge { background: #def5f6; color: #006675; }
-    .abnormal-badge-special { background: #eef4fa; color: #395977; }
-    .abnormal-badge-alert { background: #fff1dd; border-color: #f1cf95; color: #8b4905; animation: none; }
+    --primary-light: var(--night-accent, #007586);
+    --text-muted: var(--night-muted, #577187);
+    --surface-light: var(--night-field, #f1f6fa);
+    --text-secondary: var(--night-muted, #506d83);
+    --border: var(--night-edge, #dce8ef);
+    .abnormal-badge { background: var(--night-accent-bg, #def5f6); color: var(--night-accent, #006675); }
+    .abnormal-badge-special { background: var(--night-field, #eef4fa); color: var(--night-secondary, #395977); }
+    .abnormal-badge-alert { background: var(--night-warning-bg, #fff1dd); border-color: var(--night-edge, #f1cf95); color: var(--night-warning, #8b4905); animation: none; }
     .abnormal-icon img { filter: drop-shadow(0 1px 1px #18395640); }
 }
 #abnormal-detail-dialog {
@@ -76,7 +76,7 @@ body[data-page] :is(#suit-encyclopedia-section, #abnormal-encyclopedia-section, 
     .abnormal-detail-description { margin: 0; font-size: 15px; line-height: 1.75; }
     .abnormal-detail-section { padding-top: 12px; margin-top: 14px; }
     .abnormal-detail-section h3 { margin: 0 0 6px; }
-    .abnormal-related-link:hover { color: #004e5c; }
+    .abnormal-related-link:hover { color: var(--night-accent, #004e5c); }
 }
 body[data-page] #suit-encyclopedia-section {
     .suit-selection { container-type: inline-size; }
@@ -84,12 +84,12 @@ body[data-page] #suit-encyclopedia-section {
         .suit-toolbar { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
         .suit-toolbar label:last-child { grid-column: 1 / -1; }
     }
-    .suit-mode-pve { background: #e1f6ef; border-color: #bce6d7; color: #116348; }
-    .suit-mode-pvp { background: #e8f1ff; border-color: #c8ddfa; color: #28578b; }
-    .suit-card[aria-pressed="true"] { background: #def5f6; border-color: #64c7d2; color: #006675; }
-    .suit-card-arrow, .suit-progress-percent { color: #007586; }
-    .suit-load-progress { --surface-light: #dceaf0; }
-    .suit-preview-header button { background: #eff5f9; color: #284963; }
+    .suit-mode-pve { background: var(--night-accent-bg, #e1f6ef); border-color: var(--night-edge, #bce6d7); color: var(--night-success, #116348); }
+    .suit-mode-pvp { background: var(--night-field, #e8f1ff); border-color: var(--night-edge, #c8ddfa); color: var(--night-link, #28578b); }
+    .suit-card[aria-pressed="true"] { background: var(--night-accent-bg, #def5f6); border-color: var(--night-edge, #64c7d2); color: var(--night-accent, #006675); }
+    .suit-card-arrow, .suit-progress-percent { color: var(--night-accent, #007586); }
+    .suit-load-progress { --surface-light: var(--night-field, #dceaf0); }
+    .suit-preview-header button { background: var(--night-field, #eff5f9); color: var(--night-ink, #284963); }
     .suit-part-list li, .suit-detail-info p { overflow-wrap: anywhere; }
 }
 
@@ -98,9 +98,9 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
     --catalog-gutter: clamp(16px, 2vw, 26px);
     #seal-encyclopedia-section .seal-filter-toggles {
         gap: 4px 18px;
-        label, label span { background: transparent; color: #33516a; font-weight: 500; }
+        label, label span { background: transparent; color: var(--night-secondary, #33516a); font-weight: 500; }
         input[type="checkbox"] {
-            background: white;
+            background: var(--night-panel, white);
             border-color: #8da4b5;
             &:checked { background: #007b8d; border-color: #007b8d; }
             &:checked::before { border-color: white; }
@@ -108,47 +108,47 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
         }
     }
     #seal-encyclopedia-section .mint-series-options, & > .site-picker-options {
-        color-scheme: light;
-        border: 1px solid #dce7ee;
-        background: white;
+        color-scheme: var(--site-scheme, light);
+        border: 1px solid var(--night-edge, #dce7ee);
+        background: var(--night-panel, white);
         box-shadow: 0 8px 24px #16365220;
         scrollbar-color: #b8ced8 white;
-        button, .mint-series-loading { color: #20394f; }
-        button[aria-selected="true"] { background: #e2f6f8; color: #006273; }
-        button:is(:hover,:focus-visible,.is-active) { background: #edf4f8; }
+        button, .mint-series-loading { color: var(--night-ink, #20394f); }
+        button[aria-selected="true"] { background: var(--night-accent-bg, #e2f6f8); color: var(--night-accent, #006273); }
+        button:is(:hover,:focus-visible,.is-active) { background: var(--night-field, #edf4f8); }
         button:is(:focus-visible,.is-active) { outline: 2px solid #008297; outline-offset: -2px; }
     }
     .panel :is(.site-picker-trigger svg, .mint-series-toggle, #seer-pet-sort-trigger svg) {
-        color: #526c80;
+        color: var(--night-muted, #526c80);
     }
     .panel :is(.site-picker-trigger[aria-expanded="true"], .mint-series-toggle:hover) {
-        background: #e2f6f8;
-        border-color: #8ad1d8;
-        color: #006273;
+        background: var(--night-accent-bg, #e2f6f8);
+        border-color: var(--night-edge, #8ad1d8);
+        color: var(--night-accent, #006273);
     }
     .panel :is(.mint-series-toggle,.seer-skin-search-tab,.seal-corner-buttons button):focus-visible {
         outline: 2px solid #008297;
         outline-offset: -3px;
     }
-    .mint-series-combobox input::selection { background: #bfeaed; color: #19364f; }
+    .mint-series-combobox input::selection { background: var(--night-accent-bg, #bfeaed); color: var(--night-ink, #19364f); }
     #seer-skin-category-options {
         scrollbar-color: #a9c5d2 transparent;
         padding: 2px 1px 6px;
         gap: 7px;
         & .seer-skin-category-option {
             height: 44px;
-            background: #f2f6f9;
-            border: 1px solid #dce7ee;
-            color: #33516a;
+            background: var(--night-field, #f2f6f9);
+            border: 1px solid var(--night-edge, #dce7ee);
+            color: var(--night-secondary, #33516a);
             font-weight: 600;
             box-shadow: none;
             transform: none;
-            &:hover { background: #e7f5f7; border-color: #80c6cf; }
+            &:hover { background: var(--night-field, #e7f5f7); border-color: var(--night-edge, #80c6cf); }
             &[aria-pressed="true"] {
-                background: #def4f6;
+                background: var(--night-accent-bg, #def4f6);
                 border-color: #007b8d;
                 box-shadow: inset 0 0 0 1px #007b8d;
-                color: #006273;
+                color: var(--night-accent, #006273);
             }
             &[data-skin-category-id="all"][aria-pressed="true"] {
                 background: #007b8d;
@@ -163,7 +163,7 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
         box-shadow: none;
         gap: 6px;
         button { border-radius: 20px; }
-        button:not(.is-active):hover { background: #def4f6; color: #006273; }
+        button:not(.is-active):hover { background: var(--night-accent-bg, #def4f6); color: var(--night-accent, #006273); }
         @media (max-width: 480px) {
             gap: 4px;
             button { flex: 1 0 auto; padding-inline: 5px; font-size: 12px; }
@@ -177,8 +177,8 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
         justify-content: flex-start;
         padding: 0 var(--catalog-gutter);
         margin: 0;
-        background: #fffffffa;
-        border: 1px solid #e2eaf0;
+        background: var(--night-panel, #fffffffa);
+        border: 1px solid var(--night-edge, #e2eaf0);
         border-radius: 16px 16px 0 0;
     }
     #encyclopedia-sub-tabs .main-tab {
@@ -192,11 +192,11 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
         border: 0;
         border-radius: 0;
         background: transparent;
-        color: #526c80;
+        color: var(--night-muted, #526c80);
         font-size: 15px;
         transform: none;
     }
-    #encyclopedia-sub-tabs .main-tab:is(:hover,[aria-selected="true"]) { color: #007687; }
+    #encyclopedia-sub-tabs .main-tab:is(:hover,[aria-selected="true"]) { color: var(--night-accent, #007687); }
     #encyclopedia-sub-tabs .main-tab[aria-selected="true"]::after {
         content: "";
         position: absolute;
@@ -215,7 +215,7 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
         border-radius: 0 0 16px 16px;
     }
     #seer-lookup-section .seer-lookup-illustration-stage {
-        background: radial-gradient(ellipse at center, white 16%, #edf6fa 100%);
+        background: radial-gradient(ellipse at center, var(--night-panel, white) 16%, var(--night-field, #edf6fa) 100%);
         border-radius: 14px;
     }
     #seer-lookup-section .seer-pet-illustration-empty::before {
@@ -226,7 +226,7 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
         height: 52px;
         background: url("../assets/site/site-icon.png") center / contain no-repeat;
     }
-    #seer-lookup-section .seer-pet-illustration-empty span { color: #526c80; }
+    #seer-lookup-section .seer-pet-illustration-empty span { color: var(--night-muted, #526c80); }
     #seer-lookup-section #seer-lookup-type-icon,
     #seer-lookup-section #seer-lookup-results .seer-lookup-result-type img {
         filter: drop-shadow(0 0 1px #122f50b3);
@@ -246,8 +246,8 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
             box-shadow: none;
         }
         & .seer-lookup-result:not(:hover,.is-selected) {
-            background: #f6f9fb;
-            border-color: #edf2f6;
+            background: var(--night-field, #f6f9fb);
+            border-color: var(--night-edge, #edf2f6);
         }
         & .seer-lookup-result-thumbnail {
             overflow: hidden;
@@ -258,19 +258,19 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
             justify-content: center;
         }
         & .seer-lookup-result-id { font-variant-numeric: tabular-nums; }
-        & .seer-lookup-result-pet { color: #526c80; overflow-wrap: anywhere; }
+        & .seer-lookup-result-pet { color: var(--night-muted, #526c80); overflow-wrap: anywhere; }
         @media (max-width: 480px) {
             & .seer-lookup-result { padding-inline: 7px; }
             & .seer-lookup-result-content { gap: 5px; }
         }
     }
     #seer-lookup-section #seer-lookup-results .seer-lookup-browse-sentinel {
-        background: #eff7f9;
-        border: 1px solid #d7ebef;
+        background: var(--night-field, #eff7f9);
+        border: 1px solid var(--night-edge, #d7ebef);
         border-radius: 9px;
-        color: #006273;
+        color: var(--night-accent, #006273);
         box-shadow: none;
-        &:hover:not(:disabled) { background: #def4f6; }
+        &:hover:not(:disabled) { background: var(--night-accent-bg, #def4f6); }
         &:focus-visible { outline: 2px solid #008297; outline-offset: -2px; }
         progress { accent-color: #007b8d; }
     }
@@ -289,12 +289,12 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
                 gap: 8px;
             }
             & .seer-lookup-preview-actions button { min-width: 0; width: 100%; }
-            & #seer-pet-info-toggle { background: #007b8d; color: white; }
+            & :is(#seer-pet-info-toggle, #seer-lookup-pet-skins) { background: #007b8d; color: white; }
             & #seer-pet-browse-latest {
                 grid-column: 1 / -1;
                 background: transparent;
                 border: 0;
-                color: #006273;
+                color: var(--night-accent, #006273);
                 justify-self: start;
                 width: fit-content;
                 padding-inline: 0;
@@ -306,9 +306,9 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
         #seer-lookup-section[data-pet-presentation="browse"] #seer-lookup-illustration {
             align-self: start;
             padding: 0;
-            border: 1px solid #dce7ee;
+            border: 1px solid var(--night-edge, #dce7ee);
             border-radius: 16px;
-            background: white;
+            background: var(--night-panel, white);
             overflow: hidden;
             & .seer-lookup-illustration-header { display: none; }
             & .seer-lookup-illustration-stage {
@@ -325,7 +325,7 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
                 & .seer-lookup-illustration-stage {
                     grid-row: 3;
                     height: var(--art-height);
-                    border-top: 1px solid #e2eaf0;
+                    border-top: 1px solid var(--night-edge, #e2eaf0);
                 }
                 & .seer-lookup-illustration-stage img {
                     box-sizing: border-box;
@@ -351,7 +351,7 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
                         height: var(--portrait-size);
                         object-fit: cover;
                         border-radius: 10px;
-                        background: #eff5f9;
+                        background: var(--night-field, #eff5f9);
                     }
                     & :is(#seer-lookup-name,.seer-skin-identity,.seer-pet-meta) {
                         margin-left: calc(30px + var(--portrait-size));
@@ -363,7 +363,7 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
                     margin: 0 18px 0 0;
                     align-self: center;
                 }
-                & .seer-lookup-preview-actions button:not([hidden]):first-of-type {
+                & .seer-lookup-preview-actions button:not([hidden]):is(:first-of-type, #seer-lookup-pet-skins) {
                     background: #007b8d;
                     color: white;
                     border-color: #007b8d;
@@ -413,7 +413,7 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
                 & #seer-lookup-avatar[src]:not([hidden]) { grid-row: 2; }
             }
             & .seer-lookup-preview-actions { grid-area: 4 / 1 / 5 / -1; margin: 12px 0; gap: 8px; }
-            & #seer-pet-info-toggle { background: #007b8d; color: white; }
+            & :is(#seer-pet-info-toggle, #seer-lookup-pet-skins) { background: #007b8d; color: white; }
             & #seer-pet-browse-latest { display: none; }
             & .seer-lookup-illustration-stage {
                 grid-area: 5 / 1 / 6 / -1;

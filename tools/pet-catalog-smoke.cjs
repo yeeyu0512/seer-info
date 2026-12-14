@@ -21,7 +21,7 @@ const server = http.createServer((req, res) => {
         const widths = process.env.PET_SMOKE_WIDTHS ? process.env.PET_SMOKE_WIDTHS.split(',').map(Number) : [1440, 1024, 390, 320];
         for (const width of widths) {
             const apiRequests = [];
-            const context = await browser.newContext({ viewport: { width, height: width > 900 ? 640 : width < 350 ? 740 : 844 }, reducedMotion: 'reduce' });
+            const context = await browser.newContext({ colorScheme: process.env.SMOKE_THEME || 'light', viewport: { width, height: width > 900 ? 640 : width < 350 ? 740 : 844 }, reducedMotion: 'reduce' });
             await context.route('**/*', async route => {
                 const url = new URL(route.request().url());
                 if (url.origin === base && url.pathname === '/data/mintmarks/manifest.json') return route.fulfill({ status: 503 });
@@ -79,6 +79,8 @@ const server = http.createServer((req, res) => {
                 await page.locator('#seer-pet-type-options [data-pet-type-id="1"]').click();
                 await page.locator('#seer-pet-type-modal').waitFor({ state: 'hidden' });
             };
+            // Save-Data prevents idle preloading when recommendations enter the viewport.
+            await page.addInitScript(() => Object.defineProperty(navigator.connection, 'saveData', { value: true }));
             await page.goto(`${base}/index.html`, { waitUntil: 'networkidle' });
             const startup = await page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name));
             for (const path of ['js/seer-lookup.js', 'js/seer-training.js', 'js/competitive-pool.js', 'js/damage/view.js',
@@ -155,10 +157,10 @@ const server = http.createServer((req, res) => {
                 await page.screenshot({ path: path.join(process.env.TEMP || root, `seer-mobile-preview-${width}.png`) });
             }
             assert.match(await page.locator('#seer-lookup-message').textContent(), /共 29 隻精靈.*已顯示 20 隻/);
+            if (width <= 900) await page.locator('#seer-pet-back-to-results').click();
             await page.locator('#seer-pet-sort-trigger').click(); await page.locator('#seer-pet-sort-options [data-value="id-asc"]').click();
             assert.match(await results.first().textContent(), /#1$/);
             assert.equal(await page.locator('#seer-lookup-name').textContent(), selectedName, 'sorting preserves the selected pet preview');
-            if (width <= 900) await page.locator('#seer-pet-back-to-results').click();
             await page.locator('#seer-lookup-results .seer-lookup-browse-sentinel').click();
             assert.equal(await results.count(), 29);
             assert.match(await results.last().textContent(), /#13311$/);
@@ -169,7 +171,7 @@ const server = http.createServer((req, res) => {
             assert.equal(await latestRegularPet.getAttribute('aria-pressed'), 'true');
             if (width <= 900) { await latestRegularPet.click(); await page.locator('#seer-lookup-preview:not([hidden])').waitFor(); }
             if (width > 900) {
-                await page.evaluate(() => window.scrollTo(0, 0));
+                await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
                 assert.equal(await page.evaluate(() => {
                     const info = document.querySelector('#seer-pet-info-toggle').getBoundingClientRect();
                     const skinNode = document.querySelector('#seer-lookup-pet-skins');
@@ -199,17 +201,20 @@ const server = http.createServer((req, res) => {
             await closeInfo();
             assert.equal(await page.locator('#seer-pet-info-toggle').evaluate(node => node === document.activeElement), true);
             if (width > 900) await page.locator('#seer-lookup-results').evaluate(node => { node.scrollTop = 120; });
-            await page.locator('[data-main-target="home"]').click();
-            const homePet = page.locator('[data-home-pet-id]').first();
+            // Home and catalog now live in separate documents. Keep the active catalog intact.
+            const home = await context.newPage();
+            await home.goto(base + "/index.html");
+            const homePet = home.locator('[data-home-pet-id]').first();
             const homeId = await homePet.getAttribute('data-home-pet-id');
             await homePet.click();
-            await page.waitForFunction(id => document.querySelector('#seer-pet-info-title').textContent === `測試精靈 ${id}`, homeId);
-            await page.locator('#seer-pet-info-skins').click();
-            await page.locator('#seer-related-skins-modal:not([hidden])').waitFor();
-            await page.keyboard.press('Escape');
-            await page.locator('#seer-related-skins-modal').waitFor({ state: 'hidden' });
-            await closeInfo();
-            await openCatalog();
+            await home.waitForFunction(id => document.querySelector('#seer-pet-info-title').textContent === `測試精靈 ${id}`, homeId);
+            await home.locator('#seer-pet-info-skins').click();
+            await home.locator('#seer-related-skins-modal:not([hidden])').waitFor();
+            await home.keyboard.press('Escape');
+            await home.locator('#seer-related-skins-modal').waitFor({ state: 'hidden' });
+            await home.keyboard.press("Escape");
+            await home.locator("#seer-pet-info-modal").waitFor({ state: "hidden" });
+            await page.bringToFront();
             assert.equal(await page.locator('#seer-lookup-name').textContent(), selectedName, 'external info preserves the catalog pet');
             assert.equal(await latestRegularPet.getAttribute('aria-pressed'), 'true');
             if (width > 900) assert.equal(await page.locator('#seer-lookup-results').evaluate(node => node.scrollTop), 120, 'external info preserves the catalog scroll position');
@@ -250,9 +255,12 @@ const server = http.createServer((req, res) => {
                 }), true, 'ID lookup keeps its identity and actions vertically centered beside the artwork');
             }
             await page.screenshot({ path: path.join(process.env.TEMP || root, `seer-id-lookup-${width}.png`), fullPage: true });
-            await page.locator('[data-main-target="home"]').click();
+            await home.bringToFront();
             await homePet.click();
-            await modal.waitFor();await closeInfo();await openCatalog();
+            await home.locator("#seer-pet-info-modal").waitFor();
+            await home.keyboard.press("Escape");
+            await home.close();
+            await page.bringToFront();
             assert.equal(await page.locator('#seer-lookup-id').inputValue(), '1');
             assert.equal(await page.locator('#seer-lookup-id-result').textContent(), '#1');
             if (width <= 900) await page.locator('#seer-pet-back-to-results').click();
@@ -303,6 +311,7 @@ const server = http.createServer((req, res) => {
             assert.equal(await page.locator('.seer-pet-info-dialog').evaluate(node => node.scrollWidth <= node.clientWidth), true);
             await page.screenshot({ path: path.join(process.env.TEMP || root, `seer-info-${width}.png`), fullPage: true });
             await closeInfo();
+            if (width <= 900) await page.locator('#seer-pet-back-to-results').click();
             const petHeader = await page.evaluate(() => ({
                 titleSize: getComputedStyle(document.querySelector('#seer-lookup-title')).fontSize,
                 descriptionSize: getComputedStyle(document.querySelector('#seer-lookup-description')).fontSize,
@@ -310,6 +319,8 @@ const server = http.createServer((req, res) => {
             }));
             assert.equal(await page.locator('#seer-lookup-description').isVisible(), true);
             await page.locator('#encyclopedia-nav summary').click();await page.locator('#encyclopedia-nav [data-lookup-mode="skin"]').click();
+            await page.waitForURL('**/skin.html');
+            await results.first().waitFor();
             assert.equal(await lookup.getAttribute('data-lookup-mode'), 'skin');
             assert.equal(await lookup.evaluate(node => node.classList.contains('panel')), true, 'skin shares the catalog workspace');
             const skinHeader = await page.evaluate(() => ({
@@ -397,11 +408,10 @@ const server = http.createServer((req, res) => {
                 await page.locator('[data-main-target="training"]').click();
                 await page.locator('[data-art-placeholder]').click();
                 const picker = page.locator('.training-pet-dialog');
-                await picker.locator('[data-method="type"]').click();
                 await picker.locator('.training-options .seer-lookup-result').first().waitFor();
                 await picker.locator('[data-type-open]').click();
                 const typePicker = page.locator('.training-type-dialog');
-                assert.equal(await typePicker.locator('[data-pet-type-category="all"]').count(), 0);
+                await typePicker.locator('[data-pet-type-category="all"]').waitFor();
                 await typePicker.locator('[data-pet-type-category="double"]').click();
                 await page.waitForFunction(() => document.querySelectorAll('.training-options .seer-lookup-result').length === 1);
                 await picker.locator('.training-options .seer-lookup-result').click();
@@ -499,8 +509,8 @@ const server = http.createServer((req, res) => {
                     await page.locator(`#${section}-section`).waitFor({ timeout: 8000 });
                 }
                 await page.locator('#admin-tools summary').click();
-                await page.locator('#staff-login-trigger').click();
                 await page.locator('#login-modal').waitFor();
+                assert.equal(await page.locator('#admin-tools').evaluate(node => node.open), false);
             }
             await context.close();
             console.log(`${width}px passed: catalog, shared homepage info, selection/search retention, mobile return, type pagination, Taiwan progress, skin layout and overflow`);

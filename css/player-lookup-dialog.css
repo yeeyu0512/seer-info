@@ -4,19 +4,19 @@
 }
 
 .player-lookup-dialog, .lookup-explanation {
-    --text: #193852;
-    --text-secondary: #47647b;
-    --text-muted: #58748a;
+    --text: var(--night-ink, #193852);
+    --text-secondary: var(--night-secondary, #47647b);
+    --text-muted: var(--night-muted, #58748a);
     --primary: #007b8d;
-    --primary-light: #006e80;
-    --border: #dce8ef;
-    --surface-light: #f2f7fa;
-    --success: #087657;
-    --danger: #b82842;
+    --primary-light: var(--night-accent, #006e80);
+    --border: var(--night-edge, #dce8ef);
+    --surface-light: var(--night-field, #f2f7fa);
+    --success: var(--night-success, #087657);
+    --danger: var(--night-danger, #b82842);
     --pad: clamp(16px, 3vw, 24px);
-    color-scheme: light;
+    color-scheme: var(--site-scheme, light);
     color: var(--text);
-    background: white;
+    background: var(--night-panel, white);
     width: min(560px, 100vw - 24px);
     max-height: calc(100dvh - 32px);
     padding: var(--pad);
@@ -69,8 +69,8 @@
     .player-lookup-form > label { font-size: 14px; color: var(--text); font-weight: 700; }
     .player-region-note { grid-column: 1; font-size: 13px; }
     .player-lookup-input-row :is(input,select,.site-picker-trigger) {
-        background: #f5f8fb;
-        border: 1px solid #cfdfe9;
+        background: var(--night-page, #f5f8fb);
+        border: 1px solid var(--night-edge, #cfdfe9);
         color: var(--text);
         height: 44px;
         border-radius: 10px;
@@ -81,24 +81,24 @@
     .player-lookup-input-row .site-picker-trigger {
         padding-inline: 10px;
         @media (max-width: 480px) { padding-inline: 7px; gap: 4px; }
-        svg { color: #47647b; }
+        svg { color: var(--night-secondary, #47647b); }
         &:is(:hover,:focus-visible,[aria-expanded="true"]) {
-            background: #e6f6f8;
+            background: var(--night-field, #e6f6f8);
             border-color: #66b9c4;
             color: var(--primary-light);
         }
     }
     .site-picker-options {
-        background: white;
+        background: var(--night-panel, white);
         border: 1px solid var(--border);
         box-shadow: 0 8px 24px #16365220;
         button { color: var(--text); }
-        button:is(:hover,:focus-visible,[aria-selected=true]) { color: #006675; background: #def5f6; }
+        button:is(:hover,:focus-visible,[aria-selected=true]) { color: var(--night-accent, #006675); background: var(--night-accent-bg, #def5f6); }
     }
     .player-service-status {
         display: grid;
         grid-template-columns: repeat(2,minmax(0,1fr));
-        background: #f6f7fa;
+        background: var(--night-field, #f6f7fa);
         border-radius: 12px;
         padding: 12px 14px;
         gap: 12px;
@@ -114,7 +114,7 @@
         strong[data-state=pending]::before { background: #d1a13b; --lamp-ring: #f1dcad; }
         strong[data-state=error]::before { --lamp-ring: #f5c5cb; background: var(--danger); }
         strong[data-state=ok] {
-            color: #006939;
+            color: var(--night-success, #006939);
             &::before { background: #0bad53; box-shadow: 0 0 0 2px white, 0 0 0 3px #b6e6c8; }
             @media (prefers-reduced-motion: no-preference) {
                 &::before { animation: player-service-pulse 2s ease-out infinite; }
@@ -125,7 +125,7 @@
     }
     .player-result { margin: 0; border-top: 1px solid var(--border); container-type: inline-size; }
     .player-result-heading { margin: 0 0 16px; overflow-wrap: anywhere; }
-    .player-region-badge { background: #def5f6; border: 0; }
+    .player-region-badge { background: var(--night-accent-bg, #def5f6); border: 0; }
     .player-peak-modes {
         grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr));
         padding: 0;
@@ -186,7 +186,7 @@
         .player-lookup-card:has(.player-result:not([hidden])) {
             display: grid;
             grid-template-columns: 300px minmax(0,1fr);
-            .player-query { background: #f7fafc; border-right: 1px solid var(--border); }
+            .player-query { background: var(--night-field, #f7fafc); border-right: 1px solid var(--border); }
             .player-result { border: 0; }
             .player-service-status { grid-template-columns: 1fr; background: transparent; padding: 16px 0 0; border-top: 1px solid var(--border); border-radius: 0; }
         }

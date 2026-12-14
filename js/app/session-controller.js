@@ -9,14 +9,24 @@ export function createSessionController({
     defer = callback => setTimeout(callback, 0)
 }) {
     const adminTools = document.getElementById("admin-tools");
+    const avatar = adminTools.querySelector("summary");
     const adminLink = document.getElementById("admin-link");
     const logoutButton = document.getElementById("logout-button");
     const staffLoginTrigger = document.getElementById("staff-login-trigger");
     let administrator = false;
     let revision = 0;
 
-    function renderAccess(allowed) {
-        if (administrator !== allowed) adminTools.open = false;
+    function renderAccess(allowed, signedIn = false) {
+        if (!signedIn || administrator !== allowed) adminTools.open = false;
+        avatar.title = signedIn ? "站務選單" : "站務登入";
+        avatar.setAttribute("aria-label", avatar.title);
+        if (signedIn) {
+            avatar.removeAttribute("aria-haspopup");
+            avatar.removeAttribute("aria-controls");
+        } else {
+            avatar.setAttribute("aria-haspopup", "dialog");
+            avatar.setAttribute("aria-controls", "login-modal");
+        }
         administrator = allowed;
         adminLink.hidden = !allowed;
         logoutButton.hidden = !allowed;
@@ -28,7 +38,7 @@ export function createSessionController({
         try {
             const session = await getSession();
             const allowed = session ? (await isAdmin()) === true : false;
-            if (currentRevision === revision) renderAccess(allowed);
+            if (currentRevision === revision) renderAccess(allowed, Boolean(session));
         } catch (error) {
             if (currentRevision === revision) renderAccess(false);
             console.error("Staff session error:", error);

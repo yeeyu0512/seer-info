@@ -660,16 +660,16 @@ button:where(:hover:not(:disabled)),
 }
 
 .secondary-button {
-    border: 1px solid #dce7ee;
-    background: #eff5f9;
-    color: #23455d;
+    border: 1px solid var(--night-edge, #dce7ee);
+    background: var(--night-field, #eff5f9);
+    color: var(--night-ink, #23455d);
     box-shadow: none;
 }
 
 .secondary-button:where(:hover:not(:disabled)) {
-    background: #def4f6;
-    border-color: #8ad1d8;
-    color: #006273;
+    background: var(--night-accent-bg, #def4f6);
+    border-color: var(--night-accent, #8ad1d8);
+    color: var(--night-accent, #006273);
 }
 
 :where(button, .primary-button, .secondary-button):focus-visible {

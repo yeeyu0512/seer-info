@@ -4,10 +4,15 @@ import { createSessionController } from '../js/app/session-controller.js';
 
 function setup({ signedIn = false, admin = false } = {}) {
     const nodes = new Map(), calls = [], events = {};
+    const avatar = {
+        setAttribute(name, value) { this[name] = value; },
+        removeAttribute(name) { delete this[name]; }
+    };
     const document = { getElementById(id) {
         if (!nodes.has(id)) nodes.set(id, {
             hidden: id !== 'admin-tools' && id !== 'staff-login-trigger', open: false, value: '', textContent: '',
             classList: { remove() {} }, listeners: {},
+            querySelector: () => avatar,
             addEventListener(name, callback) { this.listeners[name] = callback; }
         });
         return nodes.get(id);
@@ -34,6 +39,8 @@ test('management remains hidden for guests and regular users, visible only to co
         }
         assert.equal(state.nodes.get('staff-login-trigger').hidden, visible);
         assert.equal(state.nodes.get('admin-tools').hidden, false);
+        const avatar = state.nodes.get('admin-tools').querySelector('summary');
+        assert.equal(avatar['aria-haspopup'], signedIn ? undefined : 'dialog');
     }
 });
 

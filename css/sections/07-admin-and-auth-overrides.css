@@ -52,7 +52,7 @@
     resize: vertical;
 }
 .taiwan-exclusions textarea:focus { outline: 2px solid var(--primary); outline-offset: 2px; }
-.taiwan-exclusions textarea[aria-invalid="true"] { border-color: #ff7f8d; }
+.taiwan-exclusions textarea[aria-invalid="true"] { border-color: var(--night-edge, #ff7f8d); }
 .taiwan-exclusions textarea:disabled { opacity: .55; cursor: not-allowed; }
 .taiwan-exclusions small { font-weight: 400; line-height: 1.6; }
 .taiwan-exclusions .taiwan-exclusions-note { margin: 14px 0 0; }
@@ -501,18 +501,18 @@ body.has-admin-confirm-modal {
 
 /* Auth modal refinement */
 #login-modal #login-section {
-    --text: #193852;
-    --text-secondary: #526c80;
-    --text-muted: #58748a;
+    --text: var(--night-ink, #193852);
+    --text-secondary: var(--night-muted, #526c80);
+    --text-muted: var(--night-muted, #58748a);
     color: var(--text);
-    color-scheme: light;
+    color-scheme: var(--site-scheme, light);
     scrollbar-color: #a4c4d2 white;
     scrollbar-width: thin;
     width: min(400px, 100%);
     padding: 24px;
     border: 0;
     border-radius: 18px;
-    background: white;
+    background: var(--night-panel, white);
     box-shadow: 0 20px 60px #102c4940;
     --login-pad: 24px;
     overflow-x: hidden;
@@ -572,7 +572,7 @@ body.has-admin-confirm-modal {
 
 #login-modal #auth-description {
     margin: 6px 0 0;
-    color: #526c80;
+    color: var(--night-muted, #526c80);
 }
 
 #login-modal .field-label {
@@ -582,12 +582,12 @@ body.has-admin-confirm-modal {
 #login-modal #login-section input {
     margin-top: 6px;
     padding: 11px 13px;
-    background: #f5f8fb;
-    border: 1px solid #d6e5ef;
+    background: var(--night-page, #f5f8fb);
+    border: 1px solid var(--night-edge, #d6e5ef);
     border-radius: 10px;
     color: var(--text);
     font-size: 16px;
-    &::placeholder { color: #658095; }
+    &::placeholder { color: var(--night-muted, #658095); }
     &:focus { border-color: #00859a; box-shadow: 0 0 0 3px #00859a20; outline: none; }
 }
 
@@ -604,7 +604,7 @@ body.has-admin-confirm-modal {
 
 #login-modal #login-message {
     margin: 7px 0 0;
-    color: #b02d46;
+    color: var(--night-danger, #b02d46);
     &:empty { display: none; }
 }
 

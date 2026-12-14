@@ -1,19 +1,19 @@
 /* Standalone changelog; use the same light panel as the other portal pages. */
 main.container > .changelog-panel {
-    --log-text: #19364f;
-    --log-muted: #526c80;
-    --log-accent: #007687;
-    --log-border: #dce8ef;
+    --log-text: var(--night-ink, #19364f);
+    --log-muted: var(--night-muted, #526c80);
+    --log-accent: var(--night-accent, #007687);
+    --log-border: var(--night-edge, #dce8ef);
     box-sizing: border-box;
     padding: clamp(16px, 3vw, 26px) clamp(16px, 2vw, 26px);
-    color-scheme: light;
+    color-scheme: var(--site-scheme, light);
 }
 
 /* Match the typography and divider of the training panel heading. */
 .changelog-heading {
     margin-bottom: 22px;
     padding-bottom: 20px;
-    border-bottom: 1px solid #e2eaf0;
+    border-bottom: 1px solid var(--night-edge, #e2eaf0);
 }
 @media (max-width: 760px) {
     .changelog-heading { margin-bottom: 16px; padding-bottom: 16px; }
@@ -54,16 +54,16 @@ main.container > .changelog-panel {
     box-sizing: border-box;
     border: 2px solid #7da1b4;
     border-radius: 50%;
-    background: #fff;
+    background: var(--night-panel, #fff);
 }
 .changelog-timeline > li:has(details[open])::after { background: var(--log-accent); border-color: var(--log-accent); }
 
 .changelog-timeline .changelog-entry {
-    background: #fff;
+    background: var(--night-panel, #fff);
     border: 1px solid var(--log-border);
     border-radius: 12px;
 }
-.changelog-timeline .changelog-entry[open] { border-color: #b9d6df; }
+.changelog-timeline .changelog-entry[open] { border-color: var(--night-edge, #b9d6df); }
 .changelog-entry > summary {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) 12px;
@@ -78,8 +78,8 @@ main.container > .changelog-panel {
     list-style: none;
 }
 .changelog-entry > summary::-webkit-details-marker { display: none; }
-.changelog-entry > summary:hover { background: #eff8fa; }
-.changelog-timeline .changelog-entry[open] summary { background: #f1f7fa; border-radius: 11px 11px 0 0; }
+.changelog-entry > summary:hover { background: var(--night-field, #eff8fa); }
+.changelog-timeline .changelog-entry[open] summary { background: var(--night-field, #f1f7fa); border-radius: 11px 11px 0 0; }
 .changelog-panel summary:focus-visible { outline: 2px solid var(--log-accent); outline-offset: 2px; }
 .changelog-timeline time { color: var(--log-muted); font-size: .81rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .changelog-title { font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
@@ -121,12 +121,12 @@ main.container > .changelog-panel {
 .changelog-archive {
     margin-top: 22px;
     padding-top: 18px;
-    border-top: 1px solid #e2eaf0;
+    border-top: 1px solid var(--night-edge, #e2eaf0);
 }
 .changelog-month-group { display: grid; gap: 8px; }
 .changelog-year + .changelog-year { margin-top: 8px; }
 .changelog-year, .changelog-month {
-    background: #f5f8fb;
+    background: var(--night-page, #f5f8fb);
     border: 1px solid var(--log-border);
     border-radius: 12px;
 }
@@ -146,7 +146,7 @@ main.container > .changelog-panel {
 }
 .changelog-year > summary { grid-template-columns: minmax(0, 1fr) 12px; }
 :is(.changelog-month, .changelog-year) > summary::-webkit-details-marker { display: none; }
-:is(.changelog-month, .changelog-year) > summary:hover { background: #eff8fa; }
+:is(.changelog-month, .changelog-year) > summary:hover { background: var(--night-field, #eff8fa); }
 .changelog-archive-count { white-space: nowrap; color: var(--log-muted); font-size: .81rem; font-weight: 500; }
 .changelog-disclosure[open] > summary > .changelog-arrow { transform: rotate(225deg); }
 .changelog-month-timeline { margin: 0 12px 12px; }

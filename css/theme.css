@@ -1,0 +1,63 @@
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --site-scheme: dark;
+    --night-page: #0c1622;
+    --night-panel: #152435;
+    --night-field: #1e3145;
+    --night-edge: #354c61;
+    --night-ink: #edf5fc;
+    --night-secondary: #ccdeed;
+    --night-muted: #a9bfd3;
+    --night-accent: #64dce6;
+    --night-accent-bg: #16404d;
+    --night-link: #94caff;
+    --night-success: #79e2ae;
+    --night-warning: #ffca83;
+    --night-warning-bg: #443523;
+    --night-danger: #ff9da9;
+    --night-danger-bg: #482938;
+    background: var(--night-page);
+}
+
+#theme-toggle > svg {
+    grid-area: 1 / 1;
+    pointer-events: none;
+    opacity: 1;
+    transform: rotate(0) scale(1);
+}
+
+:root[data-theme="dark"] #theme-toggle > svg:not(.theme-sun),
+:root:not([data-theme="dark"]) #theme-toggle > .theme-sun {
+    opacity: 0;
+    transform: rotate(var(--exit-angle, 100deg)) scale(.35);
+}
+
+#theme-toggle > .theme-sun {
+    --exit-angle: -100deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    :root #theme-toggle {
+        transition: scale 280ms cubic-bezier(.2, 1.7, .4, 1);
+    }
+
+    :root #theme-toggle:active {
+        scale: .9;
+        transition-duration: 80ms;
+    }
+
+    #theme-toggle > svg {
+        transition: transform 420ms cubic-bezier(.2, 1.45, .4, 1), opacity 160ms ease-out 70ms;
+    }
+
+    :root[data-theme="dark"] #theme-toggle > svg:not(.theme-sun),
+    :root:not([data-theme="dark"]) #theme-toggle > .theme-sun {
+        transition: transform 210ms ease-in, opacity 140ms ease-in;
+    }
+}
+
+:root body[data-page] .primary-main-tabs > #theme-toggle:hover,
+:root body[data-page] .primary-main-tabs > #admin-tools:not([open]) > summary:hover {
+    color: var(--night-accent, #006273);
+    background: var(--night-accent-bg, #e2f6f8);
+}

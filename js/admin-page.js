@@ -1,4 +1,6 @@
 import { createAdminDialogs } from "./admin/confirm-dialog.js";
+import { initHeader } from "./app/header.js";
+initHeader();
 import { initSelectionPickers } from "./shared/selection-picker.js";
 initSelectionPickers();
 import { createAdminServerSettings } from "./admin/server-settings.js";

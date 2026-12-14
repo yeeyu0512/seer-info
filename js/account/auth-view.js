@@ -24,9 +24,13 @@ export function createAuthView({ login, onAuthenticated, document = globalThis.d
             if (!opener?.hidden) opener?.focus?.({ preventScroll: true });
         }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180);
     }
-    document.getElementById("staff-login-trigger")?.addEventListener("click", event => {
-        openLoginModal(event.currentTarget.closest("details")?.querySelector("summary"));
+    const avatar = document.getElementById("admin-tools").querySelector("summary");
+    avatar.addEventListener("click", event => {
+        if (avatar.getAttribute("aria-haspopup") !== "dialog") return;
+        event.preventDefault();
+        openLoginModal(avatar);
     });
+    document.getElementById("staff-login-trigger")?.addEventListener("click", () => openLoginModal(avatar));
     loginModal.addEventListener("keydown", event => {
         if (event.key === "Escape") closeLoginModal();
     });

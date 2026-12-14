@@ -1,24 +1,24 @@
 /* Standalone console, shared portal palette and the original admin scene. */
 body.admin-console {
-    --text: #19364f;
-    --text-secondary: #48647b;
-    --text-muted: #567187;
+    --text: var(--night-ink, #19364f);
+    --text-secondary: var(--night-secondary, #48647b);
+    --text-muted: var(--night-muted, #567187);
     --primary: #007b8d;
-    --primary-light: #007486;
-    --border: #dbe7ef;
-    --bg-secondary: #f5f9fc;
+    --primary-light: var(--night-accent, #007486);
+    --border: var(--night-edge, #dbe7ef);
+    --bg-secondary: var(--night-field, #f5f9fc);
     --shadow: 0 5px 20px #1938560c;
-    --danger: #bc3345;
-    color-scheme: light;
+    --danger: var(--night-danger, #bc3345);
+    color-scheme: var(--site-scheme, light);
     color: var(--text);
-    background: linear-gradient(#102b50a8, #24507933 100px, #f5f8fb 325px),
-        url("../assets/site/background-scene-1718.png") center top / 100% 330px no-repeat, #f5f8fb;
+    background: linear-gradient(#102b50a8, #24507933 100px, var(--night-page, #f5f8fb) 325px),
+        url("../assets/site/background-scene-1718.png") center top / 100% 330px no-repeat, var(--night-page, #f5f8fb);
     @media (max-width: 760px) { background-size: auto, auto 330px; }
     &::before, &::after { display: none; }
     & [hidden] { display: none !important; }
     .header-inner, main.container, .site-footer { width: min(1200px,92%); max-width: none; margin-inline: auto; padding-inline: 0; }
-    .site-header { background: white; border-bottom: 1px solid var(--border); box-shadow: var(--shadow); }
-    .header-inner { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding-block: 8px; gap: 10px; }
+    .site-header { background: var(--night-panel, white); border-bottom: 1px solid var(--border); box-shadow: var(--shadow); }
+    .header-inner { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; min-height: 64px; padding-block: 8px; gap: 10px; }
     .logo { color: var(--text); text-shadow: none; font-size: 17px; }
     .logo-mark { width: 32px; height: 32px; }
     .main-tabs { background: none; border: 0; padding: 0; margin: 0; box-shadow: none; width: auto; display: flex; gap: 6px; }
@@ -27,13 +27,13 @@ body.admin-console {
         display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
     }
     .workspace-heading {
-        padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid #e2eaf0;
+        padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--night-edge, #e2eaf0);
         h1 { font-size: clamp(19px,2vw,23px); margin: 0 0 6px; color: var(--text); }
         p { color: var(--text-muted); margin: 0; font-size: 14px; line-height: 1.6; }
     }
     .pool-toolbar .competitive-server-control { margin: 0; }
     #admin-workspace, .admin-login-panel, .access-denied, .admin-confirm-dialog {
-        border: 1px solid var(--border); border-radius: 16px; background: white; box-shadow: var(--shadow);
+        border: 1px solid var(--border); border-radius: 16px; background: var(--night-panel, white); box-shadow: var(--shadow);
     }
     .panel::before, .panel::after, .main-tab::after { display: none; }
     #admin-workspace, .access-denied { padding: clamp(14px,2vw,26px); }
@@ -41,61 +41,117 @@ body.admin-console {
     .panel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; border: 0; padding: 0; }
     .panel-title { color: var(--text); font-size: 21px; margin: 0; }
     .panel-description { color: var(--text-muted); font-size: 14px; margin: 5px 0 0; line-height: 1.6; }
-    .admin-tool-tabs { width: fit-content; background: #edf4f8; border-radius: 12px; padding: 4px; margin: 0; }
+    .admin-tool-tabs { width: fit-content; background: var(--night-field, #edf4f8); border-radius: 12px; padding: 4px; margin: 0; }
     button, .main-tab, .admin-action-button, .admin-login-form button[type="submit"] {
         background: var(--primary); color: white; border: 1px solid transparent; box-shadow: none;
         min-height: 40px; padding: 8px 14px; border-radius: 9px; font-size: 14px; font-weight: 600;
         transform: none; text-shadow: none; line-height: 1.4;
         transition: background-color .16s, border-color .16s, color .16s;
-        &:where(:hover:not(:disabled)) { border-color: #70c3cd; transform: none; box-shadow: none; }
+        &:where(:hover:not(:disabled)) { border-color: var(--night-edge, #70c3cd); transform: none; box-shadow: none; }
         &:disabled { opacity: .52; cursor: not-allowed; }
     }
     :is(.main-tab,.admin-action-button,.admin-login-footnote) { display: inline-flex; gap: 7px; justify-content: center; align-items: center; }
-    .primary-main-tabs .nav-action { flex: none; width: auto; min-width: 0; }
+    .logo .console-badge {
+        background: var(--night-accent-bg, #e2f6f8);
+        color: var(--night-accent, #006273);
+        padding: 4px 7px;
+        border-radius: 6px;
+        font-weight: 600;
+        line-height: 1.3;
+        font-size: 12px;
+        letter-spacing: normal;
+    }
+    .site-header .primary-main-tabs {
+        align-items: center;
+        flex-wrap: nowrap;
+        overflow: visible;
+        .nav-action {
+            flex: none;
+            min-height: 36px;
+            padding: 0 10px;
+            gap: 6px;
+            color: var(--text);
+            border-radius: 9px;
+        }
+        #admin-tools:has(#logout-button[hidden]) { display: none; }
+        #admin-tools > summary, #theme-toggle {
+            display: grid;
+            place-items: center;
+            box-sizing: border-box;
+            width: 36px;
+            height: 36px;
+            min-height: 36px;
+            padding: 0;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--night-field, #f3f7fa);
+            color: var(--night-secondary, #395974);
+            cursor: pointer;
+        }
+        .nav-action:hover, #admin-tools[open] > summary, #admin-tools > summary:hover, #theme-toggle:hover {
+            background: var(--night-accent-bg, #e2f6f8);
+            color: var(--night-accent, #006273);
+        }
+        .admin-nav-menu {
+            background: var(--night-panel, white);
+            border-color: var(--border);
+            box-shadow: 0 8px 24px #07132126;
+        }
+        #logout-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            border: none;
+            border-radius: 7px;
+            margin: 0;
+            &:not(:hover) { background: transparent; }
+        }
+    }
     .main-tab:not(.is-active) { background: transparent; color: var(--text-secondary); }
-    .secondary-button, .competitive-pool-type-tab:not(.is-active) { background: #eef5f9; color: #284e66; border-color: var(--border); }
+    .secondary-button, .competitive-pool-type-tab:not(.is-active) { background: var(--night-field, #eef5f9); color: var(--night-secondary, #284e66); border-color: var(--border); }
     :is(.main-tab,.competitive-pool-type-tab):not(.is-active):hover,
     .secondary-button:hover:not(:disabled), .site-picker-trigger:hover:not(:disabled) {
-        background: #def4f6; color: #006273; border-color: #8ad1d8;
+        background: var(--night-accent-bg, #def4f6); color: var(--night-accent, #006273); border-color: var(--night-edge, #8ad1d8);
     }
     :is(.main-tab,.competitive-pool-type-tab).is-active:hover,
     .admin-action-button:not(.danger-button):hover:not(:disabled),
     .admin-login-form button[type="submit"]:hover:not(:disabled) {
-        background: var(--primary); color: white; border-color: #70c3cd;
+        background: var(--primary); color: white; border-color: var(--night-edge, #70c3cd);
     }
-    .danger-button, #logout-button { background: #fff3f4; border-color: #f7d9de; color: var(--danger); }
-    :is(.danger-button,#logout-button):hover:not(:disabled) { color: #b32439; background: #ffe6ea; border-color: #f5b1bd; }
+    .danger-button, #logout-button { background: var(--night-danger-bg, #fff3f4); border-color: var(--night-edge, #f7d9de); color: var(--danger); }
+    :is(.danger-button,#logout-button):hover:not(:disabled) { color: var(--night-danger, #b32439); background: var(--night-danger-bg, #ffe6ea); border-color: var(--night-edge, #f5b1bd); }
     #close-competitive-pool-preview-button { color: white; background: #ce4052; }
     #close-competitive-pool-preview-button:hover { background: #bf253b; color: white; border-color: transparent; }
     #close-competitive-pool-preview-button { width: 36px; min-height: 36px; padding: 0; font-size: 22px; }
     :is(label,legend,h3,.admin-confirm-dialog h2) { color: var(--text); }
     main :is(input,textarea,select,.site-picker-trigger,.admin-login-field input,.admin-form input,.admin-page textarea) {
-        border: 1px solid var(--border); border-radius: 9px; background: #f6f9fc; color: var(--text);
+        border: 1px solid var(--border); border-radius: 9px; background: var(--night-field, #f6f9fc); color: var(--text);
         min-width: 0; max-width: 100%; min-height: 42px; box-shadow: none; font-size: 14px;
-        &::placeholder { color: #73889a; }
-        &:focus, &[aria-expanded="true"] { background: white; border-color: #249bac; box-shadow: 0 0 0 3px #007b8d17; }
+        &::placeholder { color: var(--night-muted, #73889a); }
+        &:focus, &[aria-expanded="true"] { background: var(--night-panel, white); border-color: var(--night-edge, #249bac); box-shadow: 0 0 0 3px #007b8d17; }
     }
-    .site-picker-options { background: white; box-shadow: 0 8px 28px #153a5224; }
-    .site-picker-options button { color: var(--text); background: white; font-weight: 400; }
-    .site-picker-options button:is(:hover,:focus-visible,[aria-selected="true"]) { color: #006675; background: #e3f6f8; }
+    .site-picker-options { background: var(--night-panel, white); box-shadow: 0 8px 28px #153a5224; }
+    .site-picker-options button { color: var(--text); background: var(--night-panel, white); font-weight: 400; }
+    .site-picker-options button:is(:hover,:focus-visible,[aria-selected="true"]) { color: var(--night-accent, #006675); background: var(--night-accent-bg, #e3f6f8); }
     .competitive-server-control { justify-content: start; gap: 12px; }
     .competitive-server-control .site-picker-trigger { width: 130px; }
     .competitive-pool-admin-list { gap: 0; margin-top: 14px; border: 1px solid var(--border); border-radius: 12px; overflow: auto; max-height: 440px; }
-    .competitive-pool-admin-item { border: none; border-radius: 0; padding: 14px 16px; background: white; }
+    .competitive-pool-admin-item { border: none; border-radius: 0; padding: 14px 16px; background: var(--night-panel, white); }
     .competitive-pool-admin-item + .competitive-pool-admin-item { border-top: 1px solid var(--border); }
-    .competitive-pool-admin-item:hover { background: #f7fafc; }
+    .competitive-pool-admin-item:hover { background: var(--night-field, #f7fafc); }
     .competitive-pool-admin-details > span { text-wrap: balance; font-size: 13px; font-variant-numeric: tabular-nums; }
-    .competitive-pool-period-status { border: none; color: #566f83; background: #edf3f7; border-radius: 20px; font-size: 12px; padding: 5px 11px; }
-    .competitive-pool-period-status[data-state="active"] { background: #ddf7ed; color: #007654; }
-    .competitive-pool-period-status[data-state="upcoming"] { background: #e4f2ff; color: #215b99; }
+    .competitive-pool-period-status { border: none; color: var(--night-muted, #566f83); background: var(--night-field, #edf3f7); border-radius: 20px; font-size: 12px; padding: 5px 11px; }
+    .competitive-pool-period-status[data-state="active"] { background: var(--night-accent-bg, #ddf7ed); color: var(--night-accent, #007654); }
+    .competitive-pool-period-status[data-state="upcoming"] { background: var(--night-accent-bg, #e4f2ff); color: var(--night-ink, #215b99); }
     .editor-divider { height: 1px; background: var(--border); margin: 22px 0; }
     .editor-header-actions, .competitive-pet-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .taiwan-seer-settings-form { max-width: none; width: 100%; }
     .taiwan-progress-settings, .competitive-pool-import-form, .competitive-pool-group, .seer-pet-preview, .empty-state {
-        background: #f5f9fc; border-color: var(--border); color: var(--text-secondary);
+        background: var(--night-field, #f5f9fc); border-color: var(--border); color: var(--text-secondary);
     }
     .taiwan-progress-fields { flex-basis: 58%; }
-    .taiwan-progress-fields input, .competitive-pool-import-form textarea { background: white; }
+    .taiwan-progress-fields input, .competitive-pool-import-form textarea { background: var(--night-panel, white); }
     .taiwan-exclusions-grid small, .character-import-form label span, .admin-login-footnote, .admin-confirm-dialog p { color: var(--text-muted); }
     .form-message:empty { display: none; }
     .admin-login-panel { margin: 12px auto 0; padding: clamp(20px,4vw,32px); }
@@ -104,20 +160,20 @@ body.admin-console {
     .admin-login-kicker { color: var(--primary-light); }
     .admin-login-footnote { width: 100%; border-color: var(--border); }
     .admin-confirm-modal { background: #102c4966; backdrop-filter: blur(5px); }
-    & * { scrollbar-color: #b4cddc transparent; }
-    .competitive-server-badge { color: #006b66; background: #e2f6f2; border-color: #bae8e0; }
-    .competitive-server-badge[data-server="cn"] { color: #965020; background: #fff2df; border-color: #f5dab3; }
+    & * { scrollbar-color: var(--night-edge, #b4cddc) transparent; }
+    .competitive-server-badge { color: var(--night-accent, #006b66); background: var(--night-accent-bg, #e2f6f2); border-color: var(--night-edge, #bae8e0); }
+    .competitive-server-badge[data-server="cn"] { color: var(--night-warning, #965020); background: var(--night-warning-bg, #fff2df); border-color: var(--night-edge, #f5dab3); }
     .competitive-pool-editor { scroll-margin-top: 70px; }
     .competitive-pool-character-form { grid-template-columns: minmax(0,1fr) minmax(240px,1fr) auto; }
     .competitive-pool-type-tab.is-active { background: var(--primary); color: white; }
     .competitive-pool-type-count { color: inherit; background: #789baa25; }
     #competitive-pool-preview-list .competitive-pool-pet {
-        background: #f5f8fb;
-        border-color: #dce8ef;
+        background: var(--night-page, #f5f8fb);
+        border-color: var(--night-edge, #dce8ef);
         box-shadow: none;
         .character-portrait { filter: none; box-shadow: none; }
         &::before { background: transparent; }
-        &:hover { background: #e8f7f9; border-color: #75c8d5; }
+        &:hover { background: var(--night-accent-bg, #e8f7f9); border-color: var(--night-edge, #75c8d5); }
         .character-name { color: var(--text); }
         .character-id { color: var(--text-secondary); }
     }
@@ -127,9 +183,9 @@ body.admin-console {
         gap: 8px;
         > span { margin-left: auto; }
         .clear-pool-group {
-            color: #b32439; background: #fff4f5; border-color: #f5d7dc;
+            color: var(--night-danger, #b32439); background: var(--night-danger-bg, #fff4f5); border-color: var(--night-edge, #f5d7dc);
             font-size: 13px; min-height: 34px; padding: 5px 10px;
-            &:hover:not(:disabled) { background: #ffe6ea; border-color: #efaeb7; }
+            &:hover:not(:disabled) { background: var(--night-danger-bg, #ffe6ea); border-color: var(--night-edge, #efaeb7); }
         }
     }
     .competitive-pool-character-list {
@@ -147,9 +203,9 @@ body.admin-console {
             grid-template-areas: "portrait name remove" "portrait id remove";
             gap: 2px 4px;
             padding: 10px 2px 10px 6px;
-            background: white;
+            background: var(--night-panel, white);
             border-color: var(--border);
-            &:hover, &:focus-within { border-color: #8bcbd4; }
+            &:hover, &:focus-within { border-color: var(--night-edge, #8bcbd4); }
             > img { grid-area: portrait; width: 40px; height: 40px; }
             &:has(img[hidden]) { grid-template-columns: 0 minmax(0, 1fr) 36px; }
             > strong {
@@ -162,11 +218,11 @@ body.admin-console {
             }
             > .delete-character-button {
                 grid-area: remove; min-width: 34px; min-height: 34px; height: 34px; padding: 0;
-                background: transparent; color: #c64052; font-size: 18px;
+                background: transparent; color: var(--night-danger, #c64052); font-size: 18px;
                 border: 0; border-radius: 50%;
                 &:hover, &:focus-visible {
                     background: radial-gradient(circle, #ffebee 14px, transparent 15px);
-                    color: #af2035;
+                    color: var(--night-danger, #af2035);
                 }
                 &:focus-visible { outline: 2px solid #c64052; }
             }
@@ -174,15 +230,15 @@ body.admin-console {
     }
     .pool-date-time-control .site-picker-trigger { padding-inline: 8px; gap: 4px; }
     .admin-form .pool-date-field::after { filter: grayscale(1) brightness(.6); pointer-events: none; }
-    .competitive-pool-group.is-banned h4 { color: #b92e46; }
-    .competitive-pool-group.is-restricted h4 { color: #92520e; }
-    .competitive-pool-group.is-semi-restricted h4 { color: #2860a4; }
+    .competitive-pool-group.is-banned h4 { color: var(--night-danger, #b92e46); }
+    .competitive-pool-group.is-restricted h4 { color: var(--night-warning, #92520e); }
+    .competitive-pool-group.is-semi-restricted h4 { color: var(--night-secondary, #2860a4); }
     .flatpickr-calendar {
-        background: white; border-color: var(--border); box-shadow: 0 6px 30px #14304724;
+        background: var(--night-panel, white); border-color: var(--border); box-shadow: 0 6px 30px #14304724;
         &.arrowTop::before { border-bottom-color: var(--border); }
-        &.arrowTop::after { border-bottom-color: white; }
+        &.arrowTop::after { border-bottom-color: var(--night-panel, white); }
         &.arrowBottom::before { border-top-color: var(--border); }
-        &.arrowBottom::after { border-top-color: white; }
+        &.arrowBottom::after { border-top-color: var(--night-panel, white); }
         .flatpickr-month, .flatpickr-current-month { height: 44px; }
         .flatpickr-current-month {
             display: flex; justify-content: center; align-items: center; gap: 6px;
@@ -197,12 +253,12 @@ body.admin-console {
             box-sizing: border-box; width: 100%; padding: 0 18px 0 5px;
             font-variant-numeric: tabular-nums; text-align: center;
         }
-        .flatpickr-current-month :is(select,.numInputWrapper):hover { background: #def4f6; }
+        .flatpickr-current-month :is(select,.numInputWrapper):hover { background: var(--night-accent-bg, #def4f6); }
         .flatpickr-months :is(.flatpickr-prev-month,.flatpickr-next-month) { height: 44px; padding: 14px; }
     }
     .flatpickr-calendar .flatpickr-day.selected { background: var(--primary); color: white; border-color: var(--primary); }
-    .flatpickr-calendar .flatpickr-day:is(.nextMonthDay,.prevMonthDay) { color: #758da1; }
-    .flatpickr-calendar .flatpickr-monthDropdown-months option { background: white; color: var(--text); }
+    .flatpickr-calendar .flatpickr-day:is(.nextMonthDay,.prevMonthDay) { color: var(--night-muted, #758da1); }
+    .flatpickr-calendar .flatpickr-monthDropdown-months option { background: var(--night-panel, white); color: var(--text); }
     @media (min-width: 980px) {
         #competitive-pool-form { grid-template-columns: 2fr 1fr 3fr; }
         #competitive-pool-form .competitive-pool-generated-title { grid-column: auto; }
@@ -219,7 +275,8 @@ body.admin-console {
         .logo { font-size: 14px; gap: 5px; white-space: nowrap; }
         .logo-mark { width: 24px; height: 24px; }
         .primary-main-tabs { flex: none; min-width: 0; gap: 4px; }
-        .primary-main-tabs .nav-action { padding-inline: 8px; font-size: 13px; gap: 4px; }
+        .site-header .primary-main-tabs .nav-action { width: 36px; padding: 0; justify-content: center; }
+        .primary-main-tabs .nav-action span { display: none; }
         .workspace-heading { padding-bottom: 14px; margin-bottom: 14px; }
         .admin-tool-tabs { width: 100%; }
         .pool-toolbar { gap: 6px; }
@@ -241,21 +298,24 @@ body.admin-console {
         .admin-form .pool-date-field input.input { padding-right: 5px; }
     }
     @media (max-width: 380px) {
-        .primary-main-tabs svg { display: none; }
         .admin-tool-tabs svg { display: none; }
         .competitive-pool-type-tabs { gap: 3px; }
+    }
+    @media (max-width: 360px) {
+        .logo { font-size: 13px; gap: 3px; }
+        .logo .console-badge { padding-inline: 4px; }
     }
 }
 
 .admin-console #removal-preference,
 .admin-console #removal-notice {
-    display: flex; align-items: center; gap: 8px; color: #405d73;
+    display: flex; align-items: center; gap: 8px; color: var(--night-secondary, #405d73);
     font-size: 14px; margin: 14px 0; cursor: pointer;
 }
 .admin-console #skip-removal-confirm {
-    width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: #007b8d;
+    width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--night-accent, #007b8d);
 }
 .admin-console #removal-notice {
     cursor: auto; justify-content: space-between; flex-wrap: wrap;
-    background: #fff7e9; color: #805115; border-radius: 10px; padding: 10px 14px;
+    background: var(--night-warning-bg, #fff7e9); color: var(--night-warning, #805115); border-radius: 10px; padding: 10px 14px;
 }

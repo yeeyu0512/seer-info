@@ -26,7 +26,8 @@
     position: relative;
     height: 220px;
     overflow: hidden;
-    background: #10212e;
+    background: var(--night-field, #e7eff6);
+    color: var(--night-secondary, #405e76);
 }
 
 .home-carousel-slide {
@@ -58,7 +59,7 @@
     display: grid;
     place-items: center;
     height: 100%;
-    color: var(--text-secondary);
+    color: inherit;
     font-size: 13px;
     letter-spacing: .08em;
 }
@@ -687,7 +688,7 @@
 
 #home-section .home-news-heading .home-news-source:hover {
     color: #edf6fa;
-    border-color: #83c8dc;
+    border-color: var(--night-edge, #83c8dc);
     background: #253e52;
 }
 
@@ -776,10 +777,10 @@
     max-width: min(240px, 66cqw);
     box-sizing: border-box;
     padding: 10px 13px;
-    border: 1px solid #c9e1eb;
+    border: 1px solid var(--night-edge, #c9e1eb);
     border-radius: 11px;
-    background: white;
-    color: #284b64;
+    background: var(--night-panel, white);
+    color: var(--night-ink, #284b64);
     box-shadow: 0 5px 18px #16365221;
     font-size: 13px;
     font-weight: 400;
@@ -803,8 +804,8 @@
     margin-inline: 22px;
     width: 10px;
     height: 10px;
-    background: white;
-    border: solid #c9e1eb;
+    background: var(--night-panel, white);
+    border: solid var(--night-edge, #c9e1eb);
     border-width: 0 1px 1px 0;
     transform: translateY(-50%) rotate(45deg);
 }
@@ -1036,7 +1037,7 @@
 .home-bot-mini-actions { display: flex; flex-direction: column; gap: 6px; }
 #home-section .home-bot-mini-actions a, #home-section .home-bot-mini-actions button { display: block; margin: 0; padding: 4px 8px; min-height: 24px; box-sizing: border-box; border: 1px solid #435d72; border-radius: 4px; background: #36586c; color: #e5f8fb; font-size: 10px; font-weight: 600; line-height: 1.4; text-decoration: none; text-align: center; box-shadow: none; transform: none; cursor: pointer; }
 #home-section .home-bot-mini-actions a { background: #007b8d; border-color: #44bfd0; }
-#home-section .home-bot-mini-actions :hover { border-color: #83c8dc; }
+#home-section .home-bot-mini-actions :hover { border-color: var(--night-edge, #83c8dc); }
 #home-section .home-bot-mini-actions :focus-visible { outline: 2px solid #83c8dc; outline-offset: 2px; }
 #bot-guide { width: min(520px, calc(100vw - 32px)); }
 .bot-guide-body p { margin: 12px 0; color: #c0cddc; font-size: 13px; line-height: 1.7; }

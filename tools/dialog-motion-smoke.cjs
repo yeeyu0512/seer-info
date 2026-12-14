@@ -19,7 +19,7 @@ const server = http.createServer((req, res) => {
         const widths = process.env.PET_SMOKE_WIDTHS ? process.env.PET_SMOKE_WIDTHS.split(',').map(Number) : [1440, 1024, 390, 320];
         for (const width of widths) {
             const apiRequests = [];
-            const context = await browser.newContext({ viewport: { width, height: width > 900 ? 640 : width < 350 ? 740 : 844 }, reducedMotion: 'no-preference' });
+            const context = await browser.newContext({ colorScheme: process.env.SMOKE_THEME || 'light', viewport: { width, height: width > 900 ? 640 : width < 350 ? 740 : 844 }, reducedMotion: 'no-preference' });
             await context.route('**/*', async route => {
                 const url = new URL(route.request().url());
                 if (url.origin === base) return route.continue();
@@ -45,47 +45,57 @@ const server = http.createServer((req, res) => {
                 return route.abort();
             });
             const page = await context.newPage();
-            await page.goto(`${base}/index.html?tab=skin`, {waitUntil:'networkidle'});
-            await page.evaluate(async () => {
-                const {openDialog, closeDialog} = await import('/js/shared/dialog-motion.js');
-                window.motion = {openDialog, closeDialog};
-            });
-            await page.locator('[data-main-target="training"]').evaluate(button => button.click());
-            await page.locator('.training-pet-dialog').waitFor({state:'attached'});
-            await page.locator('[data-main-target="damage"]').evaluate(button => button.click());
-            await page.locator('.damage-type-dialog').waitFor({state:'attached'});
-            const ids = await page.locator('dialog').evaluateAll(items => items.map((item, index) => item.id ||= `motion-qa-${index}`));
-            for (const id of ids) {
-                const result = await page.evaluate(async id => {
-                    const dialog = document.getElementById(id);
-                    motion.openDialog(dialog);
-                    const enter = getComputedStyle(dialog).animationName;
-                    const backdrop = getComputedStyle(dialog, '::backdrop').animationName;
-                    motion.closeDialog(dialog);
-                    return {enter, backdrop, exit:getComputedStyle(dialog).animationName, stillOpen:dialog.open};
-                }, id);
-                assert.equal(result.enter, 'modal-content-in', id);
-                assert.equal(result.backdrop, 'modal-backdrop-in', id);
-                assert.equal(result.exit, 'modal-content-out', id);
-                assert.equal(result.stillOpen, true, id);
-                await page.waitForFunction(id => !document.getElementById(id).open, id);
-            }
-            for (const [id, closeId] of [
-                ['login-modal','login-close'],
-                ['seer-pet-info-modal','seer-pet-info-close'],
-                ['seer-related-skins-modal','seer-related-skins-close'],
-                ['seer-external-link-modal','seer-external-link-cancel'],
-                ['seer-pet-type-modal','seer-pet-type-close'],
-                ['type-calc-modal','type-calc-modal-close']
-            ]) {
-                await page.evaluate(id => {document.getElementById(id).hidden=false;}, id);
-                const content = id === 'login-modal' ? '#login-section' : '.admin-confirm-dialog';
-                assert.equal(await page.locator(`#${id}`).evaluate(el=>getComputedStyle(el).animationName),'modal-backdrop-in');
-                assert.equal(await page.locator(`#${id} ${content}`).evaluate(el=>getComputedStyle(el).animationName),'modal-content-in');
-                await page.locator(`#${closeId}`).evaluate(button=>button.click());
-                assert.equal(await page.locator(`#${id}`).evaluate(el=>getComputedStyle(el).animationName),'modal-backdrop-out');
-                assert.equal(await page.locator(`#${id} ${content}`).evaluate(el=>getComputedStyle(el).animationName),'modal-content-out');
-                await page.locator(`#${id}`).waitFor({state:'hidden'});
+            let dialogCount = 0;
+            for (const file of ['training', 'damage', 'skin', 'pet', 'types']) {
+                await page.goto(base + '/' + file + '.html', { waitUntil: 'networkidle' });
+                if (file === 'training') await page.locator('.training-pet-dialog').waitFor({state:'attached'});
+                if (file === 'damage') {
+                    await page.locator('#tools-nav summary').click();
+                    await page.locator('#tools-nav [data-main-target="damage"]').click();
+                    await page.locator('#damage-maintenance').waitFor();
+                    await page.keyboard.press('Escape');
+                    await page.locator('#damage-maintenance').waitFor({ state: 'hidden' });
+                }
+                await page.evaluate(async () => {
+                    const {openDialog, closeDialog} = await import('/js/shared/dialog-motion.js');
+                    window.motion = {openDialog, closeDialog};
+                });
+                const ids = await page.locator('dialog').evaluateAll(items => items.map((item, index) => item.id ||= `motion-qa-${index}`));
+                for (const id of ids) {
+                    const result = await page.evaluate(async id => {
+                        const dialog = document.getElementById(id);
+                        motion.openDialog(dialog);
+                        const enter = getComputedStyle(dialog).animationName;
+                        const backdrop = getComputedStyle(dialog, '::backdrop').animationName;
+                        motion.closeDialog(dialog);
+                        return {enter, backdrop, exit:getComputedStyle(dialog).animationName, stillOpen:dialog.open};
+                    }, id);
+                    assert.equal(result.enter, 'modal-content-in', id);
+                    assert.equal(result.backdrop, 'modal-backdrop-in', id);
+                    assert.equal(result.exit, 'modal-content-out', id);
+                    assert.equal(result.stillOpen, true, id);
+                    await page.waitForFunction(id => !document.getElementById(id).open, id);
+                }
+                dialogCount += ids.length;
+                if (file !== 'pet' && file !== 'types') continue;
+                for (const [id, closeId] of [
+                    ['login-modal','login-close'],
+                    ['seer-pet-info-modal','seer-pet-info-close'],
+                    ['seer-related-skins-modal','seer-related-skins-close'],
+                    ['seer-external-link-modal','seer-external-link-cancel'],
+                    ['seer-pet-type-modal','seer-pet-type-close'],
+                    ['type-calc-modal','type-calc-modal-close']
+                ]) {
+                    if ((id === 'type-calc-modal') !== (file === 'types')) continue;
+                    await page.evaluate(id => {document.getElementById(id).hidden=false;}, id);
+                    const content = id === 'login-modal' ? '#login-section' : '.admin-confirm-dialog';
+                    assert.equal(await page.locator(`#${id}`).evaluate(el=>getComputedStyle(el).animationName),'modal-backdrop-in');
+                    assert.equal(await page.locator(`#${id} ${content}`).evaluate(el=>getComputedStyle(el).animationName),'modal-content-in');
+                    await page.locator(`#${closeId}`).evaluate(button=>button.click());
+                    assert.equal(await page.locator(`#${id}`).evaluate(el=>getComputedStyle(el).animationName),'modal-backdrop-out');
+                    assert.equal(await page.locator(`#${id} ${content}`).evaluate(el=>getComputedStyle(el).animationName),'modal-content-out');
+                    await page.locator(`#${id}`).waitFor({state:'hidden'});
+                }
             }
             console.log(`${width}px: 6 custom overlays enter/exit passed`);
             await page.evaluate(async () => {
@@ -129,7 +139,7 @@ const server = http.createServer((req, res) => {
             assert.equal(await page.locator('#motion-test-outer').evaluate(el=>getComputedStyle(el).animationName),'none');
             await page.evaluate(() => motion.closeDialog(document.querySelector('#motion-test-outer')));
             assert.equal(await page.locator('#motion-test-outer').evaluate(el=>el.open),false);
-            console.log(`${width}px: ${ids.length} native dialogs enter/exit, Escape, nested focus, reopen and reduced motion passed`);
+            console.log(`${width}px: ${dialogCount} native dialogs enter/exit, Escape, nested focus, reopen and reduced motion passed`);
             await context.close();
         }
     } finally { await browser?.close(); server.close(); }

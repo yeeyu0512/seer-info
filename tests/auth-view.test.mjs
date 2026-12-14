@@ -15,6 +15,13 @@ function setup(login = async () => ({ error: null })) {
             addEventListener(name, callback) { this.events[name] = callback; },
             focus() { this.focused = true; }
         }]));
+    const avatar = {
+        getAttribute: name => avatar[name],
+        'aria-haspopup': 'dialog',
+        addEventListener(name, handler) { this[name] = handler; },
+        focus() { this.focused = true; }
+    };
+    nodes.set('admin-tools', { querySelector: () => avatar });
     const calls = [];
     const view = createAuthView({
         document: { getElementById(id) { assert.ok(nodes.has(id), `Unexpected auth control: ${id}`); return nodes.get(id); } },
@@ -25,21 +32,28 @@ function setup(login = async () => ({ error: null })) {
     return { get: id => nodes.get(id), calls, view, finishAnimation: () => timers.splice(0).forEach(callback => callback()) };
 }
 
-test('staff menu opens the shared login, and Escape returns focus to the summary', () => {
+test('guest avatar opens login without expanding the menu and Escape returns focus', () => {
     const ui = setup();
-    const summary = { focus() { this.focused = true; } };
-    ui.get('staff-login-trigger').events.click({ currentTarget: { closest: () => ({ querySelector: () => summary }) } });
+    const summary = ui.get('admin-tools').querySelector('summary');
+    const event = new Event('click', { cancelable: true });
+    summary.click(event);
+    assert.equal(event.defaultPrevented, true);
     assert.equal(ui.get('login-modal').hidden, false);
     assert.equal(ui.get('email').focused, true);
     ui.get('login-modal').events.keydown({ key: 'Escape' });
     ui.finishAnimation();
     assert.equal(ui.get('login-modal').hidden, true);
     assert.equal(summary.focused, true);
+    delete summary['aria-haspopup'];
+    const signedInClick = new Event('click', { cancelable: true });
+    summary.click(signedInClick);
+    assert.equal(signedInClick.defaultPrevented, false);
+    assert.equal(ui.get('login-modal').hidden, true);
 });
 
 test('staff login opens and authenticates using only email and password', async () => {
     const ui = setup();
-    ui.get('staff-login-trigger').events.click({ currentTarget: { closest: () => null } });
+    ui.get('staff-login-trigger').events.click();
     assert.equal(ui.get('login-modal').hidden, false);
     assert.equal(ui.get('email').focused, true);
     ui.get('email').value = ' staff@example.com ';

@@ -1,5 +1,5 @@
 export function initHeader() {
-    const navMenus = ["admin-tools", "encyclopedia-nav", "tools-nav"].map(id => document.getElementById(id));
+    const navMenus = document.querySelectorAll(".site-header details.admin-nav");
     navMenus.forEach(menu => {
         menu.addEventListener("click", (event) => {
             if (event.target.closest(".admin-nav-menu a, .admin-nav-menu button")) {
@@ -14,7 +14,7 @@ export function initHeader() {
         });
     });
     document.addEventListener("keydown", (event) => {
-        const openMenus = navMenus.filter(menu => menu.open);
+        const openMenus = [...navMenus].filter(menu => menu.open);
         if (event.key === "Escape" && openMenus.length) {
             const focusedMenu = openMenus.find(menu => menu.contains(event.target)) ?? openMenus[0];
             openMenus.forEach(menu => { menu.open = false; });

@@ -1,8 +1,8 @@
 body[data-page="about"] main.container > #about-section.panel:not(#home-section) {
-    --about-ink: #19364f;
-    --about-muted: #506b80;
-    --about-line: #dbe7ee;
-    --about-accent: #006b7a;
+    --about-ink: var(--night-ink, #19364f);
+    --about-muted: var(--night-muted, #506b80);
+    --about-line: var(--night-edge, #dbe7ee);
+    --about-accent: var(--night-accent, #006b7a);
     --house-gap: clamp(14px, 2vw, 24px);
     display: block;
     background: transparent;
@@ -13,7 +13,7 @@ body[data-page="about"] main.container > #about-section.panel:not(#home-section)
 }
 #about-section[hidden], #about-section [hidden] { display: none !important; }
 #about-section :is(#about-overview,.house-columns > *) {
-    background: white;
+    background: var(--night-panel, white);
     border: 1px solid var(--about-line);
     border-radius: 14px;
     box-shadow: 0 3px 12px #163b5608;
@@ -37,8 +37,8 @@ body[data-page="about"] main.container > #about-section.panel:not(#home-section)
     width: 100px;
     height: 100px;
     margin-top: -48px;
-    background: #eff6fb;
-    border: 6px solid white;
+    background: var(--night-field, #eff6fb);
+    border: 6px solid var(--night-edge, white);
     box-shadow: 0 1px 6px #14365822;
     border-radius: 50%;
     flex: none;
@@ -56,7 +56,7 @@ body[data-page="about"] main.container > #about-section.panel:not(#home-section)
     margin: 0;
     min-height: 46px;
     background: transparent;
-    color: #456076;
+    color: var(--night-secondary, #456076);
     border: none;
     border-radius: 8px;
     box-shadow: none;
@@ -66,8 +66,8 @@ body[data-page="about"] main.container > #about-section.panel:not(#home-section)
     font-weight: 600;
     cursor: pointer;
 }
-#about-section .house-tabs button:hover { background: #f2f7fa; }
-#about-section .house-tabs [aria-selected="true"] { background: #def5f6; color: #006675; }
+#about-section .house-tabs button:hover { background: var(--night-field, #f2f7fa); }
+#about-section .house-tabs [aria-selected="true"] { background: var(--night-accent-bg, #def5f6); color: var(--night-accent, #006675); }
 #about-section .house-tabs [aria-selected="true"]::after {
     content: "";
     width: 7px;
@@ -103,14 +103,14 @@ body[data-page="about"] main.container > #about-section.panel:not(#home-section)
     min-height: 38px;
     border: 1px solid var(--about-line);
     border-radius: 7px;
-    background: #f4f8fa;
+    background: var(--night-field, #f4f8fa);
     color: var(--about-accent);
     font-size: 12px;
     box-shadow: none;
     transform: none;
 }
 #about-section .about-copy-contact { min-height: 40px; font-size: 13px; }
-#about-section .about-copy-contact:hover { background: #e4f4f6; }
+#about-section .about-copy-contact:hover { background: var(--night-field, #e4f4f6); }
 #about-section .about-copy-status { display: block; margin: 0 0 12px; color: var(--about-accent); font-size: 13px; }
 #about-section .about-copy-status:empty { display: none; }
 
