@@ -665,10 +665,92 @@
 }
 
 .seer-pet-soulmark-card {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
+    display: block;
+    border: 1px solid var(--night-edge, #dce7ee);
+    border-radius: 14px;
+    background: var(--night-panel, #fff);
+    color: var(--night-ink, #193852);
 }
+
+.soulmark-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 13px 13px 0 0;
+    background: linear-gradient(105deg, var(--night-accent-bg, #e4f6fa), var(--night-field, #f5f9fd));
+    font-size: 15px;
+}
+.soulmark-heading strong { min-width: 0; overflow-wrap: anywhere; }
+.soulmark-boss {
+    margin-left: auto;
+    padding: 4px 9px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--night-panel, white);
+    color: var(--night-muted, #526c80);
+    white-space: nowrap;
+}
+.soulmark-boss[data-effective="true"] { color: var(--night-success, #11724d); }
+.soulmark-boss[data-effective="false"] { color: var(--night-danger, #a93746); }
+.seer-pet-soulmark > strong { color: var(--night-accent, #006273); }
+.seer-pet-soulmark p { margin: 0; }
+.seer-pet-soulmark p + p, .seer-pet-soulmark + .seer-pet-soulmark {
+    border-top: 1px solid var(--night-edge, #e4edf4);
+    margin-top: 8px;
+    padding-top: 8px;
+}
+.seer-pet-soulmark mark {
+    background: var(--night-warning-bg, #fff0cd);
+    color: var(--night-warning, #805000);
+    padding: 1px 4px;
+    border-radius: 5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+#seer-pet-info button.seer-glossary-term {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+    width: auto;
+    font: inherit;
+    font-weight: 600;
+    color: var(--night-accent, #006d7d);
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    text-decoration: underline dashed;
+    text-underline-offset: 3px;
+    box-shadow: none;
+    transform: none;
+    cursor: help;
+}
+#seer-pet-info button.seer-glossary-term:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    background: var(--night-accent-bg, #def4f6);
+}
+.seer-glossary-popup {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    box-sizing: border-box;
+    width: min(330px, 100vw - 24px);
+    max-height: 44dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--night-edge, #c6dfe7);
+    background: var(--night-panel, white);
+    color: var(--night-secondary, #304f66);
+    font-size: 14px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    box-shadow: 0 8px 28px #0b253d30;
+}
+.seer-glossary-popup strong { color: var(--night-accent, #006273); font-size: 15px; }
+.seer-glossary-popup p { margin: 6px 0 0; }
 
 .seer-pet-soulmark-card[hidden] {
     display: none;
@@ -1606,11 +1688,12 @@
         &:hover { background: var(--night-accent-bg, #def4f6); color: var(--night-accent, #006879); }
         &:is([aria-pressed="true"], [aria-selected="true"]) { background: #007b8d; color: white; }
     }
-    .seer-pet-soulmark-image { background: var(--night-panel, #fff); border-color: var(--border); border-radius: 10px; }
+    .seer-pet-soulmark-image { width: 44px; height: 44px; flex-basis: 44px; padding: 2px; background: var(--night-panel, #fff); border-color: var(--border); border-radius: 10px; }
     .seer-pet-soulmark {
-        margin: 0; border: 1px solid var(--night-edge, #d7ecef); border-radius: 10px; background: var(--night-field, #f1fafb);
+        margin: 0 14px; padding: 12px 0; border: 0; border-radius: 0; background: transparent;
         color: var(--night-secondary, #2b5265); line-height: 1.8; font-size: 14px; overflow-wrap: anywhere;
     }
+    .seer-pet-soulmark + .seer-pet-soulmark { border-top: 1px solid var(--border); }
     .seer-pet-skill-list { gap: 10px; }
     .seer-pet-skill[aria-busy="true"] {
         min-height: 126px;
@@ -1688,9 +1771,9 @@
                 dd { font-size: 20px; }
             }
         }
-        .seer-pet-soulmark-card { gap: 8px; }
+        .soulmark-heading { padding: 9px 10px; gap: 6px; font-size: 14px; }
         .seer-pet-soulmark-image { width: 42px; height: 42px; padding: 2px; flex-basis: 42px; }
-        .seer-pet-soulmark { padding: 10px 12px; font-size: 13px; }
+        .seer-pet-soulmark { margin: 0 10px; padding: 10px 0; font-size: 13px; }
     }
 }
 

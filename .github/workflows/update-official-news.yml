@@ -65,6 +65,9 @@ jobs:
       - name: Refresh skill effect index after 18:00 UTC+8 or reuse published data
         run: node tools/prepare-skill-effects.mjs --daily
 
+      - name: Refresh glossary after 18:00 UTC+8 or reuse published data
+        run: node tools/prepare-glossary.mjs --daily
+
       - uses: actions/configure-pages@v6
       - name: Assemble catalog HTML
         run: npm run build:html

@@ -1,3 +1,5 @@
+import { createTermRenderer } from "./glossary.js";
+import { renderSoulmark, soulmarkVersions } from "./soulmark.js";
 import { typeIconUrl, genderIconUrl, ASSETS } from "../shared/assets.js";
 import { SEER_TYPE_DATA } from "../seer-type-data.js";
 import { cancelSkinImage, loadMonsterImage } from "./skin-image.js";
@@ -116,7 +118,7 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
         return statsSection;
     }
 
-    function buildSkillsSection(pet) {
+    function buildSkillsSection(pet, renderTerms) {
         const skills = Array.isArray(pet.skill) ? pet.skill.map(reference => ({ reference })) : [];
         const itemSlots = [];
         const skillsSection = document.createElement("section");
@@ -235,7 +237,7 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
                 }
                 if (text) {
                     const description = document.createElement("span");
-                    description.textContent = convertToTraditionalChinese(text);
+                    renderTerms(description, convertToTraditionalChinese(text));
                     row.append(description);
                 }
                 if (row.children.length) {
@@ -247,7 +249,7 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
             if (record && record.info) {
                 const description = document.createElement("p");
                 description.className = "seer-pet-skill-description";
-                description.textContent = convertToTraditionalChinese(String(record.info));
+                renderTerms(description, convertToTraditionalChinese(String(record.info)));
                 item.append(description);
             }
             if (activationItemId != null) {
@@ -366,7 +368,7 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
         };
     }
 
-    function buildSoulmarkSection(pet, soulmarks) {
+    function buildSoulmarkSection(pet, soulmarks, renderTerms) {
         const soulmarkSection = document.createElement("section");
         soulmarkSection.className = "seer-pet-info-section";
         const soulmarkTitle = document.createElement("h3");
@@ -379,8 +381,9 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
             soulmarkSection.append(empty);
         }
         const soulmarkTabPrefix = `seer-soulmark-${String(pet.id || "pet").replace(/[^\w-]/g, "-")}`;
-        const soulmarkCards = soulmarks.map(({ reference, record }, index) => {
-            const soulmarkId = record && record.id || reference.id;
+        const versions = soulmarkVersions(soulmarks);
+        const soulmarkCards = versions.map((version, index) => {
+            const soulmarkId = version.id;
             const card = document.createElement("article");
             card.className = "seer-pet-soulmark-card";
             card.id = `${soulmarkTabPrefix}-panel-${index}`;
@@ -403,32 +406,8 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
                 }, { once: true });
                 card.append(image);
             }
-            const description = document.createElement("p");
-            description.className = "seer-pet-soulmark";
-            const descriptionText = [
-                record && record.desc,
-                record && record.desc_formatting_adjustment,
-                record && record.analyze_desc
-            ].find((value) => typeof value === "string" && value.trim());
-            if (descriptionText) {
-                const lines = convertToTraditionalChinese(descriptionText.trim())
-                    .replace(/\s*\|\s*/g, "\n")
-                    .split(/\n/)
-                    .map((line) => line.trim().replace(/[;；]\s*$/u, ""))
-                    .filter((line) => line && !/^[;；]+$/u.test(line));
-                description.textContent = lines
-                    .map((line) => /^\[[^\]]+\]\s*[：:]?$/.test(line) ? line : `• ${line}`)
-                    .join("\n");
-            } else {
-                description.textContent = `魂印 #${soulmarkId || "?"} 描述未提供。`;
-            }
-            card.append(description);
-            return {
-                card,
-                id: soulmarkId,
-                name: record && record.name,
-                index
-            };
+            renderSoulmark(card, version, convertToTraditionalChinese, renderTerms);
+            return { card, version };
         });
         if (soulmarkCards.length > 1) {
             const tabList = document.createElement("div");
@@ -445,7 +424,7 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
                     if (moveFocus && isSelected) tab.focus();
                 });
             };
-            soulmarkCards.forEach(({ card }, tabIndex) => {
+            soulmarkCards.forEach(({ card, version }, tabIndex) => {
                 const tab = document.createElement("button");
                 const tabId = `${soulmarkTabPrefix}-tab-${tabIndex}`;
                 tab.className = "seer-pet-soulmark-tab";
@@ -455,11 +434,8 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
                 tab.setAttribute("aria-controls", card.id);
                 tab.setAttribute("aria-selected", String(tabIndex === 0));
                 tab.tabIndex = tabIndex === 0 ? 0 : -1;
-                tab.textContent = tabIndex === 0
-                    ? "強化前"
-                    : tabIndex === 1
-                        ? "強化後"
-                        : `強化後${tabIndex}`;
+                tab.textContent = versions.some(other => other !== version && other.label === version.label)
+                    ? version.label + " #" + version.id : version.label;
                 card.setAttribute("role", "tabpanel");
                 card.setAttribute("aria-labelledby", tabId);
                 card.tabIndex = 0;
@@ -514,7 +490,8 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
         renderSeerPetInfoIdentity(pet, typeDetails);
         let stats = buildStatsSection(pet, null, null);
         if (pet.advance) markPetInfoStatus(stats, "正在載入覺醒種族值…");
-        const skillView = buildSkillsSection(pet);
+        const renderTerms = createTermRenderer(pet.id, convertToTraditionalChinese);
+        const skillView = buildSkillsSection(pet, renderTerms);
         const skills = skillView.skillsSection;
         let soulmarks = loadingSection("魂印", "正在載入魂印…");
         let activationItems = new Map();
@@ -543,7 +520,7 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
                 skillView.showActivationItems(activationItems);
             },
             showSoulmarks(records) {
-                const next = buildSoulmarkSection(pet, records);
+                const next = buildSoulmarkSection(pet, records, renderTerms);
                 soulmarks.replaceWith(next);
                 soulmarks = next;
             },
