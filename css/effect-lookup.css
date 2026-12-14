@@ -263,3 +263,30 @@
     .skill-line span { grid-area: 2 / 1 / 3 / 3; }
     .skill-line a { justify-self: start; }
 }
+
+/* Inherits the surface, type and backdrop of the site's lookup notice. */
+#skill-mobile-notice {
+    /* Autofocus the title for reading order, not as an interactive control. */
+    h2:focus { outline: none; }
+    width: min(360px, calc(100vw - 32px));
+    box-sizing: border-box;
+    p { margin: 12px 0 18px; }
+    button {
+        display: grid;
+        place-items: center;
+        width: fit-content;
+        text-align: center;
+        margin-inline-start: auto;
+        min-height: 44px;
+        /* Offset the CJK baseline slightly for optical centering. */
+        padding: 2px 18px 0;
+        border: 0;
+        border-radius: 10px;
+        background: #007b8d;
+        color: white;
+        font-size: 14px;
+        line-height: 1.25;
+        font-weight: 700;
+        &:hover { background: #006576; }
+    }
+}

@@ -33,6 +33,9 @@ for (const [file, page] of files) {
             assert.equal(ids.includes(feature.section), feature.section === section, feature.section);
         }
         if (page !== 'preview') assert.ok(html.includes('data-page="' + page + '"'));
+        assert.equal(ids.includes('skill-mobile-notice'), page === 'effect');
+        assert.equal(html.includes('./js/app/effect-mobile-notice.js'), page === 'effect');
+        if (page === 'effect') assert.match(html, /<dialog id="skill-mobile-notice" class="lookup-explanation" aria-labelledby="skill-mobile-notice-title" aria-describedby="skill-mobile-notice-message">/);
         if (page === 'home') assert.doesNotMatch(html, /catalog\.css|12-training|15-damage|18-competitive/);
     });
 }
