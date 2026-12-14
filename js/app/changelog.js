@@ -116,7 +116,28 @@ function renderArchive(container, years) {
     container.hidden = years.size === 0;
 }
 
+function initChangelogViews() {
+    const toggle = document.getElementById("changelog-view-toggle");
+    const updates = document.getElementById("changelog-updates-view");
+    const issues = document.getElementById("changelog-issues-view");
+    const title = document.getElementById("changelog-title");
+    const intro = document.getElementById("changelog-intro");
+    const updatesTitle = title.textContent;
+    const updatesIntro = intro.textContent;
+
+    toggle.addEventListener("click", () => {
+        const showIssues = issues.hidden;
+        updates.hidden = showIssues;
+        issues.hidden = !showIssues;
+        title.textContent = showIssues ? "已知問題" : updatesTitle;
+        intro.textContent = showIssues ? "收錄尚待處理或確認的站內問題。" : updatesIntro;
+        toggle.textContent = showIssues ? "返回更新紀錄" : "已知問題";
+    });
+    toggle.hidden = false;
+}
+
 export async function initChangelog() {
+    initChangelogViews();
     const timeline = document.getElementById("changelog-timeline");
     const status = document.getElementById("changelog-status");
 

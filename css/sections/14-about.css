@@ -98,9 +98,6 @@ body[data-page="about"] main.container > #about-section.panel:not(#home-section)
 #about-section .about-contact-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 0; min-height: 44px; border-top: 1px solid var(--about-line); }
 #about-section .about-contact-label { color: var(--about-muted); min-width: 64px; }
 #about-section #about-communicate-panel p:last-child { font-size: 13px; }
-#about-section .about-issues-board { padding: 0; }
-#about-section .about-issue-group { margin-bottom: 16px; }
-#about-section .about-issues-list { padding-left: 20px; }
 #about-section .about-copy-contact {
     margin: 0;
     padding: 5px 9px;
@@ -132,7 +129,7 @@ body[data-page="about"] main.container > #about-section.panel:not(#home-section)
     #about-section .house-columns { gap: 12px; grid-template-columns: minmax(0,1fr); }
     #about-section .house-profile { display: block; padding: 0 16px 14px; }
     #about-section .house-profile img { display: block; width: 68px; height: 68px; margin: -32px 0 8px; position: relative; }
-    #about-section .house-tabs { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 0; padding: 4px; }
+    #about-section .house-tabs { grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 0; padding: 4px; }
     #about-section .house-tabs button { justify-content: center; padding: 0; font-size: clamp(12px, 3.4vw, 14px); }
     #about-section .house-tabs [aria-selected="true"]::after { display: none; }
     #about-section .house-columns > section { min-height: 0; }

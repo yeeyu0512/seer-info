@@ -1,14 +1,25 @@
         <section id="changelog-section" class="panel changelog-panel" aria-labelledby="changelog-title">
             <header class="changelog-heading">
-                <h1 id="changelog-title">站內更新紀錄</h1>
-                <p>收錄本站的功能更新、調整與修正。</p>
+                <div>
+                    <h1 id="changelog-title" aria-live="polite">站內更新紀錄</h1>
+                    <p id="changelog-intro">收錄本站的功能更新、調整與修正。</p>
+                </div>
+                <button type="button" id="changelog-view-toggle" aria-controls="changelog-updates-view changelog-issues-view" hidden>已知問題</button>
             </header>
-            <p id="changelog-status" role="status">更新紀錄載入中…</p>
-            <noscript>請啟用 JavaScript 以查看更新紀錄。</noscript>
-            <h2 id="changelog-recent-title" class="changelog-section-title" hidden>近期更新</h2>
-            <ol id="changelog-timeline" class="changelog-timeline" role="list" aria-labelledby="changelog-recent-title" hidden></ol>
-            <section id="changelog-archive" class="changelog-archive" aria-labelledby="changelog-archive-title" hidden>
-                <h2 id="changelog-archive-title" class="changelog-section-title">歷史紀錄</h2>
-                <div id="changelog-months"></div>
-            </section>
+            <div id="changelog-updates-view">
+                <p id="changelog-status" role="status">更新紀錄載入中…</p>
+                <noscript>請啟用 JavaScript 以查看更新紀錄。</noscript>
+                <h2 id="changelog-recent-title" class="changelog-section-title" hidden>近期更新</h2>
+                <ol id="changelog-timeline" class="changelog-timeline" role="list" aria-labelledby="changelog-recent-title" hidden></ol>
+                <section id="changelog-archive" class="changelog-archive" aria-labelledby="changelog-archive-title" hidden>
+                    <h2 id="changelog-archive-title" class="changelog-section-title">歷史紀錄</h2>
+                    <div id="changelog-months"></div>
+                </section>
+            </div>
+            <div id="changelog-issues-view" hidden>
+                <ul class="changelog-issues-list">
+                    <li>PVE 傷害計算仍在維護中，暫不開放。</li>
+                    <li>精靈圖鑑尚無法把選中的精靈直接帶入模擬培養，進培養器後需重新選擇。</li>
+                </ul>
+            </div>
         </section>

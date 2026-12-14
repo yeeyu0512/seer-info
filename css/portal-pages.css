@@ -938,13 +938,36 @@ body[data-page] :is(#bot-guide, #home-gem-dialog, #home-search-dialog, #seerapi-
     #home-search-form :focus-visible { outline-color: #008799; }
 }
 #bot-guide {
-    .changelog-dialog-header { padding: 16px 22px; border-color: var(--border); }
+    width: min(570px, calc(100vw - 28px));
+    .changelog-dialog-header { padding: 14px 20px; border-color: var(--border); }
+    .bot-guide-body { padding: 14px 20px 20px; }
+    #bot-guide-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    #bot-guide-title img { display: block; width: 32px; height: 32px; flex: none; border-radius: 50%; object-fit: cover; background: var(--night-field, #eaf3f7); }
     h2, h3 { color: var(--text); }
-    h3 { font-size: 16px; border-left: 3px solid #00a1ad; padding-left: 9px; }
+    h3 { margin: 16px 0 7px; font-size: 14px; font-weight: 750; }
+    h3:first-child { margin-top: 2px; }
     dt, strong, summary { color: var(--night-accent, #007588); }
-    code { display: inline-block; padding: 3px 8px; border-radius: 6px; background: var(--night-accent-bg, #e5f6f8); }
+    dl { border: 1px solid var(--border); border-radius: 10px; }
+    .bot-guide-command {
+        display: grid;
+        grid-template-columns: 9.25rem minmax(0, 1fr);
+        align-items: baseline;
+        gap: 10px;
+        padding: 9px 11px;
+    }
+    .bot-guide-command + .bot-guide-command { border-top: 1px solid var(--border); }
+    .bot-guide-command :is(dt, dd) { margin: 0; }
+    code { display: inline-block; padding: 2px 6px; border-radius: 5px; background: var(--night-accent-bg, #e5f6f8); }
+    :is(p, li) code { display: inline; padding: 1px 4px; border-radius: 4px; white-space: nowrap; }
     dd, p, ul { color: var(--text-secondary); }
+    .bot-guide-note { margin: 8px 0; line-height: 1.6; }
     details { border-color: var(--border); }
+    summary { padding-block: 2px; font-weight: 700; }
+    @media (max-width: 520px) {
+        .changelog-dialog-header { padding-inline: 14px; }
+        .bot-guide-body { padding: 12px 14px 16px; }
+        .bot-guide-command { grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 8px 10px; }
+    }
 }
 #home-gem-dialog {
     .home-gem-status { margin-right: auto; color: var(--night-warning, #925700); background: var(--night-field, #fff5dc); border-color: var(--night-edge, #f4dfac); }
