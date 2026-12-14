@@ -45,12 +45,6 @@ export function initHome({ seerLookup, activateTab }) {
     enableDialogBackdropClose(botGuide);
     document.getElementById("close-bot-guide").addEventListener("click", () => closeDialog(botGuide));
     botGuide.addEventListener("close", () => botGuideOpener.focus({ preventScroll: true }));
-    const gemDialog = document.getElementById("home-gem-dialog");
-    const gemOpener = document.getElementById("home-gem-catalog");
-    gemOpener.addEventListener("click", () => openDialog(gemDialog));
-    document.getElementById("home-gem-close").addEventListener("click", () => closeDialog(gemDialog));
-    gemDialog.addEventListener("close", () => gemOpener.focus({ preventScroll: true }));
-    enableDialogBackdropClose(gemDialog);
     home.querySelectorAll("[data-home-target]").forEach(button => {
         button.addEventListener("click", () => {
             activateTab(button.dataset.homeTarget, { mode: button.dataset.homeMode });

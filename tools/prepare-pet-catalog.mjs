@@ -16,13 +16,13 @@ async function fetchJson(url) {
     return response.json();
 }
 
-export function readShardIndex(index, { allowZero = false } = {}) {
+export function readShardIndex(index, { allowZero = false, maxIds = 20000 } = {}) {
     if (index?.format !== 'sharded-v1' || !hashPattern.test(index.resource_hash || '')
         || !index.by_id || !index.shards) throw new Error('Invalid SeerAPI shard index');
     const shards = Object.entries(index.shards);
     const ids = Object.entries(index.by_id);
     if (!shards.length || shards.length > 100 || index.shard_count !== shards.length
-        || !ids.length || ids.length > 20000) throw new Error('Invalid SeerAPI shard counts');
+        || !ids.length || ids.length > maxIds) throw new Error('Invalid SeerAPI shard counts');
     const expectedIds = new Map();
     for (const [key, item] of shards) {
         if (!/^\d{4}$/.test(key) || item?.path !== `id/shards/${key}.json`
@@ -37,7 +37,7 @@ export function readShardIndex(index, { allowZero = false } = {}) {
     return { hash: index.resource_hash, expectedIds };
 }
 
-async function readAllShards(base, index, getJson) {
+export async function readAllShards(base, index, getJson) {
     const groups = await mapWithConcurrency([...index.expectedIds], 4, async ([shard, ids]) => {
         const rows = await getJson(`${base}id/shards/${shard}.json`);
         if (!rows || Array.isArray(rows) || Object.keys(rows).filter(key => key !== 'hash').length !== ids.length
@@ -62,7 +62,10 @@ export async function buildPetCatalogSnapshot({ getJson = fetchJson, previous })
     )));
     const [petHash, typeHash, skinHash, skinCategoryHash] = indexes.map(index => index.hash);
     if (previous?.schema === 2 && previous.petHash === petHash && previous.typeHash === typeHash
-        && previous.skinHash === skinHash && previous.skinCategoryHash === skinCategoryHash) return previous;
+        && previous.skinHash === skinHash && previous.skinCategoryHash === skinCategoryHash) {
+        // The skill catalog follows this revision even when only skill data changed.
+        return { ...previous, sourceCommit, sourceUpdatedAt };
+    }
     const [petRows, typeRows, skinRows, categoryRows] = await Promise.all(bases.map((resourceBase, i) =>
         readAllShards(resourceBase, indexes[i], getJson)));
     const pets = petRows.map(record => ({

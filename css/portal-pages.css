@@ -411,7 +411,7 @@ body[data-page]:not([data-page="home"]) {
 @scope (main.container > .panel) to (dialog, [role="dialog"], [role="listbox"], .site-picker-options) {
     :scope:is(#seer-lookup-section, #seal-encyclopedia-section, #suit-encyclopedia-section,
         #abnormal-encyclopedia-section, #type-chart-section, #competitive-pool-section,
-        #training-section, #damage-calculator-section, #about-section, #search-page) {
+        #training-section, #damage-calculator-section, #about-section, #search-page, #effect-lookup-section) {
         color-scheme: var(--site-scheme, light);
         accent-color: #007b8d;
         & :is(h1,h2,h3,h4,strong,b,dt,dd,summary,label,output,.panel-title,
@@ -890,7 +890,7 @@ body[data-page] .site-header .primary-main-tabs #admin-tools {
 }
 
 /* Public dialogs shared by the portal and its subpages. */
-:is(#bot-guide, #home-gem-dialog, #home-search-dialog, #seerapi-status-dialog, #damage-maintenance),
+:is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #damage-maintenance),
 #seer-external-link-modal .admin-confirm-dialog {
     --text: var(--night-ink, #193852);
     --text-secondary: var(--night-muted, #506d83);
@@ -904,13 +904,13 @@ body[data-page] .site-header .primary-main-tabs #admin-tools {
     &, * { scrollbar-color: #b4cbd9 transparent; scrollbar-width: thin; }
     :focus-visible { outline: 2px solid #007b8d; outline-offset: 2px; }
 }
-:is(#bot-guide, #home-gem-dialog, #home-search-dialog, #seerapi-status-dialog, #damage-maintenance)::backdrop,
+:is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #damage-maintenance)::backdrop,
 #seer-external-link-modal {
     background: #102c4966;
     backdrop-filter: blur(5px);
 }
-body[data-page] :is(#bot-guide, #home-gem-dialog, #home-search-dialog, #seerapi-status-dialog, #seer-external-link-modal)
-:is(#close-bot-guide, #home-gem-close, #home-search-close, #seerapi-status-dismiss, #seer-external-link-close) {
+body[data-page] :is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #seer-external-link-modal)
+:is(#close-bot-guide, #home-search-close, #seerapi-status-dismiss, #seer-external-link-close) {
     display: grid;
     place-items: center;
     flex: none;
@@ -968,11 +968,6 @@ body[data-page] :is(#bot-guide, #home-gem-dialog, #home-search-dialog, #seerapi-
         .bot-guide-body { padding: 12px 14px 16px; }
         .bot-guide-command { grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 8px 10px; }
     }
-}
-#home-gem-dialog {
-    .home-gem-status { margin-right: auto; color: var(--night-warning, #925700); background: var(--night-field, #fff5dc); border-color: var(--night-edge, #f4dfac); }
-    .home-gem-art { background: var(--night-field, #f4f9fc); }
-    p { margin-bottom: 0; font-size: 18px; }
 }
 #seer-external-link-modal {
     .admin-confirm-dialog { position: relative; }

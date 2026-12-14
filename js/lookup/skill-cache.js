@@ -1,3 +1,5 @@
+import { skillSnapshot } from "../data/skill-snapshot.js";
+
 const lifetime = 24 * 60 * 60 * 1000;
 let opening;
 
@@ -26,7 +28,13 @@ function database() {
     return opening;
 }
 
-export async function loadSkill(id, fetchRecord) {
+export async function loadSkill(id, fetchRecord, snapshot = skillSnapshot) {
+    try {
+        const skill = await snapshot.detail(id);
+        if (skill) return skill;
+    } catch {
+        // Unpublished skills and unavailable snapshots use the existing API cache.
+    }
     if (!globalThis.indexedDB) return fetchRecord();
     let db;
     try {

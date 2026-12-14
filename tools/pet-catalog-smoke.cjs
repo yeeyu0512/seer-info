@@ -205,6 +205,7 @@ const server = http.createServer((req, res) => {
             assert.equal(await infoContent.locator('.seer-pet-skill-category').first().textContent(), '物理攻擊');
             assert.deepEqual(await infoContent.locator('.seer-pet-skill-stats dd').allTextContents(), ['150', '+2', '5', '必中']);
             assert.deepEqual(await effectRows.locator('.seer-pet-effect-id').allTextContents(), ['效果 ID 5', '效果 ID 833']);
+            assert.equal(await effectRows.getByRole('link', { name: '效果 ID 833' }).getAttribute('href'), 'effect.html?id=833');
             assert.match(await effectRows.nth(1).textContent(), /^效果 ID 833吸取體力$/);
             assert.match(await effectRows.nth(2).textContent(), /^測試效果/);
             const modes = infoContent.locator('.seer-skill-mode');
@@ -388,6 +389,8 @@ const server = http.createServer((req, res) => {
                     const art = document.querySelector('.seer-lookup-illustration-stage').getBoundingClientRect();
                     return Math.abs(info.top - wiki.top) < 2 && info.bottom < art.top && wiki.bottom < art.top;
                 }), true, 'skin actions share a row above the mobile artwork');
+                await page.locator('#seer-pet-back-to-results').click();
+                await results.first().waitFor();
             }
             for (const searchMode of ['pet', 'category', 'skin']) {
                 await page.locator(`[data-skin-search-mode="${searchMode}"]`).click();

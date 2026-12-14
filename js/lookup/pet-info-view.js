@@ -1,3 +1,5 @@
+import { pageFile } from "../app/pages.js";
+import { skillLearningLabel } from "../shared/skill-learning.js";
 import { createTermRenderer } from "./glossary.js";
 import { renderSoulmark, soulmarkVersions } from "./soulmark.js";
 import { typeIconUrl, genderIconUrl, ASSETS } from "../shared/assets.js";
@@ -178,10 +180,10 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
                 heading.append(fifth);
             }
             const activationItemId = reference.skill_activation_item?.id;
-            const learningLevel = Number(reference.learning_level);
-            const learningLevelText = activationItemId != null ? "道具習得"
-                : Number.isFinite(learningLevel) && learningLevel > 0 ? `${learningLevel} 級習得`
-                : "特殊習得";
+            const learningLevelText = skillLearningLabel({
+                advanced: reference.is_advanced, special: reference.is_special,
+                item: activationItemId, level: reference.learning_level
+            });
             const categoryLabel = document.createElement("span");
             categoryLabel.className = "seer-pet-skill-category";
             categoryLabel.textContent = skillCategoryNames[categoryId] || "分類未知";
@@ -230,8 +232,10 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
                 const text = info || analysis.replace(/\[(?:sprite\s+[^\]]+|\/?color(?:=[^\]]*)?)\]/gi, "").trim();
                 const row = document.createElement("li");
                 if (/^\d+$/.test(id)) {
-                    const badge = document.createElement("span");
+                    const badge = document.createElement("a");
                     badge.className = "seer-pet-effect-id";
+                    badge.href = pageFile("effect") + "?id=" + id;
+                    badge.title = "在技能圖鑑查看此效果";
                     badge.textContent = `效果 ID ${id}`;
                     row.append(badge);
                 }

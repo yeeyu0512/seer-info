@@ -130,6 +130,7 @@
                         <button type="button" data-lookup-mode="skin">皮膚</button>
                         <button type="button" data-lookup-mode="seal">刻印</button>
                         <button type="button" data-lookup-mode="suit">套裝</button>
+                        <button type="button" data-lookup-mode="effect">技能</button>
                         <button type="button" data-lookup-mode="abnormal">異常狀態</button>
                     </div>
                 </details>
@@ -288,16 +289,16 @@
                                 focusable="false">
                                 <path d="M8 4l4 3 4-3 5 5-4 3v8H7v-8L3 9z" />
                             </svg><span>套裝圖鑑</span></button>
+                        <button type="button" data-home-target="effect-lookup-section"><svg class="home-key-icon"
+                                width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.5" aria-hidden="true" focusable="false">
+                                <path d="M14 2 4 14h6l-1 8 11-13h-7Z"/>
+                            </svg><span>技能圖鑑</span></button>
                         <button type="button" data-home-target="abnormal-encyclopedia-section"><svg class="home-key-icon"
                                 width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                 stroke-width="1.5" aria-hidden="true" focusable="false">
                                 <path d="m12 3 8 4v6c0 4-8 8-8 8s-8-4-8-8V7l8-4Z"/><path d="M8 12h3l2-4 1 8 2-4h2"/>
                             </svg><span>異常圖鑑</span></button>
-                        <button type="button" id="home-gem-catalog" aria-haspopup="dialog" aria-controls="home-gem-dialog"><svg class="home-key-icon"
-                                width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="1.5" aria-hidden="true" focusable="false">
-                                <path d="m7 4-4 6 9 11 9-11-4-6H7Z M3 10h18 M7 4l5 17 5-17 M7 4l5 6 5-6"/>
-                            </svg><span>寶石圖鑑</span></button>
                         <p class="home-nav-label">工具</p>
                         <button type="button" data-home-target="competitive-pool-section"><svg class="home-key-icon" width="18"
                                 height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"
@@ -441,12 +442,6 @@
         </section>
 
     </main>
-    <dialog id="home-gem-dialog" class="seal-dialog home-gem-dialog" aria-labelledby="home-gem-title" aria-describedby="home-gem-message">
-        <header class="home-gem-heading"><h2 id="home-gem-title">寶石圖鑑</h2><span class="home-gem-status">施工中</span><button type="button" id="home-gem-close" aria-label="關閉寶石圖鑑">×</button></header>
-        <div class="home-gem-art"><img loading="lazy" src="./assets/site/gem-construction.png" alt="工人操作黃色工程車施工" width="800" height="712"></div>
-        <p id="home-gem-message">敬請期待</p>
-    </dialog>
-
     <dialog id="bot-guide" class="changelog-dialog" aria-labelledby="bot-guide-title">
         <div class="changelog-dialog-header"><h2 id="bot-guide-title"><img src="https://cdn.discordapp.com/avatars/1557598334812819519/be40bf520c4e5780f2f0750e06ba983f.png?size=128" width="32" height="32" alt="" loading="lazy">武心嬋指令速查</h2><button type="button" id="close-bot-guide" aria-label="關閉指令說明">×</button></div>
         <div class="changelog-dialog-body bot-guide-body">

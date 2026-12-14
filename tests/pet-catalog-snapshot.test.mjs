@@ -12,6 +12,17 @@ const older = '1'.repeat(40);
 const newer = '2'.repeat(40);
 const oldDate = '2026-12-04T04:39:15Z';
 const newDate = '2026-12-11T04:06:42Z';
+test('skill-only revisions advance the catalog cache key without refetching pet shards', async () => {
+    const current = await buildPetCatalogSnapshot({ getJson: source() });
+    const previous = { ...current, sourceCommit: older, sourceUpdatedAt: oldDate };
+    const snapshot = await buildPetCatalogSnapshot({ previous, getJson: async url => {
+        assert.ok(!url.includes('/id/shards/'));
+        return source()(url);
+    } });
+    assert.deepEqual(snapshot, current);
+    assert.equal(snapshot.pets, previous.pets);
+    assert.equal(previous.sourceCommit, older);
+});
 const sample = { schema: 1, sourceCommit: older, sourceUpdatedAt: oldDate, petHash: '11111111',
     typeHash: '33333333', petCount: 1, typeCount: 1,
     pets: [{ id: 1, name: '精靈', typeId: 2 }], types: [{ id: 2, name: '火', isDouble: false }] };

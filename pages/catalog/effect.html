@@ -1,0 +1,72 @@
+        <section id="effect-lookup-section" class="panel" aria-labelledby="effect-title">
+            <header class="panel-header">
+                <div>
+                    <h1 id="effect-title" class="panel-title">技能圖鑑</h1>
+                    <p class="panel-description">依技能、效果或精靈查詢，展開技能可查看效果與習得方式。</p>
+                </div>
+            </header>
+            <div class="skill-toolbar">
+                <div id="skill-modes" role="group" aria-label="查詢方式">
+                    <button data-mode="skill" aria-pressed="true">技能</button>
+                    <button data-mode="effect" aria-pressed="false">效果</button>
+                    <button data-mode="pet" aria-pressed="false">精靈</button>
+                </div>
+                <form id="effect-search" role="search">
+                    <input id="effect-id" aria-label="查詢內容" type="search" autocomplete="off" placeholder="技能名稱或 ID">
+                    <button type="submit">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>查詢
+                    </button>
+                </form>
+                <button type="button" id="skill-advanced" aria-expanded="false" aria-controls="skill-filters">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7h4m6 0h10M2 17h10m6 0h4"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>
+                    進階篩選<span id="skill-filter-count" hidden></span>
+                </button>
+            </div>
+            <form id="skill-filters" hidden>
+                <label>技能屬性<select name="type"><option value="">全部屬性</option></select></label>
+                <label>技能類型<select name="category">
+                    <option value="">全部類型</option><option value="1">物理攻擊</option>
+                    <option value="2">特殊攻擊</option><option value="4">屬性技能</option>
+                </select></label>
+                <label>習得方式<select name="method">
+                    <option value="">全部方式</option><option value="fifth">第五技能</option>
+                    <option value="advanced">神諭覺醒</option><option value="special">特殊習得</option>
+                    <option value="item">道具習得</option>
+                </select></label>
+                <div>威力<div class="skill-range">
+                    <input name="powerMin" type="number" min="0" aria-label="最低威力" placeholder="最低">至
+                    <input name="powerMax" type="number" min="0" aria-label="最高威力" placeholder="最高">
+                </div></div>
+                <div>先制<div class="skill-range">
+                    <input name="priorityMin" type="number" aria-label="最低先制" placeholder="最低">至
+                    <input name="priorityMax" type="number" aria-label="最高先制" placeholder="最高">
+                </div></div>
+                <div class="skill-flags">
+                    <label><input name="hit" type="checkbox">必中</label>
+                    <label><input name="boss" type="checkbox">BOSS 有效</label>
+                </div>
+                <button type="reset">清除篩選</button>
+            </form>
+
+            <p id="effect-status" role="status"></p>
+            <div id="effect-results" hidden>
+                <div class="effect-summary"><strong id="effect-label"></strong><span id="effect-description"></span></div>
+                <div class="effect-controls">
+                    <div><button id="by-skill">按技能</button><button id="by-pet">按精靈</button></div>
+                    <label class="effect-learned">
+                        <input type="checkbox" role="switch" id="effect-learned" checked>
+                        僅顯示有精靈習得的技能
+                    </label>
+                    <input type="search" id="effect-filter" aria-label="篩選技能或精靈" placeholder="篩選技能、精靈、編號或效果文字">
+                </div>
+                <div id="effect-sort" role="group" aria-label="技能排序">
+                    <button data-sort="id">技能 ID</button>
+                    <span class="sort-category">類型</span>
+                    <button data-sort="power">威力</button>
+                    <button data-sort="priority">先制</button>
+                    <button data-sort="owners" title="依習得精靈數量排序">可學習該技能的精靈</button>
+                </div>
+                <div id="effect-grid"></div>
+                <button id="effect-more">顯示更多</button>
+            </div>
+        </section>

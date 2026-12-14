@@ -23,6 +23,11 @@ for (const [file, page] of files) {
         assert.doesNotMatch(html, /\{\{\w+\}\}|<!-- catalog:/);
         const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
         assert.equal(new Set(ids).size, ids.length);
+        if (page === 'effect-redirect') {
+            assert.ok(html.includes('location.replace("./effect.html" + location.search + location.hash)'));
+            assert.equal(ids.length, 0);
+            return;
+        }
         const section = page === 'preview' ? pages.pet.section : pages[page].section;
         for (const feature of Object.values(pages)) {
             assert.equal(ids.includes(feature.section), feature.section === section, feature.section);

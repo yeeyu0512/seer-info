@@ -4,10 +4,11 @@
   "type": "module",
   "scripts": {
     "build:html": "node tools/build-html.mjs",
-    "predev": "node tools/ensure-mintmarks.mjs",
+    "predev": "node tools/ensure-mintmarks.mjs && node tools/prepare-effect-lookup.mjs --ensure",
     "dev": "node tools/dev-server.mjs",
     "test": "node --test",
     "check": "node tools/check-modules.mjs",
+    "effects:prepare": "node tools/prepare-effect-lookup.mjs",
     "news:refresh": "node tools/fetch-official-news.mjs",
     "mintmarks:refresh": "node tools/fetch-mintmarks.mjs"
   },

@@ -93,6 +93,12 @@ const loaders = {
         const section = byId("damage-calculator-section");
         if (!section.hasChildNodes()) initDamageCalculator(section, { maintenance: pages.damage.maintenance });
     },
+    async "effect-lookup-section"() {
+        const [{ initEffectLookup }, converters] = await Promise.all([
+            import("./app/effect-lookup.js"), loadChineseConverters().catch(() => ({}))
+        ]);
+        initEffectLookup({ ...converters, openPetInfo: petActions.openPetInfo });
+    },
     async "competitive-pool-section"() {
         const [{ createCompetitiveView }, { createPetTypeIcons }, { getCurrentCompetitivePool }, converters] =
             await Promise.all([import("./competitive/view-controller.js"), import("./shared/pet-type-icons.js"),

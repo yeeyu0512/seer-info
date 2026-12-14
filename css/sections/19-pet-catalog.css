@@ -164,8 +164,7 @@
     line-height: 1;
 }
 #seer-lookup-section:is([data-lookup-mode="pet"], [data-lookup-mode="skin"]) #seer-pet-clear-type:hover { background: rgba(255, 111, 125, .12); }
-#seer-lookup-section:is([data-lookup-mode="pet"], [data-lookup-mode="skin"]) .seer-pet-attribute-control:has(#seer-pet-clear-type:not([hidden])),
-#seer-lookup-section:is([data-lookup-mode="pet"], [data-lookup-mode="skin"]) .seer-edition-progress-filter:has(input:checked) {
+#seer-lookup-section:is([data-lookup-mode="pet"], [data-lookup-mode="skin"]) .seer-pet-attribute-control:has(#seer-pet-clear-type:not([hidden])) {
     border-color: rgba(124, 140, 255, .45);
     background: rgba(124, 140, 255, .09);
     color: var(--text);

@@ -9,6 +9,7 @@ export const pages = {
     types: { section: "type-chart-section", title: "屬性克制" },
     training: { section: "training-section", title: "模擬培養" },
     damage: { section: "damage-calculator-section", title: "傷害計算", maintenance: true },
+    effect: { section: "effect-lookup-section", title: "技能圖鑑" },
     result: { section: "search-page", title: "搜尋結果" },
     changelog: { section: "changelog-section", title: "站內更新紀錄" },
     privacy: { section: "privacy-content", title: "隱私權政策" },

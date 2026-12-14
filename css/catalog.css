@@ -96,6 +96,15 @@ body[data-page] #suit-encyclopedia-section {
 /* The tabs and active catalog share a surface without adding a wrapper to the router. */
 body:has(#encyclopedia-sub-tabs:not([hidden])) {
     --catalog-gutter: clamp(16px, 2vw, 26px);
+    #seer-lookup-section[data-lookup-mode] .seer-edition-progress-filter {
+        #seer-edition-progress-only { accent-color: #007b8d; }
+        #seer-edition-progress-only:focus-visible { outline: 2px solid var(--night-accent, #007b8d); outline-offset: 2px; }
+        &:has(input:checked) {
+            background: var(--night-accent-bg, #def4f6);
+            border-color: var(--night-accent, #007b8d);
+            color: var(--night-accent, #006273);
+        }
+    }
     #seal-encyclopedia-section .seal-filter-toggles {
         gap: 4px 18px;
         label, label span { background: transparent; color: var(--night-secondary, #33516a); font-weight: 500; }
@@ -208,7 +217,7 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
     #encyclopedia-sub-tabs .main-tab:focus-visible { outline-offset: -3px; }
     .catalog-icon { pointer-events: none; }
     main.container > :is(#seer-lookup-section,#seal-encyclopedia-section,
-        #suit-encyclopedia-section,#abnormal-encyclopedia-section) {
+        #suit-encyclopedia-section,#abnormal-encyclopedia-section,#effect-lookup-section) {
         margin-top: 0;
         padding-inline: var(--catalog-gutter);
         border-top: 0;
@@ -445,7 +454,7 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
         }
         .catalog-icon { display: none; }
     }
-    @media (max-width: 359px) {
+    @media (max-width: 470px) {
         #encyclopedia-sub-tabs .main-tab { flex-basis: 30%; }
     }
 }

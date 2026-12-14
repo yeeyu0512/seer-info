@@ -41,6 +41,7 @@ export function createNavigation(options) {
 
     function activateEncyclopediaMode(mode) {
         if (page) return window.location.assign(pageFile(mode === "seal" ? "mintmark" : mode));
+        if (mode === "effect") return activateTab("effect-lookup-section");
         if (mode === "abnormal") {
             activateTab("abnormal-encyclopedia-section");
             return;
@@ -73,6 +74,7 @@ export function createNavigation(options) {
         const isLookup = targetId === "seer-lookup-section";
         const isSealEncyclopedia = targetId === "seal-encyclopedia-section";
         const isSuitEncyclopedia = targetId === "suit-encyclopedia-section";
+        const isEffect = targetId === "effect-lookup-section";
         const isAbnormalEncyclopedia = targetId === "abnormal-encyclopedia-section";
         const isTypeChart = targetId === "type-chart-section";
         const isTraining = targetId === "training-section";
@@ -88,7 +90,7 @@ export function createNavigation(options) {
                     ? "training"
                     : isTypeChart
                         ? "type-chart"
-                        : isLookup || isSealEncyclopedia || isSuitEncyclopedia || isAbnormalEncyclopedia
+                        : isLookup || isSealEncyclopedia || isSuitEncyclopedia || isAbnormalEncyclopedia || isEffect
                             ? "encyclopedia"
                             : ["changelog-section", "privacy-content", "search-page"].includes(targetId) ? null : "home";
 
@@ -127,7 +129,7 @@ export function createNavigation(options) {
         });
         encyclopediaModeTabs.forEach((tab) => {
             const isActive = mainTarget === "encyclopedia" && (
-                isAbnormalEncyclopedia
+                isEffect ? tab.dataset.lookupMode === "effect" : isAbnormalEncyclopedia
                     ? tab.dataset.lookupMode === "abnormal"
                     : isSealEncyclopedia
                     ? tab.dataset.lookupMode === "seal"
@@ -140,7 +142,7 @@ export function createNavigation(options) {
         });
         encyclopediaNavOptions.forEach((option) => {
             const isActive = mainTarget === "encyclopedia" && (
-                isAbnormalEncyclopedia ? option.dataset.lookupMode === "abnormal"
+                isEffect ? option.dataset.lookupMode === "effect" : isAbnormalEncyclopedia ? option.dataset.lookupMode === "abnormal"
                     : isSealEncyclopedia ? option.dataset.lookupMode === "seal"
                     : isSuitEncyclopedia ? option.dataset.lookupMode === "suit"
                         : option.dataset.lookupMode === seerLookup.getMode()
