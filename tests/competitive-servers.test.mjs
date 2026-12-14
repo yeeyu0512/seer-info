@@ -45,7 +45,7 @@ function setupDocument() {
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { resolve, promise }; };
 const pool = (id, server) => ({ id, server, name: `${server}期間`, season_id: `season-${server}`, season: { id: `season-${server}`, name: `${server}賽季` }, pool_number: 1, start_at: '2026-10-01T00:00:00Z', end_at: '2026-11-01T00:00:00Z', competitive_pool_characters: [] });
 
-test('untrusted route values default to Taiwan while data writes require an explicit valid server', () => {
+test('untrusted route values default to the primary server while data writes require an explicit valid server', () => {
     for (const value of [null, undefined, '', 'wrong', '__proto__', 'constructor']) {
         assert.equal(normalizeCompetitiveServer(value), 'tw');
         assert.throws(() => requireCompetitiveServer(value));

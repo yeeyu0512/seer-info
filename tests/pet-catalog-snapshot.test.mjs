@@ -111,11 +111,11 @@ test('the actual browse controller renders the published catalog when live API c
     const previews = [];
     const controller = createLookupBrowseController({
         seerLookupResults: results, seerLookupMessage: status, seerLookupPreview: {},
-        resetSeerPetInfo() {}, getTaiwanProgressSettings: async () => ({}), fetchSeerJson: failOnLive,
+        resetSeerPetInfo() {}, getEditionProgressSettings: async () => ({}), fetchSeerJson: failOnLive,
         getPetSearchMethod: () => 'type', fetchSeerElementTypeCombinations: repo.fetchSeerElementTypeCombinations,
         convertToTraditionalChinese: value => value, renderSeerPetTypeOptions() {},
         fetchSeerPetCatalog: repo.fetchSeerPetCatalog, getPetTypeCategory: () => 'all',
-        getSelectedPetTypeId: () => null, matchesTaiwanPetProgress: () => true,
+        getSelectedPetTypeId: () => null, matchesEditionPetProgress: () => true,
         renderSeerPetSearchResults: pets => previews.push(...pets), getLookupRequestId: () => 1,
         getLookupMode: () => 'pet',
     });
@@ -158,9 +158,9 @@ test('the actual skin browse controller shows the whole list without live API pa
     const controller = createLookupBrowseController({
         seerLookupResults: results, seerLookupIdInput: { value: '' },
         seerLookupMessage: status, seerLookupPreview: {}, resetSeerPetInfo() {},
-        getTaiwanProgressSettings: async () => ({}), fetchSeerJson: failOnLive,
+        getEditionProgressSettings: async () => ({}), fetchSeerJson: failOnLive,
         fetchSeerSkinEntries: repo.fetchSeerSkinEntries, matchesSelectedSkinCategory: () => true,
-        convertToSimplifiedChinese: value => value, matchesTaiwanSkinProgress: () => true,
+        convertToSimplifiedChinese: value => value, matchesEditionSkinProgress: () => true,
         renderSeerSkinSearchResults: entries => rendered.push(...entries),
         getLookupRequestId: () => 1, getLookupMode: () => 'skin', getSkinSearchMode: () => 'skin',
     });

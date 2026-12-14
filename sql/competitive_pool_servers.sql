@@ -1,4 +1,4 @@
--- Apply after competitive_pools.sql. Existing untagged periods belong to Taiwan.
+-- Apply after competitive_pools.sql. Existing untagged periods belong to the default server.
 -- Transactional: an existing overlap aborts the entire migration; no periods are removed.
 begin;
 

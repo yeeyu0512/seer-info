@@ -580,7 +580,7 @@
     width: 100%;
 }
 
-.seer-taiwan-progress-filter {
+.seer-edition-progress-filter {
     display: flex;
     align-items: center;
     flex: 0 0 auto;
@@ -597,13 +597,13 @@
     cursor: pointer;
 }
 
-.seer-taiwan-progress-filter:has(input:checked) {
+.seer-edition-progress-filter:has(input:checked) {
     border-color: rgba(147, 135, 255, .42);
     color: var(--text);
     background: rgba(130, 113, 244, .16);
 }
 
-.seer-taiwan-progress-filter input {
+.seer-edition-progress-filter input {
     flex: none;
     width: 14px;
     height: 14px;
@@ -611,20 +611,20 @@
     accent-color:var(--primary-light);
 }
 
-.seer-taiwan-progress-filter-copy {
+.seer-edition-progress-filter-copy {
     display: flex;
     flex-direction: column;
     gap: 1px;
     line-height: 1.2;
 }
 
-.seer-taiwan-progress-filter-copy small {
+.seer-edition-progress-filter-copy small {
     color: var(--text-muted);
     font-size: 8px;
     font-weight: 500;
 }
 
-.taiwan-seer-settings-form {
+.edition-seer-settings-form {
     max-width: 720px;
 }
 

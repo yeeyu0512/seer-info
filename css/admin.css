@@ -146,13 +146,13 @@ body.admin-console {
     .competitive-pool-period-status[data-state="upcoming"] { background: var(--night-accent-bg, #e4f2ff); color: var(--night-ink, #215b99); }
     .editor-divider { height: 1px; background: var(--border); margin: 22px 0; }
     .editor-header-actions, .competitive-pet-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .taiwan-seer-settings-form { max-width: none; width: 100%; }
-    .taiwan-progress-settings, .competitive-pool-import-form, .competitive-pool-group, .seer-pet-preview, .empty-state {
+    .edition-seer-settings-form { max-width: none; width: 100%; }
+    .edition-progress-settings, .competitive-pool-import-form, .competitive-pool-group, .seer-pet-preview, .empty-state {
         background: var(--night-field, #f5f9fc); border-color: var(--border); color: var(--text-secondary);
     }
-    .taiwan-progress-fields { flex-basis: 58%; }
-    .taiwan-progress-fields input, .competitive-pool-import-form textarea { background: var(--night-panel, white); }
-    .taiwan-exclusions-grid small, .character-import-form label span, .admin-login-footnote, .admin-confirm-dialog p { color: var(--text-muted); }
+    .edition-progress-fields { flex-basis: 58%; }
+    .edition-progress-fields input, .competitive-pool-import-form textarea { background: var(--night-panel, white); }
+    .edition-exclusions-grid small, .character-import-form label span, .admin-login-footnote, .admin-confirm-dialog p { color: var(--text-muted); }
     .form-message:empty { display: none; }
     .admin-login-panel { margin: 12px auto 0; padding: clamp(20px,4vw,32px); }
     .admin-login-heading .panel-header { margin: 8px 0 0; }
@@ -267,8 +267,8 @@ body.admin-console {
     }
     @media (max-width: 880px) {
         .competitive-pool-character-form { grid-template-columns: 1fr; }
-        .taiwan-progress-settings { flex-direction: column; align-items: stretch; }
-        .taiwan-progress-fields { flex-basis: auto; }
+        .edition-progress-settings { flex-direction: column; align-items: stretch; }
+        .edition-progress-fields { flex-basis: auto; }
     }
     @media (max-width: 680px) {
         .header-inner { min-height: 56px; gap: 4px; }
@@ -291,8 +291,8 @@ body.admin-console {
         .competitive-pool-admin-details > span { font-size: 12px; line-height: 1.6; }
         .competitive-pool-admin-actions button { width: auto; }
         .editor-header-actions button, .competitive-pool-type-tab { padding-inline: 4px; font-size: 12px; }
-        .taiwan-exclusions-grid { grid-template-columns: minmax(0,1fr); }
-        .taiwan-progress-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+        .edition-exclusions-grid { grid-template-columns: minmax(0,1fr); }
+        .edition-progress-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
         .pool-date-time-control input { padding-inline: 7px; font-size: 13px; }
         .admin-form .pool-date-field::after { display: none; }
         .admin-form .pool-date-field input.input { padding-right: 5px; }

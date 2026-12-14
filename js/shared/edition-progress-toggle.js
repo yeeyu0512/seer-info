@@ -1,8 +1,8 @@
-export function createTaiwanProgressToggle() {
+export function createEditionProgressToggle() {
     let enabled = false;
     const bindings = new Set();
 
-    function setTaiwanProgressOnly(value) {
+    function setEditionProgressOnly(value) {
         const next = Boolean(value), changed = enabled !== next;
         enabled = next;
         for (const binding of bindings) {
@@ -12,15 +12,15 @@ export function createTaiwanProgressToggle() {
         }
     }
 
-    function bindTaiwanProgressToggle(input, onChange) {
+    function bindEditionProgressToggle(input, onChange) {
         if (!input) return;
         input.checked = enabled;
         bindings.add({ input, onChange });
-        input.addEventListener("change", () => setTaiwanProgressOnly(input.checked));
+        input.addEventListener("change", () => setEditionProgressOnly(input.checked));
     }
 
-    return { setTaiwanProgressOnly, bindTaiwanProgressToggle };
+    return { setEditionProgressOnly, bindEditionProgressToggle };
 }
 
 // The four catalog views share their own session-wide preference.
-export const { setTaiwanProgressOnly, bindTaiwanProgressToggle } = createTaiwanProgressToggle();
+export const { setEditionProgressOnly, bindEditionProgressToggle } = createEditionProgressToggle();

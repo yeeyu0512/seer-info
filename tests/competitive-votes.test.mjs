@@ -98,14 +98,14 @@ test('switching servers aborts old requests and preserves only that server’s r
         const tw = { ...snapshot(), server: 'tw', cached: false, realtime: true, cache_seconds: 0 };
         tw.pools[0].list = [12, 13].map(rank => ({ rank, pet_id: 5000 + rank, name: '台服原名', votes: 415 }));
         tw.pools.pop();
-        let resolveCn, cnSignal, taiwanRequests = 0;
+        let resolveCn, cnSignal, editionRequests = 0;
         const view = createVotesView({ seerLookup: {}, convertToTraditionalChinese: () => '陸服轉換',
             fetchVotes: async ({ server, signal }) => {
                 if (server === 'cn') {
                     cnSignal = signal;
                     return new Promise(resolve => { resolveCn = resolve; });
                 }
-                if (++taiwanRequests === 1) return tw;
+                if (++editionRequests === 1) return tw;
                 throw new Error('服務暫停');
             } });
         view.setActive(true, 'tw'); await view.load();

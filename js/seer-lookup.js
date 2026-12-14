@@ -4,8 +4,8 @@ import { createLookupBrowseController } from "./lookup/browse-controller.js";
 import { createLookupDialogs } from "./lookup/dialogs.js";
 import { typeIconUrl, skinCategoryIconUrl } from "./shared/assets.js";
 import { getSeerServerSettings } from "./seer-server-settings.js";
-import { bindTaiwanProgressToggle } from "./shared/taiwan-progress-toggle.js";
-import { matchesTaiwanPetProgress, matchesTaiwanSkinProgress } from "./shared/taiwan-availability.js";
+import { bindEditionProgressToggle } from "./shared/edition-progress-toggle.js";
+import { matchesEditionPetProgress, matchesEditionSkinProgress } from "./shared/catalog-availability.js";
 import { SEER_TYPE_DATA } from "./seer-type-data.js";
 import { getRelatedTypeOptions } from "./shared/type-options.js";
 import { getSharedLookupRepository } from "./lookup/repository.js";
@@ -28,7 +28,7 @@ export function initSeerLookup(dependencies) {
     const seerPetBackToResults = document.getElementById("seer-pet-back-to-results");
     const seerPetBrowseLatest = document.getElementById("seer-pet-browse-latest");
     const seerLookupIdInput = document.getElementById("seer-lookup-id");
-    const seerTaiwanProgressOnly = document.getElementById("seer-taiwan-progress-only");
+    const seerEditionProgressOnly = document.getElementById("seer-edition-progress-only");
     const seerLookupTitle = document.getElementById("seer-lookup-title");
     const seerLookupDescription = document.getElementById("seer-lookup-description");
     const seerLookupInputLabel = document.getElementById("seer-lookup-input-label");
@@ -42,7 +42,7 @@ export function initSeerLookup(dependencies) {
     const seerPetSortLabel = document.getElementById("seer-pet-sort-label");
     const seerPetSort = document.getElementById("seer-pet-sort");
     initSortPicker(seerPetSort);
-    const seerTaiwanFilterLabel = document.querySelector(".seer-taiwan-progress-filter");
+    const seerEditionFilterLabel = document.querySelector(".seer-edition-progress-filter");
     const seerPetTypeFilter = document.getElementById("seer-pet-type-filter");
     const seerPetTypeCategoryButtons = Array.from(document.querySelectorAll("[data-pet-type-category]"));
     const seerPetTypeOptions = document.getElementById("seer-pet-type-options");
@@ -128,8 +128,8 @@ export function initSeerLookup(dependencies) {
     let seerPetTypeCategory = "all";
     let selectedSeerPetTypeId = null;
     let selectedSeerSkinCategoryId = null;
-    let seerTaiwanOnlyEnabled = false;
-    let seerTaiwanSettingsPromise = null;
+    let seerEditionOnlyEnabled = false;
+    let seerEditionSettingsPromise = null;
     let currentSeerPetId = null;
     let currentSeerPetData = null;
     let seerPetInfoRequestId = 0;
@@ -162,7 +162,7 @@ export function initSeerLookup(dependencies) {
         resetSeerPetInfo: (...args) => resetSeerPetInfo(...args),
         seerLookupMessage,
         seerLookupPreview,
-        getTaiwanProgressSettings: (...args) => getTaiwanProgressSettings(...args),
+        getEditionProgressSettings: (...args) => getEditionProgressSettings(...args),
         fetchSeerJson: (...args) => fetchSeerJson(...args),
         getPetSearchMethod: () => "type",
         getPetSearchQuery: () => seerLookupIdInput.value,
@@ -174,11 +174,11 @@ export function initSeerLookup(dependencies) {
         fetchSeerPetCatalog,
         fetchSeerSkinEntries: (...args) => fetchSeerSkinEntries(...args),
         getPetTypeCategory: () => seerPetTypeCategory,
-        matchesTaiwanPetProgress: (...args) => matchesTaiwanPetProgress(...args),
+        matchesEditionPetProgress: (...args) => matchesEditionPetProgress(...args),
         renderSeerPetSearchResults: (...args) => renderSeerPetSearchResults(...args),
         matchesSelectedSkinCategory: (...args) => matchesSelectedSkinCategory(...args),
         loadSeerSkinEntry: (...args) => loadSeerSkinEntry(...args),
-        matchesTaiwanSkinProgress: (...args) => matchesTaiwanSkinProgress(...args),
+        matchesEditionSkinProgress: (...args) => matchesEditionSkinProgress(...args),
         renderSeerSkinSearchResults: (...args) => renderSeerSkinSearchResults(...args),
         loadSeerPetSearchTypeDetails: (...args) => loadSeerPetSearchTypeDetails(...args),
         getLookupRequestId: () => seerLookupRequestId,
@@ -186,15 +186,15 @@ export function initSeerLookup(dependencies) {
         getSkinSearchMode: () => seerSkinSearchMode,
         getSelectedPetTypeId: () => selectedSeerPetTypeId,
         getSelectedSkinCategoryId: () => selectedSeerSkinCategoryId,
-        getTaiwanOnlyEnabled: () => seerTaiwanOnlyEnabled
+        getEditionOnlyEnabled: () => seerEditionOnlyEnabled
     });
 
     const { openSeerRelatedSkinsModal, loadSeerRelatedSkins, renderSeerRelatedSkins, openSeerPetInfoModal, closeSeerPetInfoModal, closeSeerRelatedSkinsModal, openSeerExternalLinkModal, closeSeerExternalLinkModal } = createLookupDialogs({
         seerRelatedSkinsModal,
         updateSeerModalScrollLock: (...args) => updateSeerModalScrollLock(...args),
-        getTaiwanProgressSettings: (...args) => getTaiwanProgressSettings(...args),
+        getEditionProgressSettings: (...args) => getEditionProgressSettings(...args),
         fetchSeerSkinCatalog: (...args) => fetchSeerSkinCatalog(...args),
-        matchesTaiwanSkinProgress: (...args) => matchesTaiwanSkinProgress(...args),
+        matchesEditionSkinProgress: (...args) => matchesEditionSkinProgress(...args),
         loadSeerSkinEntry: (...args) => loadSeerSkinEntry(...args),
         getSeerSkinImageResourceId: (...args) => getSeerSkinImageResourceId(...args),
         convertToTraditionalChinese: (...args) => convertToTraditionalChinese(...args),
@@ -208,7 +208,7 @@ export function initSeerLookup(dependencies) {
         getCurrentPetId: () => dialogPetId,
         getCurrentPetData: () => dialogPetData,
         getCurrentInfoUrl: () => dialogInfoUrl,
-        getTaiwanOnlyEnabled: () => seerTaiwanOnlyEnabled
+        getEditionOnlyEnabled: () => seerEditionOnlyEnabled
     });
 
     const { beginSeerPetInfoSections, renderSeerPetInfoIdentity } = createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetInfoAvatar, seerPetInfoMeta, convertToTraditionalChinese, openTypeLookup, closeSeerPetInfoModal: (...args) => closeSeerPetInfoModal(...args), resolveSeerWikiSoulmarkImage });
@@ -267,9 +267,9 @@ export function initSeerLookup(dependencies) {
         seerPetSearchToolbar.append(seerPetSortLabel);
         seerLookupForm.hidden = false;
         seerPetTypeFilter.hidden = !isPetMode;
-        if (isPetMode) seerPetTypeFilter.append(seerTaiwanFilterLabel);
-        else seerPetSearchToolbar.append(seerTaiwanFilterLabel);
-        seerTaiwanFilterLabel.querySelector(".seer-taiwan-progress-filter-copy > span").textContent = "僅台服進度";
+        if (isPetMode) seerPetTypeFilter.append(seerEditionFilterLabel);
+        else seerPetSearchToolbar.append(seerEditionFilterLabel);
+        seerEditionFilterLabel.querySelector(".seer-edition-progress-filter-copy > span").textContent = "僅台服進度";
         const emptyArt = seerLookupIllustration.querySelector(".seer-pet-illustration-empty");
         emptyArt.replaceChildren(document.createTextNode(isPetMode ? "從清單選擇精靈" : "從清單選擇皮膚"), document.createElement("br"));
         const emptyHint = document.createElement("span");
@@ -402,10 +402,10 @@ export function initSeerLookup(dependencies) {
         }, 400);
     }
 
-    async function getTaiwanProgressSettings() {
-        if (!seerTaiwanOnlyEnabled) return null;
-        if (!seerTaiwanSettingsPromise) {
-            seerTaiwanSettingsPromise = getSeerServerSettings().then((settings) => {
+    async function getEditionProgressSettings() {
+        if (!seerEditionOnlyEnabled) return null;
+        if (!seerEditionSettingsPromise) {
+            seerEditionSettingsPromise = getSeerServerSettings().then((settings) => {
                 if (
                     !Number.isSafeInteger(settings.latestPetId) || settings.latestPetId < 1
                     || !Number.isSafeInteger(settings.latestSkinId) || settings.latestSkinId < 1
@@ -414,11 +414,11 @@ export function initSeerLookup(dependencies) {
                 }
                 return settings;
             }).catch((error) => {
-                seerTaiwanSettingsPromise = null;
+                seerEditionSettingsPromise = null;
                 throw error;
             });
         }
-        return seerTaiwanSettingsPromise;
+        return seerEditionSettingsPromise;
     }
 
     function refreshCurrentSeerLookup() {
@@ -573,13 +573,13 @@ export function initSeerLookup(dependencies) {
                     throw new Error("請輸入有效的精靈 ID。");
                 }
                 const [pet, settings] = await Promise.all([
-                    fetchSeerPetInfo(petId), getTaiwanProgressSettings()
+                    fetchSeerPetInfo(petId), getEditionProgressSettings()
                 ]);
                 if (requestId !== seerLookupRequestId) return;
                 const combinations = petTypeFilterActive() ? await fetchSeerElementTypeCombinations() : [];
                 if (requestId !== seerLookupRequestId) return;
                 const typeMatches = matchesPetTypeFilter(pet, { category: seerPetTypeCategory, typeId: selectedSeerPetTypeId }, combinations);
-                if (!matchesTaiwanPetProgress(pet, settings) || !typeMatches) {
+                if (!matchesEditionPetProgress(pet, settings) || !typeMatches) {
                     seerLookupMessage.textContent = !typeMatches
                         ? "此編號精靈不符合目前的屬性篩選，可按屬性旁的 × 清除條件。"
                         : "此精靈不符合台服進度或未實裝排除設定，取消勾選「僅台服進度」即可查看。";
@@ -633,7 +633,7 @@ export function initSeerLookup(dependencies) {
         const id = String(pet?.id || "");
         if (!/^[1-9][0-9]{0,9}$/.test(id) || !seerPetInfoModal.hidden) return;
         dialogFromCatalog = fromCatalog;
-        const form = fromCatalog && seerTaiwanOnlyEnabled ? null : relatedPetForms[id];
+        const form = fromCatalog && seerEditionOnlyEnabled ? null : relatedPetForms[id];
         setDialogPet(pet, form);
         openSeerPetInfoModal(opener);
     }
@@ -655,11 +655,11 @@ export function initSeerLookup(dependencies) {
         }
     }
 
-    async function getAvailablePetForm(petId, applyTaiwanProgress) {
+    async function getAvailablePetForm(petId, applyEditionProgress) {
         const form = relatedPetForms[petId];
-        if (!form || !applyTaiwanProgress || !seerTaiwanOnlyEnabled) return form;
+        if (!form || !applyEditionProgress || !seerEditionOnlyEnabled) return form;
         try {
-            return matchesTaiwanPetProgress(form, await getTaiwanProgressSettings()) ? form : null;
+            return matchesEditionPetProgress(form, await getEditionProgressSettings()) ? form : null;
         } catch {
             return null;
         }
@@ -701,9 +701,9 @@ export function initSeerLookup(dependencies) {
                 }
                 if (requestId !== seerLookupRequestId) return;
                 if (!entry) throw new Error("找不到此編號的皮膚。");
-                const settings = await getTaiwanProgressSettings();
+                const settings = await getEditionProgressSettings();
                 if (requestId !== seerLookupRequestId) return;
-                if (!matchesTaiwanSkinProgress(entry.skin, entry.pet, settings)) {
+                if (!matchesEditionSkinProgress(entry.skin, entry.pet, settings)) {
                     seerLookupMessage.textContent = "此皮膚或所屬精靈不符合台服進度或未實裝排除設定，已依篩選設定隱藏。";
                     return;
                 }
@@ -734,11 +734,11 @@ export function initSeerLookup(dependencies) {
             }
             const skinOwnerId = numeric ? petSkinOwnerId(petId) : null;
             const catalog = await fetchSeerSkinEntries();
-            const settings = await getTaiwanProgressSettings();
+            const settings = await getEditionProgressSettings();
             if (requestId !== seerLookupRequestId) return;
             const entries = catalog.filter(({ skin, pet }) =>
                 (numeric ? String(pet.id) === skinOwnerId : matchesPetSearchQuery(pet, query, convertToSimplifiedChinese))
-                && matchesTaiwanSkinProgress(skin, pet, settings)
+                && matchesEditionSkinProgress(skin, pet, settings)
             ).sort((a, b) => Number(b.skin.id) - Number(a.skin.id));
             renderSeerSkinSearchResults(entries);
             seerLookupResults.hidden = !entries.length;
@@ -791,12 +791,12 @@ export function initSeerLookup(dependencies) {
     async function searchSeerPetsByName(query, requestId) {
         const { pets, responses } = await fetchSeerPetsByName(query);
         if (requestId !== seerLookupRequestId) return;
-        const settings = await getTaiwanProgressSettings();
+        const settings = await getEditionProgressSettings();
         if (requestId !== seerLookupRequestId) return;
-        const visiblePets = pets.filter((pet) => matchesTaiwanPetProgress(pet, settings));
+        const visiblePets = pets.filter((pet) => matchesEditionPetProgress(pet, settings));
 
         if (visiblePets.length === 0) {
-            seerLookupMessage.textContent = seerTaiwanOnlyEnabled && pets.length > 0
+            seerLookupMessage.textContent = seerEditionOnlyEnabled && pets.length > 0
                 ? "符合名稱的精靈皆不符合台服進度或未實裝排除設定。"
                 : "找不到符合的精靈，請確認名稱或改用精靈 ID。";
             return;
@@ -1466,8 +1466,8 @@ export function initSeerLookup(dependencies) {
         isSeerLookupComposing = false;
         scheduleSeerPetLookup();
     });
-    bindTaiwanProgressToggle(seerTaiwanProgressOnly, enabled => {
-        seerTaiwanOnlyEnabled = enabled;
+    bindEditionProgressToggle(seerEditionProgressOnly, enabled => {
+        seerEditionOnlyEnabled = enabled;
         refreshCurrentSeerLookup();
     });
     seerPetClearType.addEventListener("click", () => {

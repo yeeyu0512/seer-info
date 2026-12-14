@@ -2,14 +2,14 @@ import { openDialog, closeDialog, getDialogSession } from "../shared/dialog-moti
 import {getSharedLookupRepository} from "../lookup/repository.js";
 import { matchesPetTypeFilter, sortPetResults } from "../lookup/pet-filters.js";
 import {getSeerServerSettings} from "../seer-server-settings.js";
-import {matchesTaiwanPetProgress} from "../shared/taiwan-availability.js";
+import {matchesEditionPetProgress} from "../shared/catalog-availability.js";
 import {getRelatedTypeOptions} from "../shared/type-options.js";
 import {typeIconUrl} from "../shared/assets.js";
 import {SEER_TYPE_DATA} from "../seer-type-data.js";
 import {searchTrainingPets, createTrainingPetIndex} from "./pet-search.js";
 import {createPetResultButton} from "../lookup/pet-result.js";
 
-export function initTrainingPetPicker(dialog,{fetchSeerJson,fetchCached,traditional,simplified,bindTaiwanProgressToggle,onChoose}) {
+export function initTrainingPetPicker(dialog,{fetchSeerJson,fetchCached,traditional,simplified,bindEditionProgressToggle,onChoose}) {
     const repository = getSharedLookupRepository({fetchSeerJson,convertToTraditionalChinese:traditional,convertToSimplifiedChinese:simplified});
     const host = dialog.querySelector("[data-training-pet-picker]");
     host.innerHTML = `
@@ -32,7 +32,7 @@ export function initTrainingPetPicker(dialog,{fetchSeerJson,fetchCached,traditio
                 <option value="id-asc">編號由小到大</option>
                 <option value="name">名稱排序</option>
             </select>
-            <label class="seer-taiwan-progress-filter"><input type="checkbox" data-progress>僅顯示至最新台服進度</label>
+            <label class="seer-edition-progress-filter"><input type="checkbox" data-progress>僅顯示至最新台服進度</label>
         </div>
         <p class="training-search-status" role="status"></p>
         <div class="training-options seer-lookup-results"></div>`;
@@ -180,7 +180,7 @@ export function initTrainingPetPicker(dialog,{fetchSeerJson,fetchCached,traditio
             if (!current()) return;
             const filter = {category, typeId};
             matches = pets.filter(pet => matchesPetTypeFilter(pet, filter, catalog)
-                && matchesTaiwanPetProgress(pet, value));
+                && matchesEditionPetProgress(pet, value));
             if (sort.value !== "match") matches = sortPetResults(matches, sort.value, traditional);
             shown = results.scrollTop = 0;
             results.hidden = !matches.length;
@@ -191,7 +191,7 @@ export function initTrainingPetPicker(dialog,{fetchSeerJson,fetchCached,traditio
             status.textContent = /404/.test(error.message) ? "找不到此編號的精靈。" : "精靈資料載入失敗，請按搜尋重試。";
         }
     }
-    bindTaiwanProgressToggle(progress, () => { if (getDialogSession(dialog)) refresh(); });
+    bindEditionProgressToggle(progress, () => { if (getDialogSession(dialog)) refresh(); });
     sort.addEventListener("change", () => refresh());
     input.addEventListener("input", () => { if (!composing) refresh(); });
     input.addEventListener("compositionstart", () => { composing = true; version++; });

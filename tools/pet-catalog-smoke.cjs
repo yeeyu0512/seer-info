@@ -296,10 +296,10 @@ const server = http.createServer((req, res) => {
             await page.waitForFunction(() => document.querySelector('#seer-lookup-id-result').textContent === '#27' && !document.querySelector('#seer-lookup-preview').hidden);
             await page.locator('#seer-lookup-id').fill('');await results.first().waitFor();await chooseGrass();
             await results.first().waitFor();
-            await page.locator('#seer-taiwan-progress-only').check();
+            await page.locator('#seer-edition-progress-only').check();
             await page.waitForFunction(() => document.querySelectorAll('#seer-lookup-results .seer-lookup-result').length === 8);
             await page.locator('#seer-pet-clear-type').click();
-            assert.equal(await page.locator('#seer-taiwan-progress-only').isChecked(), true, 'clearing attributes preserves Taiwan progress');
+            assert.equal(await page.locator('#seer-edition-progress-only').isChecked(), true, 'clearing attributes preserves edition progress');
             assert.equal(await page.locator('#seer-lookup-id').inputValue(), '');
             assert.equal(await page.locator('#seer-pet-clear-type').isVisible(), false, 'clear cross disappears when no attribute condition remains');
             assert.equal(await page.locator('#seer-pet-type-current-name').textContent(), '全部屬性');
@@ -513,7 +513,7 @@ const server = http.createServer((req, res) => {
                 assert.equal(await page.locator('#admin-tools').evaluate(node => node.open), false);
             }
             await context.close();
-            console.log(`${width}px passed: catalog, shared homepage info, selection/search retention, mobile return, type pagination, Taiwan progress, skin layout and overflow`);
+            console.log(`${width}px passed: catalog, shared homepage info, selection/search retention, mobile return, type pagination, edition progress, skin layout and overflow`);
         }
     } finally { await browser?.close(); server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

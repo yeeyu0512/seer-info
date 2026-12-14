@@ -223,7 +223,7 @@
 }
 .training-pet-dialog { width:min(880px,calc(100vw - 40px)); }
 .training-pet-dialog [data-training-pet-picker] { min-height:0; display:flex; flex-direction:column; gap:12px; }
-.training-pet-dialog .seer-taiwan-progress-filter { width:fit-content; }
+.training-pet-dialog .seer-edition-progress-filter { width:fit-content; }
 .training-pet-dialog .seer-pet-search-method-tabs { margin:0; }
 .training-pet-dialog .training-options { min-height:80px; max-height:45vh; }
 .training-pet-dialog .seer-lookup-browse-sentinel { grid-column:1 / -1; justify-content:center; }
@@ -237,7 +237,7 @@
 .training-pet-dialog .training-search button { margin:0; padding:10px 18px; border-radius:10px; font-size:14px; }
 .training-pet-dialog .training-search-status { margin:0; }
 .training-pet-dialog .training-options { gap:8px; }
-.training-pet-dialog .seer-taiwan-progress-filter { white-space:nowrap; }
+.training-pet-dialog .seer-edition-progress-filter { white-space:nowrap; }
 @media(max-width:500px) { .training-pet-picker-toolbar { gap:8px; } .training-pet-dialog .main-tab { padding:8px 10px; font-size:12px; } .training-pet-dialog .training-search input { font-size:13px; } }
 .training-pet-dialog .seer-lookup-result-content { flex-wrap:wrap; }
 .training-pet-dialog .seer-lookup-result-name { flex:1; font-size:14px; }
@@ -380,7 +380,7 @@ body[data-page="training"] #training-section.training-panel {
         .training-search, .training-choice-filters, .training-dialog-filters { flex: none; }
         .training-search input, .training-choice-filters input, .training-dialog-filters input { background: var(--night-field, #f6fafc); color: var(--night-ink, #193852); }
         input::placeholder { color: var(--night-muted, #61798d); }
-        .seer-taiwan-progress-filter, .seer-pet-type-trigger-card, .site-picker-trigger {
+        .seer-edition-progress-filter, .seer-pet-type-trigger-card, .site-picker-trigger {
             color: var(--night-secondary, #35556b); background: var(--night-field, #f6fafc); border-color: var(--night-edge, #d8e6ee); box-shadow: none;
         }
         .seer-pet-type-trigger-button { background: #007b8d; color: white; box-shadow: none; }
@@ -471,7 +471,7 @@ body[data-page="training"] #training-section.training-panel {
     @media (max-width: 700px) {
         .training-pet-picker-toolbar {
             grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px;
-            .seer-taiwan-progress-filter { grid-column: 1/-1; }
+            .seer-edition-progress-filter { grid-column: 1/-1; }
         }
         .training-pet-dialog .training-options { grid-template-columns: 1fr; }
         .training-pet-dialog .training-dialog-heading p { display: none; }

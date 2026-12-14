@@ -6,7 +6,7 @@ export function createLookupBrowseController({
     resetSeerPetInfo,
     seerLookupMessage,
     seerLookupPreview,
-    getTaiwanProgressSettings,
+    getEditionProgressSettings,
     fetchSeerJson,
     getPetSearchMethod,
     fetchSeerElementTypeCombinations,
@@ -18,10 +18,10 @@ export function createLookupBrowseController({
     fetchSeerPetCatalog,
     fetchSeerSkinEntries,
     getPetTypeCategory,
-    matchesTaiwanPetProgress,
+    matchesEditionPetProgress,
     renderSeerPetSearchResults,
     matchesSelectedSkinCategory,
-    matchesTaiwanSkinProgress,
+    matchesEditionSkinProgress,
     renderSeerSkinSearchResults,
     loadSeerPetSearchTypeDetails,
     getLookupRequestId,
@@ -29,7 +29,7 @@ export function createLookupBrowseController({
     getSkinSearchMode,
     getSelectedPetTypeId,
     getSelectedSkinCategoryId,
-    getTaiwanOnlyEnabled
+    getEditionOnlyEnabled
 }) {
 
     let seerBrowseState = null;
@@ -70,7 +70,7 @@ export function createLookupBrowseController({
                 loading: true,
                 seenIds: new Set(),
                 browseStartOffset: 0,
-                taiwanSettings: null,
+                editionSettings: null,
                 categoryId: isSkinResource && getSkinSearchMode() === "category"
                     ? getSelectedSkinCategoryId()
                     : null
@@ -82,7 +82,7 @@ export function createLookupBrowseController({
             seerLookupMessage.textContent = "正在載入最新編號資料…";
             try {
                 const state = seerBrowseState;
-                state.taiwanSettings = await getTaiwanProgressSettings();
+                state.editionSettings = await getEditionProgressSettings();
                 if (requestId !== getLookupRequestId()) return;
                 if (isSkinResource) {
                     const entries = await fetchSeerSkinEntries();
@@ -91,7 +91,7 @@ export function createLookupBrowseController({
                     state.entries = entries
                         .filter(({ skin, pet }) => matchesSelectedSkinCategory(skin, state.categoryId)
                             && matchesPetSearchQuery(skin, query, convertToSimplifiedChinese)
-                            && matchesTaiwanSkinProgress(skin, pet, state.taiwanSettings))
+                            && matchesEditionSkinProgress(skin, pet, state.editionSettings))
                         .sort((a, b) => Number(b.skin.id) - Number(a.skin.id));
                     state.nextOffset = 0;
                     await loadSeerBrowsePage(state, 0);
@@ -149,7 +149,7 @@ export function createLookupBrowseController({
                 });
                 renderSeerPetTypeOptions(combinations);
 
-                const settings = await getTaiwanProgressSettings();
+                const settings = await getEditionProgressSettings();
                 if (requestId !== getLookupRequestId()) return;
                 const catalog = await fetchSeerPetCatalog((loaded, total) => {
                     if (requestId === getLookupRequestId()) {
@@ -161,7 +161,7 @@ export function createLookupBrowseController({
                 state.pets = sortPetResults(catalog.filter((pet) =>
                     matchesPetTypeFilter(pet, { category: getPetTypeCategory(), typeId: getSelectedPetTypeId() }, combinations)
                     && matchesPetSearchQuery(pet, query, convertToSimplifiedChinese)
-                    && matchesTaiwanPetProgress(pet, settings)
+                    && matchesEditionPetProgress(pet, settings)
                 ), getPetSortOrder(), convertToTraditionalChinese);
                 state.loading = false;
                 if (state.pets.length === 0) {
@@ -286,7 +286,7 @@ export function createLookupBrowseController({
             const orderedResults = page.results.slice()
                 .sort((first, second) => Number(second.id) - Number(first.id))
                 .filter(pet => !state.seenIds.has(String(pet.id))
-                    && matchesTaiwanPetProgress(pet, state.taiwanSettings));
+                    && matchesEditionPetProgress(pet, state.editionSettings));
             orderedResults.forEach(pet => state.seenIds.add(String(pet.id)));
             const typeDetailsById = await loadSeerPetSearchTypeDetails(orderedResults);
             if (state.requestId !== getLookupRequestId()) return;

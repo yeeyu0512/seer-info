@@ -4,9 +4,9 @@ import { petSkinOwnerId } from "./pet-forms.js";
 export function createLookupDialogs({
     seerRelatedSkinsModal,
     updateSeerModalScrollLock,
-    getTaiwanProgressSettings,
+    getEditionProgressSettings,
     fetchSeerSkinCatalog,
-    matchesTaiwanSkinProgress,
+    matchesEditionSkinProgress,
     loadSeerSkinEntry,
     getSeerSkinImageResourceId,
     convertToTraditionalChinese,
@@ -20,7 +20,7 @@ export function createLookupDialogs({
     getCurrentPetId,
     getCurrentPetData,
     getCurrentInfoUrl,
-    getTaiwanOnlyEnabled
+    getEditionOnlyEnabled
 }) {
     const seerPetInfoClose = document.getElementById("seer-pet-info-close");
     const seerRelatedSkinsClose = document.getElementById("seer-related-skins-close");
@@ -58,18 +58,18 @@ export function createLookupDialogs({
 
     async function loadSeerRelatedSkins(petId, requestId) {
             try {
-                const settings = await getTaiwanProgressSettings();
+                const settings = await getEditionProgressSettings();
                 if (requestId !== seerRelatedSkinsRequestId || seerRelatedSkinsModal.hidden) return;
                 const skins = await fetchSeerSkinCatalog();
                 if (requestId !== seerRelatedSkinsRequestId || seerRelatedSkinsModal.hidden) return;
                 const matchingSkins = skins
                     .filter((skin) =>
                         String(skin && skin.pet && skin.pet.id) === String(petId)
-                        && matchesTaiwanSkinProgress(skin, skin.pet, settings)
+                        && matchesEditionSkinProgress(skin, skin.pet, settings)
                     )
                     .sort((first, second) => Number(second.id) - Number(first.id));
                 if (!matchingSkins.length) {
-                    seerRelatedSkinsMessage.textContent = getTaiwanOnlyEnabled()
+                    seerRelatedSkinsMessage.textContent = getEditionOnlyEnabled()
                         ? "找不到符合台服目前進度的關聯皮膚。"
                         : "找不到這隻精靈的關聯皮膚。";
                     return;

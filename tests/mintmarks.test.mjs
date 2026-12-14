@@ -25,7 +25,7 @@ test("catalog follows pagination and deduplicates IDs", async () => {
     assert.equal(calls, 2);
     assert.deepEqual(result.map(x => x.id), [1, 2, 3]);
 });
-test("Taiwan progress includes the boundary and excludes later IDs across searches and categories", () => {
+test("edition progress includes the boundary and excludes later IDs across searches and categories", () => {
     assert.deepEqual(selectMintmarks(records, { maxId: 1 }).map(x => x.id), [1]);
     assert.deepEqual(selectMintmarks(records, { maxId: 2, query: "速度" }).map(x => x.id), [2]);
     assert.deepEqual(selectMintmarks(records, { maxId: 2, type: "all" }).map(x => x.id), [2, 1]);
@@ -58,7 +58,7 @@ test("corner counts use nonzero maximum stats, ignore rarity and totals, and mar
     assert.equal(mintmarkCornerCount({ max_attr_value: null }), null);
 });
 
-test("corner and series filters intersect with search, Taiwan progress and exclusive visibility", () => {
+test("corner and series filters intersect with search, edition progress and exclusive visibility", () => {
     const items = [
         { id: 1, name: "系列甲", type: { id: 3 }, mintmark_class: { id: 61 }, max_attr_value: { atk: 5, hp: 10 } },
         { id: 2, name: "系列乙", type: { id: 3 }, mintmark_class: { id: 62 }, max_attr_value: { atk: 5, hp: 10 } },

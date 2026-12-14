@@ -436,7 +436,7 @@ body[data-page]:not([data-page="home"]) {
             letter-spacing: .02em;
         }
         & :is(input:not([type="checkbox"],[type="radio"],[type="range"]),select,
-            .site-picker-trigger,.seer-pet-attribute-control,.seer-taiwan-progress-filter,
+            .site-picker-trigger,.seer-pet-attribute-control,.seer-edition-progress-filter,
             .training-bounded-input) {
             background: var(--night-page, #f5f8fb);
             color: var(--night-ink, #20394f);
@@ -502,7 +502,7 @@ body[data-page]:not([data-page="home"]) {
 
 body[data-page]:not([data-page="home"]) {
     #seer-lookup-section[data-lookup-mode] {
-        & :is(#seer-lookup-id, .seer-pet-attribute-control, .seer-taiwan-progress-filter, #seer-pet-sort-trigger) {
+        & :is(#seer-lookup-id, .seer-pet-attribute-control, .seer-edition-progress-filter, #seer-pet-sort-trigger) {
             background: var(--night-page, #f5f8fb);
             border-color: var(--night-edge, #dce7ee);
             color: var(--night-ink, #20394f);

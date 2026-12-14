@@ -1,7 +1,7 @@
-export const TAIWAN_CONTENT_KINDS = ["pet", "skin", "mintmark", "suit"];
+export const CATALOG_CONTENT_KINDS = ["pet", "skin", "mintmark", "suit"];
 
 // Keep ranges compact: a large range must not allocate one entry per ID.
-export function parseTaiwanExclusions(value = "") {
+export function parseCatalogExclusions(value = "") {
     if (typeof value !== "string") throw new Error("排除清單必須是文字。");
     const ranges = [];
     for (const [index, line] of value.normalize("NFKC").split(/\r?\n/).entries()) {
@@ -17,11 +17,11 @@ export function parseTaiwanExclusions(value = "") {
     return ranges;
 }
 
-export function normalizeTaiwanExclusions(value = {}) {
+export function normalizeCatalogExclusions(value = {}) {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("台服排除清單格式有誤。");
-    const exclusions = Object.fromEntries(TAIWAN_CONTENT_KINDS.map(kind => {
+    const exclusions = Object.fromEntries(CATALOG_CONTENT_KINDS.map(kind => {
         const text = value[kind] ?? "";
-        parseTaiwanExclusions(text);
+        parseCatalogExclusions(text);
         return [kind, text];
     }));
     if (Object.hasOwn(value, "latestSuitId")) {
@@ -32,30 +32,30 @@ export function normalizeTaiwanExclusions(value = {}) {
     return exclusions;
 }
 
-export function isTaiwanExcluded(id, ranges = []) {
+export function isCatalogExcluded(id, ranges = []) {
     return ranges.some(([start, end]) => Number(id) >= start && Number(id) <= end);
 }
 
-export function matchesTaiwanPetProgress(pet, settings) {
+export function matchesEditionPetProgress(pet, settings) {
     if (!settings) return true;
     const id = Number(pet?.id);
     return Number.isSafeInteger(id) && id > 0
         && (id === 5000 || id <= settings.latestPetId)
-        && !isTaiwanExcluded(id, settings.excludedRanges?.pet);
+        && !isCatalogExcluded(id, settings.excludedRanges?.pet);
 }
 
-export function matchesTaiwanSkinProgress(skin, pet, settings) {
+export function matchesEditionSkinProgress(skin, pet, settings) {
     if (!settings) return true;
     const id = Number(skin?.id);
     return Number.isSafeInteger(id) && id > 0 && id <= settings.latestSkinId
-        && !isTaiwanExcluded(id, settings.excludedRanges?.skin)
-        && matchesTaiwanPetProgress(pet || skin?.pet, settings);
+        && !isCatalogExcluded(id, settings.excludedRanges?.skin)
+        && matchesEditionPetProgress(pet || skin?.pet, settings);
 }
 
-export function matchesTaiwanSuitProgress(suit, settings) {
+export function matchesEditionSuitProgress(suit, settings) {
     if (!settings) return true;
     const id = Number(suit?.id);
     return Number.isSafeInteger(id) && id > 0
         && Number.isSafeInteger(settings.latestSuitId) && settings.latestSuitId > 0
-        && id <= settings.latestSuitId && !isTaiwanExcluded(id, settings.excludedRanges?.suit);
+        && id <= settings.latestSuitId && !isCatalogExcluded(id, settings.excludedRanges?.suit);
 }

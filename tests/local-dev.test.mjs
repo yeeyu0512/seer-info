@@ -30,7 +30,7 @@ test('dev port handles PowerShell forwarding and rejects invalid arguments', () 
     for (const args of [['0'], ['65536'], ['-1'], ['other'], ['--port'], ['5517', 'extra']]) assert.throws(() => devPort(args), /連接埠/);
 });
 
-test('weekly boundary is Friday 18:00 Taiwan across weeks and year boundaries', () => {
+test('weekly boundary is Friday 18:00 UTC+8 across weeks and year boundaries', () => {
     for (const [now, expected] of [
         ['2026-11-06T09:59:59.999Z', '2026-10-30T10:00:00.000Z'],
         ['2026-11-06T10:00:00Z', '2026-11-06T10:00:00.000Z'],

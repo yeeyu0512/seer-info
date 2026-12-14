@@ -1,7 +1,7 @@
 import { openDialog, closeDialog } from "./shared/dialog-motion.js";
 import { selectMintmarks } from "./data/mintmark-catalog.js";
-import { isTaiwanExcluded } from "./shared/taiwan-availability.js";
-import { bindTaiwanProgressToggle, setTaiwanProgressOnly } from "./shared/taiwan-progress-toggle.js";
+import { isCatalogExcluded } from "./shared/catalog-availability.js";
+import { bindEditionProgressToggle, setEditionProgressOnly } from "./shared/edition-progress-toggle.js";
 export { mintmarkCornerCount, selectMintmarks, fetchMintmarkSeries, fetchMintmarkCatalog } from "./data/mintmark-catalog.js";
 import { createMintmarkSeriesSearch } from "./data/mintmark-series-search.js";
 import { observeMintmarkImage, unobserveMintmarkImages } from "./seer-mintmark-images.js";
@@ -32,8 +32,8 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
     const series = content.querySelector("[data-seal-series]");
     const seriesSearch = createMintmarkSeriesSearch(content.querySelector("[data-seal-series-combobox]"));
     const exclusive = content.querySelector("[data-seal-exclusive]");
-    const taiwanOnly = root.querySelector("#seal-taiwan-progress-only");
-    if (taiwanOnly) content.querySelector(".seal-filter-toggles").prepend(taiwanOnly.closest("label"));
+    const editionOnly = root.querySelector("#seal-edition-progress-only");
+    if (editionOnly) content.querySelector(".seal-filter-toggles").prepend(editionOnly.closest("label"));
     const status = content.querySelector(".seal-status");
     const grid = content.querySelector(".seal-grid");
     const pagination = content.querySelector(".seal-pagination");
@@ -62,15 +62,15 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
     const localizeRecords = catalog => catalog.map(record => ({ ...record, searchName: record.name, name: convertToTraditionalChinese(record.name) }));
 
     function currentMatches() {
-        const eligible = taiwanOnly?.checked ? records.filter(record => !isTaiwanExcluded(record.id, excludedMintmarkRanges)) : records;
-        return selectMintmarks(eligible, { query: input.value, type: type.value, sort: sort.value, corners: selectedCorners, series: series.value, showExclusive: exclusive.checked, maxId: taiwanOnly?.checked ? latestMintmarkId : null });
+        const eligible = editionOnly?.checked ? records.filter(record => !isCatalogExcluded(record.id, excludedMintmarkRanges)) : records;
+        return selectMintmarks(eligible, { query: input.value, type: type.value, sort: sort.value, corners: selectedCorners, series: series.value, showExclusive: exclusive.checked, maxId: editionOnly?.checked ? latestMintmarkId : null });
     }
     exportButton.addEventListener("click", async () => {
-        if (exporting || !loaded || (taiwanOnly?.checked && latestMintmarkId === null)) return;
+        if (exporting || !loaded || (editionOnly?.checked && latestMintmarkId === null)) return;
         const matches = currentMatches();
         const exportSeriesNames = new Map(seriesNames);
         if (!matches.length) return;
-        const filterDescription = [type.selectedOptions[0].textContent, selectedCorners !== "all" ? `${selectedCorners} 角` : "", series.value !== "all" ? series.selectedOptions[0].textContent : "", input.value.trim() ? `搜尋：${input.value.trim()}` : "", exclusive.checked ? "包含專屬刻印" : "排除專屬全能刻印", taiwanOnly?.checked ? `台服進度至 #${latestMintmarkId}` : ""].filter(Boolean).join("／");
+        const filterDescription = [type.selectedOptions[0].textContent, selectedCorners !== "all" ? `${selectedCorners} 角` : "", series.value !== "all" ? series.selectedOptions[0].textContent : "", input.value.trim() ? `搜尋：${input.value.trim()}` : "", exclusive.checked ? "包含專屬刻印" : "排除專屬全能刻印", editionOnly?.checked ? `台服進度至 #${latestMintmarkId}` : ""].filter(Boolean).join("／");
         exporting = true;
         exportButton.disabled = true;
         exportButton.textContent = "匯出中…";
@@ -240,7 +240,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
             status.textContent = loadError ? '刻印資料載入失敗，請重試，或調整分類與專屬刻印條件。' : '正在載入刻印列表…';
             return;
         }
-        if (taiwanOnly?.checked && latestMintmarkId === null) {
+        if (editionOnly?.checked && latestMintmarkId === null) {
             exportButton.disabled = true;
             unobserveMintmarkImages(grid);
             grid.replaceChildren();
@@ -279,7 +279,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
             card.addEventListener("click", () => openDetail(record));
             grid.append(card);
         });
-        status.textContent = matches.length ? `${matches.length.toLocaleString()} 個刻印${taiwanOnly?.checked ? ` · 台服進度至 #${latestMintmarkId}` : ""}` : taiwanOnly?.checked ? "找不到符合台服進度及目前條件的刻印。" : "找不到符合條件的刻印。";
+        status.textContent = matches.length ? `${matches.length.toLocaleString()} 個刻印${editionOnly?.checked ? ` · 台服進度至 #${latestMintmarkId}` : ""}` : editionOnly?.checked ? "找不到符合台服進度及目前條件的刻印。" : "找不到符合條件的刻印。";
         pagination.hidden = pages <= 1;
         pagination.querySelector("span").textContent = `${page} / ${pages}`;
         previous.disabled = page === 1;
@@ -298,9 +298,9 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
         page = 1;
         load();
     });
-    async function updateTaiwanFilter() {
+    async function updateEditionFilter() {
         page = 1;
-        if (!taiwanOnly.checked || latestMintmarkId !== null) { if (loaded) render(); return; }
+        if (!editionOnly.checked || latestMintmarkId !== null) { if (loaded) render(); return; }
         settingsMessage = "正在讀取台服刻印進度…";
         if (loaded) render();
         if (!settingsPending) settingsPending = (async () => {
@@ -314,14 +314,14 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
                 latestMintmarkId = id;
                 excludedMintmarkRanges = settings.excludedRanges?.mintmark ?? [];
             } catch (error) {
-                console.error("Mintmark Taiwan settings error:", error);
+                console.error("Mintmark edition settings error:", error);
                 settingsMessage = "台服刻印進度讀取失敗，請重新勾選重試，或取消篩選。";
             }
         })().finally(() => { settingsPending = null; });
         await settingsPending;
         if (loaded) render();
     }
-    bindTaiwanProgressToggle(taiwanOnly, () => { if (loaded) void updateTaiwanFilter(); });
+    bindEditionProgressToggle(editionOnly, () => { if (loaded) void updateEditionFilter(); });
     function changePage(delta) { page += delta; render(); content.scrollIntoView({ block: "start", behavior: "smooth" }); }
     previous.addEventListener("click", () => changePage(-1));
     next.addEventListener("click", () => changePage(1));
@@ -343,7 +343,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
                 populateSeries();
                 loaded = true;
                 loadKey = key;
-                if (taiwanOnly?.checked) await updateTaiwanFilter();
+                if (editionOnly?.checked) await updateEditionFilter();
                 else render();
             } catch (error) {
                 if (request !== loadRequest) return;
@@ -364,7 +364,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
         const request = ++routeRequest;
         input.value = id; type.value = 'all'; series.value = 'all'; sort.value = 'id';
         selectedCorners = 'all'; exclusive.checked = true;
-        setTaiwanProgressOnly(false);
+        setEditionProgressOnly(false);
         await load();
         if (!loaded || request !== routeRequest || root.hidden) return;
         populateSeries();

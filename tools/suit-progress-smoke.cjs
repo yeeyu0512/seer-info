@@ -22,7 +22,7 @@ const server = http.createServer((req, res) => {
                 const url = new URL(route.request().url());
                 if (url.origin === base) return route.continue();
                 if (url.href.includes('opencc-js')) return route.fulfill({contentType:'text/javascript', body:'export const Converter = () => value => value;'});
-                if (url.href.includes('@supabase/supabase-js')) return route.fulfill({contentType:'text/javascript', body:`window.supabase={createClient(){return {auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){}},from(table){const result={data:table==='seer_server_settings'?{latest_pet_id:8,latest_skin_id:840,latest_mintmark_id:43000,taiwan_exclusions:{pet:'',skin:'',mintmark:'',suit:'2-3 # 測試合作',latestSuitId:${JSON.stringify(latestSuitId)}}}:[],error:null};const q=new Proxy({}, {get(t,k){return k==='then'?Promise.resolve(result).then.bind(Promise.resolve(result)):()=>q;}});return q;}}}};`});
+                if (url.href.includes('@supabase/supabase-js')) return route.fulfill({contentType:'text/javascript', body:`window.supabase={createClient(){return {auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){}},from(table){const result={data:table==='seer_server_settings'?{latest_pet_id:8,latest_skin_id:840,latest_mintmark_id:43000,catalog_exclusions:{pet:'',skin:'',mintmark:'',suit:'2-3 # 測試合作',latestSuitId:${JSON.stringify(latestSuitId)}}}:[],error:null};const q=new Proxy({}, {get(t,k){return k==='then'?Promise.resolve(result).then.bind(Promise.resolve(result)):()=>q;}});return q;}}}};`});
                 if (url.hostname === 'api.seerapi.com') {
                     const resource = url.pathname.split('/')[2];
                     const records = resource === 'suit' ? Array.from({length:8}, (_,i) => ({id:i+1, name:`測試套裝 ${i+1}`, equips:[], bonus:i%2 ? null : {desc:'所有對戰有效'}})) : [];
@@ -31,24 +31,24 @@ const server = http.createServer((req, res) => {
                 if (route.request().resourceType() === 'image') return route.fulfill({contentType:'image/svg+xml', body:'<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>'});
                 return route.abort();
             });
-            await page.goto(`${base}/index.html?tab=suit`, {waitUntil:'networkidle'});
+            await page.goto(`${base}/suit.html`, {waitUntil:'networkidle'});
             await page.waitForFunction(() => document.querySelector('.suit-status').textContent === '8 套套裝');
             await page.locator('[data-suit-id="7"]').click();
-            await page.locator('#suit-taiwan-progress-only').check();
+            await page.locator('#suit-edition-progress-only').check();
             await page.waitForFunction(() => document.querySelector('.suit-status').textContent.includes('4 套套裝'));
             assert.deepEqual(await page.locator('.suit-card').evaluateAll(nodes => nodes.map(node => Number(node.dataset.suitId))), [6,5,4,1]);
             assert.equal(await page.locator('[data-suit-title]').textContent(), '選擇一套套裝');
-            for (const id of ['seer', 'seal', 'suit']) assert.equal(await page.locator(`#${id}-taiwan-progress-only`).isChecked(), true);
+            assert.equal(await page.locator('#suit-edition-progress-only').isChecked(), true);
             await page.locator('.suit-toolbar input').fill('套裝 4');
             await page.waitForFunction(() => document.querySelectorAll('.suit-card').length === 1);
             assert.equal(await page.locator('.suit-card').getAttribute('data-suit-id'), '4');
             await page.locator('.suit-toolbar input').fill('');
-            await page.evaluate(() => {const node=document.querySelector('#seal-taiwan-progress-only');node.checked=false;node.dispatchEvent(new Event('change'));});
+            await page.locator('#suit-edition-progress-only').uncheck();
             await page.waitForFunction(() => document.querySelector('.suit-status').textContent === '8 套套裝');
-            for (const id of ['seer', 'seal', 'suit']) assert.equal(await page.locator(`#${id}-taiwan-progress-only`).isChecked(), false);
-            await page.evaluate(() => {const node=document.querySelector('#seer-taiwan-progress-only');node.checked=true;node.dispatchEvent(new Event('change'));});
+            assert.equal(await page.locator('#suit-edition-progress-only').isChecked(), false);
+            await page.locator('#suit-edition-progress-only').check();
             await page.waitForFunction(() => document.querySelectorAll('.suit-card').length === 4);
-            assert.equal(await page.locator('#seal-taiwan-progress-only').isChecked(), true);
+            assert.equal(await page.locator('#suit-edition-progress-only').isChecked(), true);
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
             if (width >= 1024) assert.equal(await page.evaluate(() => {
                 const hint=document.querySelector('.suit-description-row .panel-description').getBoundingClientRect();
@@ -59,22 +59,22 @@ const server = http.createServer((req, res) => {
             await page.screenshot({path:path.join(root, `tmp/suit-progress-${width}.png`), fullPage:true});
             const section = page.locator('#suit-encyclopedia-section');
             await section.evaluate(node => node.hidden=false);
-            await page.evaluate(async () => { const {setTaiwanProgressOnly}=await import('/js/shared/taiwan-progress-toggle.js'); setTaiwanProgressOnly(false); });
+            await page.evaluate(async () => { const {setEditionProgressOnly}=await import('/js/shared/edition-progress-toggle.js'); setEditionProgressOnly(false); });
             if (width === 1440) {
-                await page.goto(`${base}/index.html?tab=suit&id=2`, {waitUntil:'networkidle'});
+                await page.goto(`${base}/suit.html?id=2`, {waitUntil:'networkidle'});
                 await page.waitForFunction(() => document.querySelector('[data-suit-title]').textContent === '測試套裝 2');
-                assert.equal(await page.locator('#suit-taiwan-progress-only').isChecked(), false, 'ID routes expose excluded suits with the filter disabled');
+                assert.equal(await page.locator('#suit-edition-progress-only').isChecked(), false, 'ID routes expose excluded suits with the filter disabled');
                 latestSuitId = null;
-                await page.goto(`${base}/index.html?tab=suit`, {waitUntil:'networkidle'});
-                await page.locator('#suit-taiwan-progress-only').check();
+                await page.goto(`${base}/suit.html`, {waitUntil:'networkidle'});
+                await page.locator('#suit-edition-progress-only').check();
                 await page.waitForFunction(() => document.querySelector('.suit-status').textContent.includes('尚未設定台服最新套裝編號'));
                 assert.equal(await page.locator('.suit-card').count(), 0);
-                await page.locator('#suit-taiwan-progress-only').uncheck();
+                await page.locator('#suit-edition-progress-only').uncheck();
                 await page.waitForFunction(() => document.querySelector('.suit-status').textContent === '8 套套裝');
             }
             assert.deepEqual(errors, []);
             await page.close();
-            console.log(`${width}px: suit progress, exclusion ranges, search, preview reset, three shared toggles and layout passed (mock data).`);
+            console.log(`${width}px: suit progress, exclusion ranges, search, preview reset, filter toggle and layout passed (mock data).`);
         }
     } finally { await browser?.close(); await new Promise(resolve => server.close(resolve)); }
 })().catch(error => {console.error(error); process.exitCode=1;});

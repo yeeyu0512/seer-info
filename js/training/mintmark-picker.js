@@ -7,17 +7,17 @@ import { mintmarkFinalStats } from "../seer-mintmark-stats.js";
 import { canEquipMintmark } from "./mintmark-limit.js";
 import { createMintmarkSeriesSearch } from "../data/mintmark-series-search.js";
 import { getSeerServerSettings } from "../seer-server-settings.js";
-import { isTaiwanExcluded } from "../shared/taiwan-availability.js";
-export function createTrainingMintmarkPicker({root, query, selected, name, traditional, simplified, choose, recalculate, bindTaiwanProgressToggle, fetchSeerJson}) {
+import { isCatalogExcluded } from "../shared/catalog-availability.js";
+export function createTrainingMintmarkPicker({root, query, selected, name, traditional, simplified, choose, recalculate, bindEditionProgressToggle, fetchSeerJson}) {
     const mintDialog = query(".training-mint-dialog"), mintGrid = query(".training-dialog-grid");
     let mintCatalog = [], mintPending, mintSlot = 0, mintPage = 1, mintReady = false, slotInvoker;
     const mintSearch = mintDialog.querySelector("input"), mintCorners = mintDialog.querySelector('select[aria-label="刻印角數"]'), mintSeries = mintDialog.querySelector('select[aria-label="刻印系列"]');
     const seriesSearch = createMintmarkSeriesSearch(mintDialog.querySelector('[data-training-series-combobox]'));
     const mintSort = mintDialog.querySelector('select[aria-label="刻印排序"]');
-    const taiwanOnly = query("[data-mint-taiwan-only]");
+    const editionOnly = query("[data-mint-edition-only]");
     const status = query("[data-mint-dialog-status]"), retry = query("[data-mint-dialog-retry]");
     const previous = query("[data-mint-prev]"), next = query("[data-mint-next]");
-    let taiwanSettings, settingsPending, settingsError;
+    let editionSettings, settingsPending, settingsError;
     function renderMintSlot(index) {
         const slot = query(`[data-mint-slot="${index}"]`), record = selected.get(`mint${index}`);
         unobserveMintmarkImages(slot);
@@ -31,8 +31,8 @@ export function createTrainingMintmarkPicker({root, query, selected, name, tradi
     function renderMintChoices() {
         if (!mintReady || !getDialogSession(mintDialog)) return;
         unobserveMintmarkImages(mintGrid); mintGrid.replaceChildren();
-        const settings = taiwanOnly.checked ? taiwanSettings : null;
-        if (taiwanOnly.checked && !settings) {
+        const settings = editionOnly.checked ? editionSettings : null;
+        if (editionOnly.checked && !settings) {
             status.textContent = settingsError || "正在讀取台服刻印進度…";
             previous.disabled = next.disabled = true;
             retry.hidden = !settingsError;
@@ -41,7 +41,7 @@ export function createTrainingMintmarkPicker({root, query, selected, name, tradi
         retry.hidden = true;
         const key = simplified(mintSearch.value.trim()).toLocaleLowerCase(), pet = selected.get("pet");
         const eligible = mintCatalog.filter(record => [0,3].includes(Number(record.type?.id))
-            && !isTaiwanExcluded(record.id, settings?.excludedRanges?.mintmark)
+            && !isCatalogExcluded(record.id, settings?.excludedRanges?.mintmark)
             && (!record.pet?.length || (pet && record.pet.some(item => Number(item.id ?? item) === pet.id))));
         const filtered = selectMintmarks(eligible, {query:key, type:"all", showExclusive:true,
             maxId:settings?.latestMintmarkId ?? null,
@@ -74,20 +74,20 @@ export function createTrainingMintmarkPicker({root, query, selected, name, tradi
         query(".training-dialog-pagination span").textContent = `${mintPage} / ${pages}`;
         previous.disabled = mintPage === 1; next.disabled = mintPage === pages;
     }
-    function loadTaiwanSettings() {
-        if (!taiwanOnly.checked || taiwanSettings || settingsPending) return;
+    function loadEditionSettings() {
+        if (!editionOnly.checked || editionSettings || settingsPending) return;
         settingsError = "";
         settingsPending = getSeerServerSettings().then(settings => {
             if (!Number.isSafeInteger(settings.latestMintmarkId) || settings.latestMintmarkId < 1) {
                 settingsError = "後台尚未設定台服最新刻印編號，可取消篩選查看全部。";
                 return;
             }
-            taiwanSettings = settings;
+            editionSettings = settings;
         }).catch(() => {
             settingsError = "台服刻印進度讀取失敗，請重新載入，或取消篩選查看全部。";
         }).finally(() => {
             settingsPending = null;
-            if (taiwanOnly.checked) renderMintChoices();
+            if (editionOnly.checked) renderMintChoices();
         });
     }
     async function loadMintCatalog() {
@@ -104,7 +104,7 @@ export function createTrainingMintmarkPicker({root, query, selected, name, tradi
         }
     }
     async function loadMintChoices() {
-        loadTaiwanSettings();
+        loadEditionSettings();
         if (mintReady) { renderMintChoices(); return; }
         previous.disabled = next.disabled = true;
         retry.hidden = true;
@@ -136,10 +136,10 @@ export function createTrainingMintmarkPicker({root, query, selected, name, tradi
     query("[data-mint-dialog-close]").addEventListener("click",() => closeDialog(mintDialog));
     mintDialog.addEventListener("close",() => { if (mintDialog.open) return; unobserveMintmarkImages(mintGrid); mintGrid.replaceChildren(); slotInvoker?.focus({preventScroll:true}); });
     for (const element of [mintSearch,mintCorners,mintSeries,mintSort]) element.addEventListener(element === mintSearch ? "input" : "change",() => { mintPage = 1; renderMintChoices(); });
-    bindTaiwanProgressToggle(taiwanOnly,() => {
+    bindEditionProgressToggle(editionOnly,() => {
         if (!getDialogSession(mintDialog)) return;
         mintPage = 1;
-        loadTaiwanSettings();
+        loadEditionSettings();
         renderMintChoices();
     });
     previous.addEventListener("click",() => { mintPage--; renderMintChoices(); });

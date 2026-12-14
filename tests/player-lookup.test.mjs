@@ -128,7 +128,7 @@ test("does not expose fields outside the public display contract", () => {
     ].sort());
 });
 
-test("formats last login Unix seconds in Taiwan time and rejects invalid dates", () => {
+test("formats last login Unix seconds in UTC+8 and rejects invalid dates", () => {
     assert.equal(normalizePlayerResult({ online: false, last_login_time: 1704067200 }).lastLoginTime, 1704067200);
     assert.equal(formatPlayerLoginTime(1704067200), "2024/01/01 08:00:00（台灣時間）");
     assert.equal(formatPlayerLoginTime(1704124800), "2024/01/02 00:00:00（台灣時間）");
@@ -151,7 +151,7 @@ test("matches the real API rank and separate mode statistics", () => {
     assert.equal(result.wildWinRecord, "0／0");
 });
 
-test("routes query, health and Taiwan captcha without inventing a mainland captcha route", () => {
+test("routes query, health and primary server captcha without inventing a mainland captcha route", () => {
     const base = "https://seer-info-tw-api.koreacentral.cloudapp.azure.com/api";
     assert.equal(getPlayerLookupEndpoint(), `${base}/tw/player/query`);
     assert.equal(getPlayerLookupEndpoint("cn"), `${base}/cn/player/query`);

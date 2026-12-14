@@ -2,7 +2,7 @@ import { pathToFileURL } from 'node:url';
 import { refreshMintmarkFiles } from './fetch-mintmarks.mjs';
 import { latestMintmarkRefresh, LOCAL_MINTMARKS, readMintmarkFiles, syncPublishedMintmarks } from './mintmark-files.mjs';
 
-const taiwanDate = date => new Intl.DateTimeFormat('zh-TW', {
+const utc8Date = date => new Intl.DateTimeFormat('zh-TW', {
     timeZone: 'Asia/Taipei', dateStyle: 'short', timeStyle: 'short', hour12: false,
 }).format(date);
 
@@ -22,29 +22,29 @@ export async function ensureMintmarks({
         const remote = await sync({ directory, keepNewerThan: local?.manifest.fetchedAt });
         local = await readMintmarkFiles(directory);
         if (fresh(remote)) {
-            log(`刻印資料已同步，資料日期：${taiwanDate(new Date(remote.fetchedAt))}（台灣時間）。`);
+            log(`刻印資料已同步，資料日期：${utc8Date(new Date(remote.fetchedAt))}（台灣時間）。`);
             return { refreshed: true, stale: false, fetchedAt: new Date(remote.fetchedAt) };
         }
     } catch (error) {
         log(`線上刻印版本暫時無法同步：${error.message}`);
     }
     if (local && fresh(local.manifest)) {
-        log(`沿用本週本機刻印資料：${taiwanDate(new Date(local.manifest.fetchedAt))}（台灣時間）。`);
+        log(`沿用本週本機刻印資料：${utc8Date(new Date(local.manifest.fetchedAt))}（台灣時間）。`);
         return { refreshed: false, stale: false, fetchedAt: new Date(local.manifest.fetchedAt) };
     }
-    log(`正在從 SeerAPI 更新本機刻印資料；更新基準：${taiwanDate(boundary)}（台灣時間）。`);
+    log(`正在從 SeerAPI 更新本機刻印資料；更新基準：${utc8Date(boundary)}（台灣時間）。`);
     try {
         await refresh({ directory });
         const updated = await readMintmarkFiles(directory);
         if (!fresh(updated.manifest)) throw new Error('更新後資料日期無效');
-        log(`刻印資料更新完成：${taiwanDate(new Date(updated.manifest.fetchedAt))}（台灣時間）。`);
+        log(`刻印資料更新完成：${utc8Date(new Date(updated.manifest.fetchedAt))}（台灣時間）。`);
         return { refreshed: true, stale: false, fetchedAt: new Date(updated.manifest.fetchedAt) };
     } catch (error) {
         let retained;
         try { retained = await readMintmarkFiles(directory); } catch { /* No usable fallback. */ }
         if (!retained) throw new Error('刻印更新失敗，且本機沒有完整可用的資料。請連線後重新執行 npm run dev。', { cause: error });
         const date = new Date(retained.manifest.fetchedAt);
-        warn(`刻印更新失敗，沿用本機資料：${taiwanDate(date)}（台灣時間）；可能落後最新內容。原因：${error.message}`);
+        warn(`刻印更新失敗，沿用本機資料：${utc8Date(date)}（台灣時間）；可能落後最新內容。原因：${error.message}`);
         return { refreshed: false, stale: true, fetchedAt: date };
     }
 }

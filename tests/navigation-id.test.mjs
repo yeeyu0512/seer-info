@@ -32,7 +32,7 @@ function setup(search, { menuSummary, menuOptions } = {}) {
     return { navigation, calls, servers, elements };
 }
 
-test('competitive server routes restore China, default invalid values to Taiwan, and clear server on leaving', () => {
+test('competitive server routes restore China, default invalid values to the primary server, and clear server on leaving', () => {
     try {
         for (const [value, expected] of [['cn', 'cn'], ['tw', 'tw'], ['bad', 'tw']]) {
             const { navigation, servers } = setup(`?tab=competitive&server=${value}`);

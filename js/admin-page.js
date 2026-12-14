@@ -46,7 +46,7 @@ const { toTraditionalChinese, convertToSimplifiedChinese } = createChineseConver
 const { showConfirmDialog, showAdminNotification, showNextAdminNotification, finishConfirmDialog } = createAdminDialogs({
 
 });
-const { loadTaiwanSeerSettings, saveTaiwanSeerSettings } = createAdminServerSettings({
+const { loadEditionSeerSettings, saveEditionSeerSettings } = createAdminServerSettings({
     getSeerServerSettings: (...args) => getSeerServerSettings(...args),
     getAdminErrorMessage: (...args) => getAdminErrorMessage(...args),
     updateSeerServerSettings: (...args) => updateSeerServerSettings(...args)
@@ -106,7 +106,7 @@ const { loadAdminPage, showAdminWorkspace } = createAdminSession({
     errorContainer: poolList,
     loadWorkspace: async () => {
         await loadAdminCompetitivePools();
-        await loadTaiwanSeerSettings();
+        await loadEditionSeerSettings();
     }
 });
 

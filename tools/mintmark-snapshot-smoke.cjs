@@ -62,7 +62,7 @@ const server = http.createServer((req, res) => {
                     fetchSeerJson: () => { throw new Error('Unexpected API request'); },
                     getSeerServerSettings: async () => ({ latestMintmarkId: 99999 }),
                 });
-                document.querySelector('#seal-taiwan-progress-only').checked = false;
+                document.querySelector('#seal-edition-progress-only').checked = false;
                 await window.catalog.load();
                 const { initSelectionPickers } = await import('/js/shared/selection-picker.js');
                 initSelectionPickers();

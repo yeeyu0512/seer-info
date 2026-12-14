@@ -5,7 +5,7 @@ on:
     branches: [main]
   schedule:
     - cron: '17 * * * *'
-    # Friday 18:00 in Taiwan (UTC+8).
+    # Friday 18:00 (UTC+8).
     - cron: '0 10 * * 5'
   workflow_dispatch:
     inputs:
@@ -49,11 +49,11 @@ jobs:
         run: npm run check
 
       # A failed fetch stops publication, leaving the live site untouched.
-      - name: Fetch Taiwan official announcements
+      - name: Fetch official game announcements
         run: npm run news:refresh
 
       # Reuse the published generation if it has been fetched since Friday 18:00
-      # Taiwan time. Any later run can catch up if the Friday schedule was missed.
+      # UTC+8. Any later run can catch up if the Friday schedule was missed.
       - name: Prepare published mintmark data
         env:
           MINTMARK_REFRESH: ${{ inputs.refresh_mintmarks == true }}
