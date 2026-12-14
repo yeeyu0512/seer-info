@@ -391,7 +391,7 @@ button {
     text-decoration: none;
 }
 
-#login-section h1 {
+#login-section #auth-title {
     margin: 0;
     font-size: 30px;
     letter-spacing: -0.04em;

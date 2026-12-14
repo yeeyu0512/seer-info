@@ -95,7 +95,7 @@ body::after,
     padding: 29px;
 }
 
-#login-section h1 {
+#login-section #auth-title {
     font-size: 27px;
 }
 
@@ -250,21 +250,6 @@ html:has(.site-header .primary-main-tabs) { scroll-padding-top: 84px; }
     border-bottom: 1px solid rgba(196, 191, 255, .1);
 }
 
-.about-hero::after {
-    position: absolute;
-    top: 50%;
-    right: clamp(28px, 9vw, 112px);
-    width: 142px;
-    height: 142px;
-    border: 3px solid rgba(183, 176, 255, .5);
-    border-radius: 50%;
-    background:
-        linear-gradient(145deg, rgba(104, 91, 184, .12), rgba(65, 183, 202, .12)),
-        url("../../assets/site/about-artwork.png") center 35% / cover no-repeat;
-    box-shadow: 0 0 0 12px rgba(136, 146, 255, .045), 0 0 48px rgba(106, 120, 235, .16);
-    content: "";
-    transform: translateY(-50%);
-}
 
 .about-eyebrow,
 .about-detail-kicker {
@@ -1218,14 +1203,6 @@ html:has(.site-header .primary-main-tabs) { scroll-padding-top: 84px; }
         min-height: 190px;
         padding-top: 29px;
         padding-bottom: 24px;
-    }
-    .about-hero::after {
-        top: 54%;
-        right: 16px;
-        width: 64px;
-        height: 64px;
-        border-width: 2px;
-        box-shadow: 0 0 0 7px rgba(136, 146, 255, .045), 0 0 30px rgba(106, 120, 235, .13);
     }
     .about-hero h1 {
         position: relative;

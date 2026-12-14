@@ -104,3 +104,16 @@ test('the entry page has no registration controls or archive loading paths', () 
     assert.match(auth, /signInWithPassword/);
     assert.doesNotMatch(auth, /signUp/);
 });
+
+test('staff login is named by a secondary heading and does not compete with the homepage H1', async () => {
+    const { renderIndex } = await import('../tools/build-html.mjs');
+    for (const page of ['home', 'pet', 'changelog']) {
+        const html = renderIndex(page);
+        assert.match(html, /role="dialog" aria-modal="true" aria-labelledby="auth-title"/);
+        assert.match(html, /<h2 id="auth-title">[^<]+<\/h2>/);
+        assert.doesNotMatch(html, /<h1 id="auth-title">/);
+    }
+    const home = renderIndex();
+    assert.equal((home.match(/<h1\b/g) || []).length, 1);
+    assert.match(home, /<h1 id="home-title">\u8cfd\u723e\u865f\u8cc7\u8a0a\u7ad9<\/h1>/);
+});

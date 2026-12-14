@@ -563,7 +563,7 @@ body.has-admin-confirm-modal {
     transform: none;
 }
 
-#login-modal #login-section h1 {
+#login-modal #login-section #auth-title {
     margin: 0;
     font-size: 23px;
     color: var(--text);
