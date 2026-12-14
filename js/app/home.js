@@ -56,10 +56,30 @@ export function initHome({ seerLookup, activateTab }) {
             activateTab(button.dataset.homeTarget, { mode: button.dataset.homeMode });
         });
     });
-    scheduleRecommendations(home.querySelector(".home-recommendations"), seerLookup.preload);
-    home.querySelectorAll("[data-home-pet-id]").forEach((button) => {
+    const recommendations = home.querySelector(".home-recommendations");
+    scheduleRecommendations(recommendations, seerLookup.preload);
+    const missing = new Set();
+    function loadPortrait(button) {
         const portrait = button.querySelector("[data-home-portrait-id]");
-        if (portrait) loadMonsterImage(portrait, portrait.dataset.homePortraitId);
+        if (!portrait) return;
+        missing.delete(button);
+        loadMonsterImage(portrait, portrait.dataset.homePortraitId, {
+            retryDelay: 1500,
+            onUnavailable() {
+                portrait.hidden = true;
+                missing.add(button);
+            }
+        });
+    }
+    const retryMissing = () => missing.forEach(loadPortrait);
+    window.addEventListener("online", retryMissing);
+    if (recommendations && window.IntersectionObserver) {
+        new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting) retryMissing();
+        }).observe(recommendations);
+    }
+    home.querySelectorAll("[data-home-pet-id]").forEach((button) => {
+        loadPortrait(button);
         let timer;
         const cancel = () => clearTimeout(timer);
         const prepare = () => {

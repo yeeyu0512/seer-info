@@ -23,7 +23,7 @@ function showDamageMaintenance() {
         dialog.setAttribute("aria-describedby", "damage-maintenance-message");
         dialog.innerHTML = `<header><h2 id="damage-maintenance-title">傷害計算</h2>
             <button type="button" aria-label="關閉維護提示">×</button></header>
-            <p id="damage-maintenance-message">該功能維護中</p>`;
+            <p id="damage-maintenance-message">該功能目前正在維護中，暫時無法訪問。</p>`;
         document.body.append(dialog);
         enableDialogBackdropClose(dialog);
         dialog.querySelector("button").addEventListener("click", () => closeDialog(dialog));

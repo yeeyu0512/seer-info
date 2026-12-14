@@ -43,11 +43,16 @@ body[data-page="about"] main.container > #about-section.panel:not(#home-section)
     border-radius: 50%;
     flex: none;
 }
-#about-section .house-profile span { color: var(--about-accent); font-size: 13px; font-weight: bold; }
+#about-section .house-profile > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 16px;
+}
 #about-section h1 { margin: 3px 0; font-size: clamp(24px, 2.4vw, 30px); }
 #about-section p { margin: 12px 0 0; font-size: 15px; line-height: 1.8; }
 #about-section .house-profile p { margin: 0; font-size: 14px; }
-#about-section .house-tabs { display: grid; gap: 4px; padding: 10px; }
+#about-section .house-tabs { display: grid; align-content: start; gap: 4px; padding: 10px; }
 #about-section .house-tabs button {
     display: flex;
     align-items: center;
@@ -80,7 +85,6 @@ body[data-page="about"] main.container > #about-section.panel:not(#home-section)
 #about-section .house-columns {
     display: grid;
     grid-template-columns: clamp(180px, 20%, 236px) minmax(0, 1fr);
-    align-items: start;
     gap: 16px;
     margin-top: 16px;
 }
@@ -123,7 +127,6 @@ body[data-page="about"] main.container > #about-section.panel:not(#home-section)
 #about-section .house-author h3 { font-size: 19px; }
 #about-section .about-contact-list a { display: inline-flex; align-items: center; min-height: 38px; }
 #about-section .about-copy-contact { margin-left: 4px; }
-#about-section #about-author-panel p:first-of-type { font-weight: 600; color: var(--about-ink); }
 #about-section .house-columns p a { text-underline-offset: 3px; }
 @media (max-width: 840px) {
     #about-section .house-columns { gap: 12px; grid-template-columns: minmax(0,1fr); }
