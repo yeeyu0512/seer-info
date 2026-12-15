@@ -40,8 +40,8 @@ function bindTerm(button, explanations) {
     function open() {
         clearTimeout(timer);
         if (tip) return;
-        const modal = button.closest("#seer-pet-info-modal");
-        if (!modal) return;
+        const host = button.closest("#seer-pet-info-modal, #effect-lookup-section");
+        if (!host) return;
         const popup = document.createElement("div");
         tip = popup;
         popup.popover = "auto";
@@ -59,9 +59,10 @@ function bindTerm(button, explanations) {
         const controller = new AbortController();
         const options = { signal: controller.signal, capture: true };
         const observer = new MutationObserver(() => {
-            if (!button.isConnected || !button.getClientRects().length || modal.classList.contains("is-closing")) dismiss();
+            if (!button.isConnected || button.closest("details:not([open])") ||
+                !button.getClientRects().length || host.classList.contains("is-closing")) dismiss();
         });
-        observer.observe(modal, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+        observer.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class", "open"] });
         popup.addEventListener("beforetoggle", event => {
             if (event.newState !== "closed") return;
             observer.disconnect();
@@ -74,7 +75,7 @@ function bindTerm(button, explanations) {
         });
         popup.addEventListener("pointerenter", () => clearTimeout(timer));
         popup.addEventListener("pointerleave", delayDismiss);
-        modal.append(popup);
+        host.append(popup);
         popup.showPopover();
         button.setAttribute("aria-describedby", popup.id);
         button.setAttribute("aria-expanded", "true");
@@ -113,7 +114,7 @@ export function createTermRenderer(petId, convert) {
         if (!element.ownerDocument || !text) return;
         dictionary ??= loadGlossary().then(entries => glossaryForPet(entries, petId, convert));
         dictionary.then(({ pattern, terms }) => {
-            if (!pattern || !element.isConnected) return;
+            if (!pattern || !element.isConnected || element.textContent !== text) return;
             const parts = [];
             let start = 0;
             for (const match of text.matchAll(pattern)) {

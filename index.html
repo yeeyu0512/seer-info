@@ -82,11 +82,11 @@
                 "./js/lookup/repository.js": "./js/lookup/repository.js?v=20261213_details",
                 "./js/competitive/view-controller.js": "./js/competitive/view-controller.js?v=20261103_competitive_list",
                 "./js/competitive/votes-view.js": "./js/competitive/votes-view.js?v=20261103_vote_layout",
-                "./js/player-lookup.js": "./js/player-lookup.js?v=20261103_query_hint"
+                "./js/player-lookup.js": "./js/player-lookup.js?v=20261215_player_loading"
             }
         }
     </script>
-    <link rel="stylesheet" href="./css/home-portal.css?v=20261213_staff_menu">
+    <link rel="stylesheet" href="./css/home-portal.css?v=20261215_lookup_spinner">
     <link rel="stylesheet" href="./css/portal-pages.css?v=20261214_result">
 
 </head>
@@ -557,10 +557,6 @@
                     <button id="captcha-submit" type="button">送出驗證</button>
                 </div>
             </section>
-
-            <div id="lookup-progress" class="lookup-progress" role="progressbar" aria-label="正在查詢玩家資料" hidden>
-                <span></span>
-            </div>
 
             <p id="player-lookup-status" class="player-lookup-message" role="status" aria-live="polite"></p>
             </div>

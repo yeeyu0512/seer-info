@@ -181,18 +181,21 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
             }
             const activationItemId = reference.skill_activation_item?.id;
             const learningLevelText = skillLearningLabel({
-                advanced: reference.is_advanced, special: reference.is_special,
+                advanced: reference.is_advanced, special: reference.is_special, fifth: reference.is_fifth,
                 item: activationItemId, level: reference.learning_level
             });
             const categoryLabel = document.createElement("span");
             categoryLabel.className = "seer-pet-skill-category";
             categoryLabel.textContent = skillCategoryNames[categoryId] || "分類未知";
-            const level = document.createElement("span");
-            level.className = "seer-pet-skill-level";
-            level.textContent = learningLevelText;
             const meta = document.createElement("div");
             meta.className = "seer-pet-skill-meta";
-            meta.append(categoryLabel, level);
+            meta.append(categoryLabel);
+            if (learningLevelText) {
+                const level = document.createElement("span");
+                level.className = "seer-pet-skill-level";
+                level.textContent = learningLevelText;
+                meta.append(level);
+            }
             nameGroup.append(meta);
             const statsText = document.createElement("dl");
             const power = record && record.power !== null && record.power !== undefined ? record.power : "—";

@@ -83,11 +83,11 @@
                 "./js/lookup/repository.js": "./js/lookup/repository.js?v=20261213_details",
                 "./js/competitive/view-controller.js": "./js/competitive/view-controller.js?v=20261103_competitive_list",
                 "./js/competitive/votes-view.js": "./js/competitive/votes-view.js?v=20261103_vote_layout",
-                "./js/player-lookup.js": "./js/player-lookup.js?v=20261103_query_hint"
+                "./js/player-lookup.js": "./js/player-lookup.js?v=20261215_player_loading"
             }
         }
     </script>
-    <link rel="stylesheet" href="./css/home-portal.css?v=20261213_staff_menu">
+    <link rel="stylesheet" href="./css/home-portal.css?v=20261215_lookup_spinner">
     <link rel="stylesheet" href="./css/portal-pages.css?v=20261214_result">
     <link rel="stylesheet" href="./css/catalog.css">
 </head>
@@ -271,7 +271,7 @@
                 <div class="seer-lookup-title-row">
                     <h2 id="seer-lookup-title" class="panel-title">精靈圖鑑</h2>
                     <label class="seer-edition-progress-filter" title="依管理後台設定的台服最新精靈與皮膚編號篩選，並保留精靈 #5000">
-                        <input id="seer-edition-progress-only" type="checkbox" aria-label="只顯示台服進度，保留精靈 #5000">
+                        <input id="seer-edition-progress-only" type="checkbox" role="switch" aria-label="只顯示台服進度，保留精靈 #5000">
                         <span class="seer-edition-progress-filter-copy">
                             <span>僅顯示至最新台服進度</span>
                             <small>部分合作項目無法完全排除</small>
@@ -533,10 +533,6 @@
                     <button id="captcha-submit" type="button">送出驗證</button>
                 </div>
             </section>
-
-            <div id="lookup-progress" class="lookup-progress" role="progressbar" aria-label="正在查詢玩家資料" hidden>
-                <span></span>
-            </div>
 
             <p id="player-lookup-status" class="player-lookup-message" role="status" aria-live="polite"></p>
             </div>

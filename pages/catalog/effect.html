@@ -12,10 +12,7 @@
                     <button data-mode="pet" aria-pressed="false">精靈</button>
                 </div>
                 <form id="effect-search" role="search">
-                    <input id="effect-id" aria-label="查詢內容" type="search" autocomplete="off" placeholder="技能名稱或 ID">
-                    <button type="submit">
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>查詢
-                    </button>
+                    <input id="effect-id" aria-label="查詢內容" type="search" enterkeyhint="search" autocomplete="off" placeholder="技能名稱或 ID">
                 </form>
                 <button type="button" id="skill-advanced" aria-expanded="false" aria-controls="skill-filters">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7h4m6 0h10M2 17h10m6 0h4"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>
@@ -42,17 +39,22 @@
                     <input name="priorityMax" type="number" aria-label="最高先制" placeholder="最高">
                 </div></div>
                 <div class="skill-flags">
-                    <label><input name="hit" type="checkbox">必中</label>
-                    <label><input name="boss" type="checkbox">BOSS 有效</label>
+                    <label><input name="hit" type="checkbox" role="switch">必中</label>
+                    <label><input name="boss" type="checkbox" role="switch">BOSS 有效</label>
+                    <button type="reset">清除篩選</button>
                 </div>
-                <button type="reset">清除篩選</button>
             </form>
 
             <p id="effect-status" role="status"></p>
             <div id="effect-results" hidden>
                 <div class="effect-summary"><strong id="effect-label"></strong><span id="effect-description"></span></div>
                 <div class="effect-controls">
-                    <div><button id="by-skill">按技能</button><button id="by-pet">按精靈</button></div>
+                    <div>
+                        <button id="by-skill">按技能</button><button id="by-pet">按精靈</button>
+                        <button type="button" id="effect-filter-toggle" aria-expanded="false" aria-controls="effect-filter" aria-label="篩選目前結果">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                        </button>
+                    </div>
                     <label class="effect-learned">
                         <input type="checkbox" role="switch" id="effect-learned" checked>
                         僅顯示有精靈習得的技能
@@ -70,9 +72,3 @@
                 <button id="effect-more">顯示更多</button>
             </div>
         </section>
-        <dialog id="skill-mobile-notice" class="lookup-explanation" aria-labelledby="skill-mobile-notice-title" aria-describedby="skill-mobile-notice-message">
-            <h2 id="skill-mobile-notice-title" tabindex="-1" autofocus>手機瀏覽提醒</h2>
-            <p id="skill-mobile-notice-message">本頁面的手機瀏覽體驗仍在調整中，請見諒。</p>
-            <button type="button">知道了</button>
-        </dialog>
-        <script type="module" src="./js/app/effect-mobile-notice.js"></script>

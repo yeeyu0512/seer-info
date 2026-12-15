@@ -82,11 +82,11 @@
                 "./js/lookup/repository.js": "./js/lookup/repository.js?v=20261213_details",
                 "./js/competitive/view-controller.js": "./js/competitive/view-controller.js?v=20261103_competitive_list",
                 "./js/competitive/votes-view.js": "./js/competitive/votes-view.js?v=20261103_vote_layout",
-                "./js/player-lookup.js": "./js/player-lookup.js?v=20261103_query_hint"
+                "./js/player-lookup.js": "./js/player-lookup.js?v=20261215_player_loading"
             }
         }
     </script>
-    <link rel="stylesheet" href="./css/home-portal.css?v=20261213_staff_menu">
+    <link rel="stylesheet" href="./css/home-portal.css?v=20261215_lookup_spinner">
     <link rel="stylesheet" href="./css/portal-pages.css?v=20261214_result">
     <link rel="stylesheet" href="./css/catalog.css">
 </head>
@@ -273,7 +273,7 @@
         </div>
     </div>
     <label class="seer-edition-progress-filter seal-progress-toggle" title="依後台最新刻印編號與未實裝排除清單篩選。">
-        <input id="seal-edition-progress-only" type="checkbox" aria-label="只顯示台服刻印進度"
+        <input id="seal-edition-progress-only" type="checkbox" role="switch" aria-label="只顯示台服刻印進度"
             aria-description="依後台最新刻印編號與未實裝排除清單篩選。">
         <span>僅顯示台服進度</span>
     </label>
@@ -345,10 +345,6 @@
                     <button id="captcha-submit" type="button">送出驗證</button>
                 </div>
             </section>
-
-            <div id="lookup-progress" class="lookup-progress" role="progressbar" aria-label="正在查詢玩家資料" hidden>
-                <span></span>
-            </div>
 
             <p id="player-lookup-status" class="player-lookup-message" role="status" aria-live="polite"></p>
             </div>

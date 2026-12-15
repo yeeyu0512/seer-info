@@ -10,8 +10,26 @@
 .player-lookup-form small { display: block; margin-top: 7px; color: var(--text-muted); font-size: 12px; }
 .player-lookup-message { margin: 18px 0 0; color: var(--text-secondary); font-size: 13px; }
 .player-lookup-message:empty { display: none; }
-.player-lookup-message.is-error { color: var(--danger); }
-.player-lookup-message.is-success { color: var(--success); }
+.player-lookup-message.is-error { --feedback-color: var(--danger); }
+.player-lookup-message.is-success { --feedback-color: var(--success); }
+.player-lookup-message:is(.is-error, .is-success) {
+    color: var(--feedback-color);
+    background: color-mix(in srgb, var(--feedback-color) 10%, transparent);
+    overflow-wrap: anywhere;
+}
+.player-lookup-message:is(.is-error, .is-success)::before {
+    content: "!";
+    flex: none;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    font: bold 12px/1 sans-serif;
+}
+.player-lookup-message.is-success::before { content: "✓"; }
 .captcha-panel { max-width: 620px; padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: rgba(4,6,18,.3); }
 .captcha-panel h2 { margin: 0; font-size: 17px; }
 .captcha-image { display: block; max-width: 100%; margin-bottom: 14px; }
@@ -40,7 +58,10 @@
 .player-pet-card { display: flex; align-items: center; gap: 10px; text-align: left; padding: 12px 0; min-width: 0; border-bottom: 1px solid var(--border); }
 .player-pet-card > div { min-width: 0; }
 .player-pet-card img { display: block; width: 48px; height: 48px; object-fit: contain; margin: 0; border-radius: 7px; flex-shrink: 0; }
-.player-pet-card strong { display: block; font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
+.player-pet-card strong {
+    display: block; font-size: 12px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .player-pet-card small { display: block; font-size: 11px; color: var(--text-muted); margin-top: 3px; }
 @media (max-width: 680px) {
  .player-peak-modes { grid-template-columns: 1fr; gap: 20px; }
@@ -51,10 +72,6 @@
 
 @media (min-width: 681px) and (max-width: 960px) { .player-pet-list { grid-template-columns: 1fr; } }
 
-.lookup-progress { height: 4px; overflow: hidden; margin-top: 18px; border-radius: 4px; background: var(--border); }
-.lookup-progress span { display: block; width: 35%; height: 100%; border-radius: inherit; background: linear-gradient(90deg,var(--primary),var(--cyan)); animation: lookup-progress-slide 1.5s ease-in-out infinite; }
-@keyframes lookup-progress-slide { from { transform: translateX(-110%); } to { transform: translateX(390%); } }
-@media (prefers-reduced-motion: reduce) { .lookup-progress span { animation: none; width: 100%; opacity: .65; } }
 
 .player-lookup-card { margin: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 .player-lookup-card::before { display: none; }

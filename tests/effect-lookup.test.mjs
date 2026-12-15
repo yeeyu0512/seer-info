@@ -67,6 +67,9 @@ test("pet detail and catalog share detail requests without downloading the full 
 });
 
 test("non-level learning methods override source levels", () => {
+    assert.equal(skillLearningLabel({ fifth: true, level: 76 }), "");
+    assert.equal(skillLearningLabel({ fifth: true, advanced: true, level: 77 }), "神諭覺醒");
+    assert.equal(skillLearningLabel({ fifth: true, item: 123, level: 76 }), "道具習得");
     assert.equal(skillLearningLabel({ advanced: true, level: 77 }), "神諭覺醒");
     assert.equal(skillLearningLabel({ special: true, level: 72 }), "特殊習得");
     assert.equal(skillLearningLabel({ special: true, item: 123, level: 72 }), "道具習得");

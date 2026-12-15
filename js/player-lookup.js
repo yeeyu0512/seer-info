@@ -30,7 +30,6 @@ const elements = typeof document === "undefined" ? {} : {
     mimiId: document.getElementById("player-lookup-mimi-id"),
     submit: document.getElementById("lookup-submit"),
     status: document.getElementById("player-lookup-status"),
-    progress: document.getElementById("lookup-progress"),
     captchaPanel: document.getElementById("captcha-panel"),
     captchaDescription: document.getElementById("captcha-description"),
     captchaImage: document.getElementById("captcha-image"),
@@ -166,7 +165,6 @@ function setStatus(message, type = "") {
 
 function setLoading(isLoading) {
     loading = isLoading;
-    elements.progress.hidden = !isLoading;
     elements.form.setAttribute("aria-busy", String(isLoading));
     if (!isLoading) refreshServiceStatus();
     updateRegionNote();
@@ -211,7 +209,13 @@ async function requestPlayer(mimiId, captchaAnswer, region, signal) {
         headers: { Accept: "application/json", "Content-Type": "application/json" },
         body: JSON.stringify(body),
         signal: AbortSignal.any([signal, AbortSignal.timeout(130000)])
+    }).catch(error => {
+        if (error instanceof TypeError) {
+            throw new Error("無法連線至查詢服務，請稍後再試。", { cause: error });
+        }
+        throw error;
     });
+    if (response.status === 403) throw new Error("查詢服務拒絕了這次請求（403），請從賽爾號資訊站重試。");
     let payload = {};
     try {
         payload = await response.json();
@@ -253,6 +257,7 @@ export function renderPetBag(container, pets) {
         const info = container.ownerDocument.createElement("div");
         const name = container.ownerDocument.createElement("strong");
         name.textContent = formatPlayerPetName(typeof pet === "string" ? pet : pet?.name);
+        name.title = name.textContent;
         info.append(name);
         if (Number.isInteger(id) && id > 0) {
             const number = container.ownerDocument.createElement("small");
@@ -371,7 +376,7 @@ async function submitLookup(captchaAnswer = "") {
     const signal = activeRequest.signal;
     elements.result.hidden = true;
     setLoading(true);
-    setStatus(region === "cn" ? "正在查詢陸服資料，跨區連線可能需要較長時間，請稍候。" : "查詢中…");
+    setStatus(region === "cn" ? "正在查詢陸服資料，跨區連線可能需要較長時間，請稍候。" : "正在查詢玩家資料…", "loading");
     try {
         const payload = await requestPlayer(mimiId, captchaAnswer, region, signal);
         if (version !== requestVersion || region !== selectedRegion()) return;

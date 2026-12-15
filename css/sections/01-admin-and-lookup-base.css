@@ -598,18 +598,60 @@
 }
 
 .seer-edition-progress-filter:has(input:checked) {
-    border-color: rgba(147, 135, 255, .42);
-    color: var(--text);
-    background: rgba(130, 113, 244, .16);
+    border-color: var(--night-accent, #007b8d);
+    color: var(--night-accent, #006273);
+    background: var(--night-accent-bg, #def4f6);
 }
 
-.seer-edition-progress-filter input {
-    flex: none;
-    width: 14px;
-    height: 14px;
-    margin: 0;
-    accent-color:var(--primary-light);
+label:has(> input[role="switch"]) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: pointer;
 }
+input[type="checkbox"][role="switch"] {
+    appearance: none;
+    box-sizing: border-box;
+    display: block;
+    flex: none;
+    width: 36px;
+    height: 21px;
+    min-height: 0;
+    margin: 0;
+    padding: 3px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--night-muted, #526c80);
+    cursor: pointer;
+    transition: none;
+}
+input[type="checkbox"][role="switch"]::before {
+    content: "";
+    display: block;
+    width: 15px;
+    height: 15px;
+    border-radius: 10px;
+    background: white;
+    box-shadow: 0 1px 3px #102b5033;
+    transform: translateX(0);
+}
+input[type="checkbox"][role="switch"]:checked { background: #007b8b; }
+input[role="switch"]:checked::before { transform: translateX(15px); }
+input[role="switch"]:focus-visible { outline: 2px solid var(--night-accent, #007b8d); outline-offset: 3px; }
+input[role="switch"]:disabled { opacity: .55; cursor: not-allowed; }
+@media (prefers-reduced-motion: no-preference) {
+    input[type="checkbox"][role="switch"] { transition: background-color 180ms ease; }
+    input[role="switch"]::before { transition: transform 270ms cubic-bezier(.22, 1.18, .36, 1); }
+    label:is(:active, :has(input:active)) > input[role="switch"]:enabled::before {
+        transform: translateX(2px) scaleX(1.26);
+        transition: transform 100ms ease-out;
+    }
+    label:is(:active, :has(input:active)) > input[role="switch"]:enabled:checked::before {
+        transform: translateX(13px) scaleX(1.26);
+    }
+}
+
 
 .seer-edition-progress-filter-copy {
     display: flex;

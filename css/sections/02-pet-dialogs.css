@@ -469,9 +469,12 @@
     .seer-skill-header small { grid-column: 1 / -1; grid-row: 2; }
 }
 .seer-skill-mode {
+    position: relative;
+    isolation: isolate;
     grid-column: 3;
     grid-row: 1;
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
     margin-inline-start: auto;
     padding: 3px;
     border-radius: 20px;
@@ -489,7 +492,22 @@
     background: transparent;
     color: var(--night-secondary, #435f75);
 }
-#seer-pet-info .seer-skill-mode button[aria-pressed="true"] { background: #007b8d; color: white; }
+.seer-skill-mode::before {
+    content: "";
+    position: absolute;
+    inset: 3px auto 3px 3px;
+    width: calc(50% - 3px);
+    background: #007b8d;
+    border-radius: 18px;
+    z-index: -1;
+    pointer-events: none;
+}
+.seer-skill-mode:has(button:last-child[aria-pressed="true"])::before { transform: translateX(100%); }
+#seer-pet-info .seer-skill-mode button[aria-pressed="true"] { color: white; }
+@media (prefers-reduced-motion: no-preference) {
+    .seer-skill-mode::before { transition: transform 240ms cubic-bezier(.22, .9, .3, 1); }
+    #seer-pet-info .seer-skill-mode button { transition: color 160ms ease; }
+}
 .seer-pet-skill-effects[hidden], .seer-pet-skill-effects li[hidden] { display: none; }
 
 .seer-pet-skill-list {
@@ -600,7 +618,8 @@
     color: inherit;
     font-weight: 500;
 }
-.seer-pet-skill-stats dd.skill-stat-must-hit {
+.seer-pet-skill-stats dd.skill-stat-must-hit,
+.detail-stats .skill-stat-must-hit {
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -716,7 +735,7 @@
     font-weight: 700;
     white-space: nowrap;
 }
-#seer-pet-info button.seer-glossary-term {
+:is(#seer-pet-info, #effect-lookup-section) button.seer-glossary-term[type="button"] {
     display: inline;
     margin: 0;
     padding: 0;
@@ -734,7 +753,7 @@
     transform: none;
     cursor: help;
 }
-#seer-pet-info button.seer-glossary-term:is(:hover, :focus-visible, [aria-expanded="true"]) {
+:is(#seer-pet-info, #effect-lookup-section) button.seer-glossary-term:is(:hover, :focus-visible, [aria-expanded="true"]) {
     background: var(--night-accent-bg, #def4f6);
 }
 .seer-glossary-popup {

@@ -319,6 +319,38 @@ body:has(#home-section:not([hidden])) .site-header { display: block; }
     }
 }
 
+body[data-page] #seer-lookup-section[data-loading-id][data-pet-presentation="direct"] #seer-lookup-message,
+.player-lookup-message:not(:empty) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--night-field, #f6fafc);
+    color: var(--night-accent, #006273);
+    font-size: 13px;
+    font-weight: 600;
+    @media (max-width: 900px) {
+        gap: 6px;
+        padding: 8px;
+        .lookup-query-detail { display: none; }
+    }
+}
+#seer-lookup-section[data-loading-id] #seer-lookup-message::before,
+.player-lookup-message.is-loading::before {
+    content: "";
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--night-edge, #c0e5e9);
+    border-top-color: currentColor;
+    border-right-color: currentColor;
+    border-radius: 50%;
+    @media (prefers-reduced-motion: no-preference) {
+        animation: search-spin .8s linear infinite;
+    }
+}
+
 @keyframes search-spin {
     to { transform: rotate(1turn); }
 }

@@ -32,7 +32,7 @@ export function initTrainingPetPicker(dialog,{fetchSeerJson,fetchCached,traditio
                 <option value="id-asc">編號由小到大</option>
                 <option value="name">名稱排序</option>
             </select>
-            <label class="seer-edition-progress-filter"><input type="checkbox" data-progress>僅顯示至最新台服進度</label>
+            <label class="seer-edition-progress-filter"><input type="checkbox" role="switch" data-progress>僅顯示至最新台服進度</label>
         </div>
         <p class="training-search-status" role="status"></p>
         <div class="training-options seer-lookup-results"></div>`;

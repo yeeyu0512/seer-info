@@ -1,4 +1,5 @@
 import { skillLearningLabel } from "../shared/skill-learning.js";
+import { createTermRenderer } from "../lookup/glossary.js";
 import { skillSnapshot } from "../data/skill-snapshot.js";
 import { ASSETS, typeIconUrl } from "../shared/assets.js";
 import { monsterImageUrl } from "../lookup/skin-image.js";
@@ -161,7 +162,7 @@ export function initEffectLookup({ convertToTraditionalChinese: tw = String, con
             const body = element("div", "skill-body");
             const info = element("div", "skill-detail");
             body.append(info);
-            showDetails(skill, info);
+            showDetails(skill, info, owner);
             if (!owner) body.append(ownerList(skill.owners));
             row.append(body);
         };
@@ -206,7 +207,7 @@ export function initEffectLookup({ convertToTraditionalChinese: tw = String, con
         learned.parentElement.hidden = byPet;
         for (const button of sortBar.querySelectorAll("button")) {
             button.setAttribute("aria-pressed", String(button.dataset.sort === sort));
-            button.textContent = button.dataset.label + (button.dataset.sort === sort ? direction === -1 ? " ↓" : " ↑" : "");
+            button.querySelector(".sort-arrow").textContent = button.dataset.sort === sort ? direction === -1 ? " ↓" : " ↑" : "";
         }
         skillTab.textContent = "按技能（" + filtered.length + "）";
         petTab.textContent = "按精靈（" + pets.length + "）";
@@ -226,7 +227,10 @@ export function initEffectLookup({ convertToTraditionalChinese: tw = String, con
     }
 
     for (const button of sortBar.querySelectorAll("button")) {
-        button.dataset.label = button.textContent;
+        if (button.dataset.sort === "owners") {
+            button.replaceChildren(element("span", "sort-long", button.textContent), element("span", "sort-short", "精靈數"));
+        }
+        button.append(element("span", "sort-arrow"));
         button.onclick = () => {
             direction = sort === button.dataset.sort ? -direction : -1;
             sort = button.dataset.sort;
@@ -255,12 +259,17 @@ export function initEffectLookup({ convertToTraditionalChinese: tw = String, con
         history.replaceState(history.state, "", url);
     }
 
-    async function showDetails(skill, body) {
+    const renderGenericTerms = createTermRenderer(null, tw);
+    async function showDetails(skill, body, owner) {
         body.replaceChildren(element("small", "", "正在載入技能…"));
         try {
             const { max_pp: pp, accuracy, info, lines } = await skillSnapshot.detail(skill.id);
-            const stats = element("p", "detail-stats", "PP " + (pp ?? "—") + "　命中 ");
-            stats.append(element("b", "", skill.hit ? "必中" : accuracy == null ? "—" : accuracy + "%"));
+            if (!body.isConnected) return;
+            const petId = owner?.pet ?? (skill.owners.length === 1 ? skill.owners[0].pet : null);
+            const renderTerms = petId ? createTermRenderer(petId, tw) : renderGenericTerms;
+            const stats = element("p", "detail-stats", "PP " + (pp ?? "—") + "　");
+            if (skill.hit) stats.append(element("b", "skill-stat-must-hit", "必中"));
+            else stats.append("命中 ", element("b", "", accuracy == null ? "—" : accuracy + "%"));
             body.replaceChildren(stats);
             for (const [id, text, friend] of lines) {
                 const effect = effects.get(id);
@@ -268,15 +277,21 @@ export function initEffectLookup({ convertToTraditionalChinese: tw = String, con
                 const link = element("a", "", "效果 ID " + id);
                 link.href = "./effect.html?id=" + id;
                 if (matchesEffect?.has(id)) p.classList.add("is-match");
-                p.append(link, element("span", "", (friend ? "友方 · " : "") + tw(text || effect.description)),
+                const description = element("span", "");
+                renderTerms(description, (friend ? "友方 · " : "") + tw(text || effect.description));
+                p.append(link, description,
                     element("small", "", effect.pve == null ? "未標示" : effect.pve ? "BOSS 有效" : "BOSS 無效"));
                 body.append(p);
             }
-            if (info) body.append(element("p", "", tw(info)));
+            if (info) {
+                const note = element("p", "");
+                renderTerms(note, tw(info));
+                body.append(note);
+            }
             if (!lines.length && !info) body.append(element("small", "", "無附加效果"));
         } catch {
             const retry = element("button", "", "載入失敗，重新載入技能");
-            retry.onclick = () => showDetails(skill, body);
+            retry.onclick = () => showDetails(skill, body, owner);
             body.replaceChildren(retry);
         }
     }
@@ -287,8 +302,15 @@ export function initEffectLookup({ convertToTraditionalChinese: tw = String, con
         advanced.setAttribute("aria-expanded", String(!form.hidden));
     };
 
+    let searchTimer;
+    let composing = false;
     function search() {
-        if (!catalog.length) return;
+        clearTimeout(searchTimer);
+        if (composing || !catalog.length) return;
+        if (query !== normalize(input.value)) {
+            filter.value = "";
+            syncFilter();
+        }
         query = normalize(input.value);
         const numeric = /^\d+$/.test(query);
         const term = simplify(query);
@@ -305,7 +327,7 @@ export function initEffectLookup({ convertToTraditionalChinese: tw = String, con
         get("effect-label").parentElement.hidden = !entry;
         if (entry) {
             get("effect-label").textContent = "效果 ID " + Number(query);
-            get("effect-description").textContent = tw(entry.description).replace(/\{(\d+)\}/g, (_, i) => "XYZ"[i] || "N");
+            renderGenericTerms(get("effect-description"), tw(entry.description).replace(/\{(\d+)\}/g, (_, i) => "XYZ"[i] || "N"));
         }
         skills = [];
         for (const skill of catalog) {
@@ -319,21 +341,53 @@ export function initEffectLookup({ convertToTraditionalChinese: tw = String, con
         render();
     }
 
+    const mobile = matchMedia("(max-width: 850px)");
+    const toggle = get("effect-filter-toggle");
+    function syncFilter() {
+        toggle.setAttribute("aria-expanded", String(Boolean(filter.value)));
+        input.placeholder = mobile.matches ? placeholders[mode].split("，")[0] : placeholders[mode];
+    }
+    mobile.addEventListener("change", syncFilter);
+    toggle.onclick = () => {
+        const open = toggle.getAttribute("aria-expanded") !== "true";
+        toggle.setAttribute("aria-expanded", String(open));
+        if (open) filter.focus();
+        else if (filter.value) {
+            filter.value = "";
+            render();
+        }
+    };
     function setMode(next) {
         mode = next;
         for (const button of modes.children) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
-        input.placeholder = placeholders[mode];
+        syncFilter();
         input.setAttribute("aria-label", placeholders[mode]);
     }
     for (const button of modes.children) button.onclick = () => {
         if (mode === button.dataset.mode) return;
-        setMode(button.dataset.mode);
         input.value = filter.value = "";
+        setMode(button.dataset.mode);
         input.focus();
         search();
     };
-    get("effect-search").onsubmit = event => { event.preventDefault(); filter.value = ""; search(); };
-    input.onsearch = () => { if (!input.value) { filter.value = ""; search(); } };
+    function scheduleSearch() {
+        clearTimeout(searchTimer);
+        if (composing) return;
+        if (!input.value) search();
+        else searchTimer = setTimeout(search, 180);
+    }
+    input.addEventListener("compositionstart", () => {
+        composing = true;
+        clearTimeout(searchTimer);
+    });
+    input.addEventListener("compositionend", () => {
+        composing = false;
+        scheduleSearch();
+    });
+    input.oninput = event => {
+        if (!event.isComposing) scheduleSearch();
+    };
+    get("effect-search").onsubmit = event => { event.preventDefault(); search(); };
     form.onsubmit = event => { event.preventDefault(); search(); };
     form.onchange = search;
     form.onreset = () => setTimeout(() => {

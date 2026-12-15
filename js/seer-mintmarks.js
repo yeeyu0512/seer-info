@@ -22,7 +22,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
         <label>排序<select data-seal-sort><option value="id">ID 由大到小</option><option value="total">能力總和</option>${STATS.map(([key, label]) => `<option value="${key}">${label}由高到低</option>`).join("")}</select></label>
     </div><div class="seal-filter-options">
         <div class="seal-corner-filter" role="group" aria-label="角數" title="能力與全能刻印依非零能力項目數計算"><span>角數</span><div class="seal-corner-buttons">${[["all", "全部"], [2, "二角"], [3, "三角"], [4, "四角"], [5, "五角"]].map(([count, label]) => `<button type="button" data-seal-corner="${count}" aria-pressed="${count === "all"}">${label}</button>`).join("")}</div></div>
-        <div class="seal-filter-toggles"><label class="seal-exclusive-toggle"><input type="checkbox" data-seal-exclusive>顯示專屬刻印</label></div>
+        <div class="seal-filter-toggles"><label class="seal-exclusive-toggle"><input type="checkbox" role="switch" data-seal-exclusive>顯示專屬刻印</label></div>
     </div><div class="seal-status-row"><p class="seal-status" role="status" aria-live="polite"></p><button type="button" data-seal-retry hidden>重新載入</button><button type="button" class="seal-export-button" data-seal-export disabled title="匯出符合目前條件的全部結果，按系列分組並合併儲存格">匯出 Excel</button></div><p class="seal-export-feedback" role="status" aria-live="polite" hidden></p>
     <div class="seal-grid"></div><nav class="seal-pagination" aria-label="刻印分頁" hidden><button type="button" data-seal-prev>上一頁</button><span></span><button type="button" data-seal-next>下一頁</button></nav>`;
     const input = content.querySelector("input");

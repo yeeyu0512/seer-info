@@ -97,8 +97,12 @@ body[data-page] #suit-encyclopedia-section {
 body:has(#encyclopedia-sub-tabs:not([hidden])) {
     --catalog-gutter: clamp(16px, 2vw, 26px);
     #seer-lookup-section[data-lookup-mode] .seer-edition-progress-filter {
-        #seer-edition-progress-only { accent-color: #007b8d; }
-        #seer-edition-progress-only:focus-visible { outline: 2px solid var(--night-accent, #007b8d); outline-offset: 2px; }
+        white-space: nowrap;
+        @media (max-width: 380px) {
+            gap: 4px;
+            padding-inline: 6px;
+            font-size: 12px;
+        }
         &:has(input:checked) {
             background: var(--night-accent-bg, #def4f6);
             border-color: var(--night-accent, #007b8d);
@@ -108,12 +112,9 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
     #seal-encyclopedia-section .seal-filter-toggles {
         gap: 4px 18px;
         label, label span { background: transparent; color: var(--night-secondary, #33516a); font-weight: 500; }
-        input[type="checkbox"] {
-            background: var(--night-panel, white);
-            border-color: #8da4b5;
-            &:checked { background: #007b8d; border-color: #007b8d; }
-            &:checked::before { border-color: white; }
-            &:focus-visible { outline-color: #007b8d; }
+        @media (max-width: 400px) {
+            gap: 4px 10px;
+            label { gap: 4px; font-size: 12px; }
         }
     }
     #seal-encyclopedia-section .mint-series-options, & > .site-picker-options {
@@ -460,33 +461,4 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
 }
 #seer-lookup-section[data-loading-id] #seer-lookup-illustration {
     display: none;
-}
-body[data-page] #seer-lookup-section[data-loading-id][data-pet-presentation="direct"] #seer-lookup-message {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    border-radius: 10px;
-    background: var(--night-field, #f6fafc);
-    color: var(--night-accent, #006273);
-    font-size: 13px;
-    font-weight: 600;
-    @media (max-width: 900px) {
-        gap: 6px;
-        padding: 8px;
-        .lookup-query-detail { display: none; }
-    }
-}
-#seer-lookup-section[data-loading-id] #seer-lookup-message::before {
-    content: "";
-    flex: none;
-    width: 14px;
-    height: 14px;
-    border: 2px solid var(--night-edge, #c0e5e9);
-    border-top-color: currentColor;
-    border-right-color: currentColor;
-    border-radius: 50%;
-    @media (prefers-reduced-motion: no-preference) {
-        animation: search-spin .8s linear infinite;
-    }
 }
