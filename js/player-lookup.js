@@ -13,8 +13,11 @@ export function formatPlayerPetName(value) {
     return playerNameConverters.convertToTraditionalChinese(playerNameConverters.convertToSimplifiedChinese(text)).replaceAll("啓", "啟");
 }
 
+const localPlayerLookup = /^https?:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(globalThis.location?.origin);
+
 export function getPlayerLookupEndpoint(region = "tw", purpose = "query") {
-    const base = `https://seer-info-tw-api.koreacentral.cloudapp.azure.com/api/${region === "cn" ? "cn" : "tw"}`;
+    const host = localPlayerLookup ? "http://127.0.0.1:15501" : "https://seer-info-tw-api.koreacentral.cloudapp.azure.com";
+    const base = `${host}/api/${region === "cn" ? "cn" : "tw"}`;
     return purpose === "status" ? `${base}/status` : purpose === "captcha" && region !== "cn" ? `${base}/player/captcha` : `${base}/player/query`;
 }
 export const PLAYER_LOOKUP_API_ENDPOINT = getPlayerLookupEndpoint();
@@ -211,11 +214,14 @@ async function requestPlayer(mimiId, captchaAnswer, region, signal) {
         signal: AbortSignal.any([signal, AbortSignal.timeout(130000)])
     }).catch(error => {
         if (error instanceof TypeError) {
+            if (localPlayerLookup) throw new Error("請先啟動本機玩家查詢服務，再重新查詢。", { cause: error });
             throw new Error("無法連線至查詢服務，請稍後再試。", { cause: error });
         }
         throw error;
     });
-    if (response.status === 403) throw new Error("查詢服務拒絕了這次請求（403），請從賽爾號資訊站重試。");
+    if (response.status === 403) throw new Error(localPlayerLookup
+        ? "本機查詢驗證失敗，請確認憑證與系統時間。"
+        : "查詢服務拒絕了這次請求（403），請從賽爾號資訊站重試。");
     let payload = {};
     try {
         payload = await response.json();
