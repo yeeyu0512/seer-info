@@ -54,7 +54,7 @@ const server = http.createServer((req, res) => {
                             { effect: { id: 833 }, analyze_info: '[sprite name=iconHit]吸取體力' },
                             { info: '測試效果。'.repeat(40) }
                         ] }],
-                        soulmark: [{ id: 1, desc: '回合開始時觸發測試效果。|受到攻擊時判定附加效果。' }],
+                        soulmark: [{ id: 1, pve_effective: true, desc: '回合開始時觸發測試效果。（boss有效）|受到攻擊時判定附加效果。|（標註部分boss有效，其餘無效）' }],
                         pet_skin: skins,
                         pet_skin_category: [{ id: 0, name: '普通' }, { id: 1, name: '限定' }]
                     };
@@ -207,6 +207,9 @@ const server = http.createServer((req, res) => {
             assert.deepEqual(await effectRows.locator('.seer-pet-effect-id').allTextContents(), ['效果 ID 5', '效果 ID 833']);
             assert.equal(await effectRows.getByRole('link', { name: '效果 ID 833' }).getAttribute('href'), 'effect.html?id=833');
             assert.match(await effectRows.nth(1).textContent(), /^效果 ID 833吸取體力$/);
+            assert.equal(await modal.locator('.soulmark-boss').textContent(), 'BOSS 部分有效');
+            assert.match(await modal.innerText(), /（boss有效）/);
+            assert.match(await modal.innerText(), /標註部分boss有效，其餘無效/);
             assert.match(await effectRows.nth(2).textContent(), /^測試效果/);
             const modes = infoContent.locator('.seer-skill-mode');
             assert.equal(await modes.getByText('PVP').getAttribute('aria-pressed'), 'true');

@@ -31,9 +31,9 @@ export function soulmarkVersions(records) {
     for (const version of versions) {
         version.label = version.before || version.record?.intensified ? "強化後"
             : version.after || version.record?.intensified_to ? "強化前"
-            : version.record?.is_adv ? "進階魂印" : "魂印";
+                : version.record?.is_adv ? "進階魂印" : "魂印";
     }
-    return versions.sort((a,b) => Number(!!a.before) - Number(!!b.before));
+    return versions.sort((a, b) => Number(!!a.before) - Number(!!b.before));
 }
 
 // Only compare unambiguous, corresponding lines. Effect arguments alone do not identify units.
@@ -55,6 +55,15 @@ export function compareSoulmarkLine(line, otherLines = []) {
     return parts;
 }
 
+export function soulmarkBossStatus(lines, fallback) {
+    const notes = lines.join("").replace(/\s+/g, "").replace(/无/g, "無").toLowerCase();
+    if (/部分(?:效果)?(?:對|对)?boss有效|boss部分有效/.test(notes) ||
+        (/boss有效/.test(notes) && /boss無效/.test(notes))) return "partial";
+    const ending = notes.match(/(?:^|[（(])boss([有無])效[）)]?[。.]?$/);
+    if (ending) return ending[1] === "有";
+    return typeof fallback === "boolean" ? fallback : undefined;
+}
+
 export function renderSoulmark(card, version, convert, renderTerms) {
     const { record, id, lines, before, after } = version;
     const header = document.createElement("div");
@@ -64,9 +73,11 @@ export function renderSoulmark(card, version, convert, renderTerms) {
     title.textContent = record?.name ? convert(record.name) : `魂印 #${id}`;
     const badge = document.createElement("span");
     badge.className = "soulmark-boss";
-    const flag = record?.pve_effective;
-    badge.textContent = flag === true ? "BOSS 有效" : flag === false ? "BOSS 無效" : "BOSS 未確認";
-    if (typeof flag === "boolean") badge.dataset.effective = String(flag);
+    const flag = [647, 1825].includes(Number(id)) ? "partial"
+        : soulmarkBossStatus(lines, record?.pve_effective);
+    badge.textContent = flag === "partial" ? "BOSS 部分有效"
+        : flag === true ? "BOSS 有效" : flag === false ? "BOSS 無效" : "BOSS 未確認";
+    if (flag !== undefined) badge.dataset.effective = String(flag);
     header.append(title, badge);
     card.append(header);
     let section;
@@ -89,7 +100,7 @@ export function renderSoulmark(card, version, convert, renderTerms) {
         if (typeof flag === "boolean" && /^[（(]boss[有无無]效[）)]$/i.test(line) &&
             flag === line.includes("有") && lines.length > 1) continue;
         const row = document.createElement("p");
-        for (const {text, other: value} of compareSoulmarkLine(line, other?.lines)) {
+        for (const { text, other: value } of compareSoulmarkLine(line, other?.lines)) {
             const part = document.createElement(value ? "mark" : "span");
             if (value) {
                 part.textContent = before ? `${value} → ${text}` : text;

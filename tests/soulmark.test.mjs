@@ -2,7 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { glossaryForPet } from "../js/lookup/glossary.js";
-import { soulmarkLines, soulmarkVersions, compareSoulmarkLine } from "../js/lookup/soulmark.js";
+import { soulmarkBossStatus, soulmarkLines, soulmarkVersions, compareSoulmarkLine } from "../js/lookup/soulmark.js";
+
+test("soulmark BOSS notes take priority over the API flag", () => {
+    const status = (desc, flag) => soulmarkBossStatus(soulmarkLines({ desc }), flag);
+    assert.equal(status("效果|（boss无效）", true), false);
+    assert.equal(status("效果 (BOSS 有效)。", false), true);
+    assert.equal(status("（標註部分boss有效，其餘無效）", true), "partial");
+    assert.equal(status("甲（boss有效）|乙（boss无效）", false), "partial");
+    assert.equal(status("效果", false), false);
+    assert.equal(status("效果"), undefined);
+});
 
 test("soulmark versions follow links regardless of API order and leave unrelated records alone", () => {
     const rows = [

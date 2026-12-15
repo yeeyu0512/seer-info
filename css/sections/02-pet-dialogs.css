@@ -720,6 +720,7 @@
 }
 .soulmark-boss[data-effective="true"] { color: var(--night-success, #11724d); }
 .soulmark-boss[data-effective="false"] { color: var(--night-danger, #a93746); }
+.soulmark-boss[data-effective="partial"] { color: var(--night-warning, #99501b); }
 .seer-pet-soulmark > strong { color: var(--night-accent, #006273); }
 .seer-pet-soulmark p { margin: 0; }
 .seer-pet-soulmark p + p, .seer-pet-soulmark + .seer-pet-soulmark {
