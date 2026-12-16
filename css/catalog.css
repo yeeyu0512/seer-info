@@ -109,6 +109,13 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
             color: var(--night-accent, #006273);
         }
     }
+    #seal-encyclopedia-section {
+        --primary: #007b8d;
+        --primary-light: var(--night-accent, #008297);
+        --border: var(--night-edge, #dce8ef);
+        .seal-export-button:focus-visible { outline-color: var(--primary-light); }
+        .seal-card:hover { border-color: var(--night-accent, #70c3cd); }
+    }
     #seal-encyclopedia-section .seal-filter-toggles {
         gap: 4px 18px;
         label, label span { background: transparent; color: var(--night-secondary, #33516a); font-weight: 500; }
@@ -126,7 +133,7 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
         button, .mint-series-loading { color: var(--night-ink, #20394f); }
         button[aria-selected="true"] { background: var(--night-accent-bg, #e2f6f8); color: var(--night-accent, #006273); }
         button:is(:hover,:focus-visible,.is-active) { background: var(--night-field, #edf4f8); }
-        button:is(:focus-visible,.is-active) { outline: 2px solid #008297; outline-offset: -2px; }
+        button:is(:focus-visible,.is-active) { outline: 2px solid var(--night-accent, #008297); outline-offset: -2px; }
     }
     .panel :is(.site-picker-trigger svg, .mint-series-toggle, #seer-pet-sort-trigger svg) {
         color: var(--night-muted, #526c80);
@@ -137,7 +144,7 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
         color: var(--night-accent, #006273);
     }
     .panel :is(.mint-series-toggle,.seer-skin-search-tab,.seal-corner-buttons button):focus-visible {
-        outline: 2px solid #008297;
+        outline: 2px solid currentColor;
         outline-offset: -3px;
     }
     .mint-series-combobox input::selection { background: var(--night-accent-bg, #bfeaed); color: var(--night-ink, #19364f); }
@@ -153,7 +160,7 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
             font-weight: 600;
             box-shadow: none;
             transform: none;
-            &:hover { background: var(--night-field, #e7f5f7); border-color: var(--night-edge, #80c6cf); }
+            &:hover { background: var(--night-field, #e7f5f7); border-color: var(--night-accent, #80c6cf); }
             &[aria-pressed="true"] {
                 background: var(--night-accent-bg, #def4f6);
                 border-color: #007b8d;
@@ -164,7 +171,7 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
                 background: #007b8d;
                 color: white;
             }
-            &:focus-visible { outline: 2px solid #19364f; outline-offset: -4px; }
+            &:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
         }
     }
     #seer-lookup-section[data-lookup-mode="skin"] #seer-skin-search-tabs {
@@ -223,6 +230,9 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
         padding-inline: var(--catalog-gutter);
         border-top: 0;
         border-radius: 0 0 16px 16px;
+    }
+    #seer-lookup-section .seer-lookup-preview-actions button:focus-visible {
+        outline-color: var(--night-accent, #008297);
     }
     #seer-lookup-section .seer-lookup-illustration-stage {
         background: radial-gradient(ellipse at center, var(--night-panel, white) 16%, var(--night-field, #edf6fa) 100%);

@@ -1,4 +1,5 @@
 import { pageFile } from "./pages.js";
+import { createSearchCatalog, createSearchMintmarkCatalog, saveSearchPreview, takeSearchPreview, withSearchDeadline } from "./home-search-data.js";
 import { openDialog, closeDialog } from "../shared/dialog-motion.js";
 import { enableDialogBackdropClose } from "../shared/dialog-backdrop.js";
 import { loadChineseConverters } from "../shared/chinese.js";
@@ -32,7 +33,13 @@ export function findHomeTools(query, simplified = value => value) {
     return needle ? TOOLS.filter(tool => simplified(`${tool.name} ${tool.words}`).toLowerCase().includes(needle)) : [];
 }
 
-export async function searchHomeCategory(category, query, { signal, simplified = value => value, fetchImpl = fetch, limit = 4, offset = 0 } = {}) {
+export async function searchHomeCategory(category, query, { signal, simplified = value => value, fetchImpl = fetch, limit = 4, offset = 0, catalog } = {}) {
+    if (catalog) {
+        const snapshot = await catalog;
+        if (signal?.aborted) throw signal.reason ?? new DOMException("搜尋已取消", "AbortError");
+        const page = snapshot?.search(category.key, query, { simplified, limit, offset });
+        if (page) return page;
+    }
     const term = simplified(query.normalize("NFKC").trim());
     if (category.key === "abnormal") {
         const response = await fetchImpl(new URL("../../data/abnormal.json", import.meta.url), { signal });
@@ -52,7 +59,7 @@ export async function searchHomeCategory(category, query, { signal, simplified =
     if (numeric && response.status === 404) return { records: [], more: false };
     if (!response.ok) throw new Error(`搜尋失敗（${response.status}）`);
     const data = await response.json();
-    if (!numeric && !Array.isArray(data.results)) throw new Error("搜尋資料格式無效");
+    if (numeric ? data?.id !== Number(term) || !data.name : !Array.isArray(data?.results)) throw new Error("搜尋資料格式無效");
     const records = (numeric ? [data] : data.results).filter(record => Number.isSafeInteger(record.id)
         && record.id > 0 && typeof record.name === "string" && !record.is_hidden);
     records.sort((a, b) => Number(simplified(b.name) === term) - Number(simplified(a.name) === term));
@@ -94,13 +101,12 @@ export function initHomeSearch() {
     let pendingSearch;
     let controller;
     let generation = 0;
-    let fallbackCatalog;
+    let handoff;
+    const getCatalog = createSearchCatalog();
+    const getMintmarkCatalog = createSearchMintmarkCatalog();
     async function findSkinThumbnailFallback(skin, isCurrent) {
         if (!isCurrent()) return null;
-        fallbackCatalog ??= import("../data/pet-catalog-snapshot.js")
-            .then(module => module.loadPublishedPetCatalog())
-            .catch(() => { fallbackCatalog = undefined; return null; });
-        const catalog = await fallbackCatalog;
+        const catalog = await getCatalog();
         if (!catalog || !isCurrent()) return null;
         const pet = findExactSkinThumbnailPet(catalog.pets, skin.name.trim(), skin.pet?.id);
         return pet ? monsterImageUrl(pet.id) : null;
@@ -249,6 +255,7 @@ export function initHomeSearch() {
 
     function reset() {
         clearTimeout(pendingSearch);
+        handoff = undefined;
         matches.hidden = true;
         generation++;
         controller?.abort();
@@ -283,14 +290,14 @@ export function initHomeSearch() {
     }
     function scheduleSearch(event) {
         clear.hidden = !input.value;
-        if (!event.isComposing && homeSearchEasterEgg(input.value)) {
+        if (!composing && !event.isComposing && homeSearchEasterEgg(input.value)) {
             void runSearch();
             return;
         }
         if (resultPage) return;
         reset();
-        if (!inline.hidden && !event.isComposing && input.value.trim()) {
-            pendingSearch = setTimeout(runSearch, 400);
+        if (!inline.hidden && !composing && !event.isComposing && input.value.trim()) {
+            pendingSearch = setTimeout(runSearch, 300);
         }
     }
     input.addEventListener("input", scheduleSearch);
@@ -321,7 +328,11 @@ export function initHomeSearch() {
         const query = input.value.normalize("NFKC").trim();
         if (!query) { input.focus(); return; }
         if (homeSearchEasterEgg(query)) void runSearch();
-        else location.assign(resultHref(query));
+        else {
+            clearTimeout(pendingSearch);
+            handoff?.();
+            location.assign(resultHref(query));
+        }
     });
 
     async function runSearch() {
@@ -353,6 +364,17 @@ export function initHomeSearch() {
         const request = generation;
         controller = new AbortController();
         const activeController = controller;
+        const selectedScope = scope.value;
+        const categories = SEARCH_CATEGORIES.filter(category => selectedScope === "all" || selectedScope === category.key);
+        const pages = resultPage ? takeSearchPreview(query, selectedScope) : new Map();
+        if (!resultPage) handoff = () => saveSearchPreview(query, selectedScope, pages);
+        // Start the shared local download alongside OpenCC, never on an idle page.
+        function catalogFor(category) {
+            if (pages.has(category.key)) return null;
+            if (category.key === "mintmark") return getMintmarkCatalog();
+            return category.key === "pet" || category.key === "skin" ? getCatalog() : null;
+        }
+        const catalogs = categories.map(catalogFor);
         if (!inline.hidden) {
             matches.hidden = false;
             matches.scrollTop = 0;
@@ -366,14 +388,13 @@ export function initHomeSearch() {
         } catch {
             if (request === generation) {
                 status.textContent = "搜尋元件載入失敗，請重試。";
-                results.removeAttribute("aria-busy");
+                results.setAttribute("aria-busy", "false");
             }
             return;
         }
         if (request !== generation) return;
         const { convertToSimplifiedChinese: simplified, convertToTraditionalChinese: traditional } = converters;
-        const timer = setTimeout(() => activeController.abort(), 12000);
-        const tools = scope.value === "all" || scope.value === "tools" ? findHomeTools(query, simplified) : [];
+        const tools = selectedScope === "all" || selectedScope === "tools" ? findHomeTools(query, simplified) : [];
         if (tools.length) {
             const { list, updateCount } = group("工具");
             tools.forEach(tool => {
@@ -390,33 +411,105 @@ export function initHomeSearch() {
             });
             updateCount();
         }
-        const selectedScope = scope.value;
-        const categories = SEARCH_CATEGORIES.filter(category => selectedScope === "all" || selectedScope === category.key);
-        status.textContent = categories.length ? "正在搜尋圖鑑…" : tools.length ? `找到 ${tools.length} 個工具。` : "找不到符合的工具，請試試其他名稱。";
         let count = tools.length;
         let more = false;
-        const failedByIndex = [];
+        let pending = categories.length;
+        let full;
         const sections = [];
-        let settled = false;
-        const failed = [];
-        function reportFinished() {
-            status.textContent = `${count ? `顯示 ${count} 筆結果${more && !resultPage ? "（各圖鑑最多 4 筆）" : ""}。` : failed.length ? "目前無法取得完整搜尋結果。" : "找不到符合的結果，請確認名稱或 ID。"}${failed.length ? ` ${failed.join("、")}暫時無法查詢，請重新搜尋。` : ""}`;
-        }
-        await Promise.all(categories.map(async (category, index) => {
-            let response;
-            try {
-                response = await searchHomeCategory(category, query, {
-                    simplified, signal: activeController.signal, limit
-                });
-            } catch {
-                if (request === generation) failedByIndex[index] = category.label;
+        const failed = new Set();
+
+        function report() {
+            results.setAttribute("aria-busy", String(pending > 0));
+            if (!resultPage && !full && (count > 1 || more)) {
+                full = document.createElement("a");
+                full.className = "home-search-all-results";
+                full.href = resultHref(query, selectedScope);
+                full.textContent = "查看全部搜尋結果";
+                full.addEventListener("click", handoff);
+                results.append(full);
+            }
+            if (pending) {
+                status.textContent = count ? `已找到 ${count} 筆結果，仍在搜尋其他分類…` : "正在搜尋圖鑑…";
                 return;
             }
+            const unavailable = categories.filter(category => failed.has(category)).map(category => category.label);
+            const summary = count ? `顯示 ${count} 筆結果${more && !resultPage ? "（各圖鑑最多 4 筆）" : ""}。`
+                : failed.size ? "目前無法取得完整搜尋結果。" : more ? "請載入更多結果。" : "找不到符合的結果，請確認名稱或 ID。";
+            status.textContent = summary + (failed.size ? ` ${unavailable.join("、")}暫時無法查詢，可單獨重試。` : "");
+            if (count || failed.size || more) return;
+            const label = scope.selectedOptions[0].text;
+            const empty = createEmptyState(`找不到「${query}」${selectedScope === "all" ? "的搜尋結果" : `的${label}結果`}`);
+            const hint = document.createElement("p");
+            hint.textContent = "請試試其他名稱或 ID，也可以調整搜尋分類。";
+            empty.append(hint);
+            if (selectedScope !== "all") {
+                const all = document.createElement("button");
+                all.type = "button";
+                all.textContent = "搜尋全部分類";
+                all.addEventListener("click", () => {
+                    scope.value = "all";
+                    syncScope();
+                    if (resultPage) location.assign(resultHref(query));
+                    else runSearch();
+                });
+                empty.append(all);
+            }
+            results.append(empty);
+        }
+
+        function showFailure(category, index, error) {
+            const message = error?.name === "TimeoutError" ? "查詢逾時" : "暫時無法查詢";
+            const empty = createEmptyState(category.label + message, { noMatch: false });
+            const retry = document.createElement("button");
+            retry.type = "button";
+            retry.className = "home-search-retry secondary-button compact-button";
+            retry.textContent = "重試" + category.label;
+            retry.addEventListener("click", async () => {
+                retry.disabled = true;
+                retry.textContent = "重試中…";
+                pending++;
+                report();
+                await searchCategory(category, index, catalogFor(category));
+                if (request === generation && document.activeElement === document.body) {
+                    (sections[index]?.querySelector("a, button") || input).focus({ preventScroll: true });
+                }
+            });
+            empty.append(retry);
+            results.insertBefore(empty, sections.slice(index + 1).find(Boolean) || full || null);
+            sections[index] = empty;
+            failed.add(category);
+        }
+
+        async function searchCategory(category, index, source) {
+            // Superseding the query cancels every request. Timing out a single
+            // request must not invalidate another category's pagination or retries.
+            const getPage = offset => withSearchDeadline(
+                signal => searchHomeCategory(category, query, { simplified, limit, offset, catalog: source, signal }),
+                { signal: activeController.signal }
+            );
+            let response, error;
+            try {
+                response = pages.get(category.key) ?? await getPage(0);
+            } catch (cause) {
+                error = cause;
+            }
             if (request !== generation) return;
-            const { records, more: hasMore } = response;
+            pending--;
+            if (failed.delete(category)) {
+                sections[index].remove();
+                sections[index] = null;
+            }
+            if (response) {
+                if (!resultPage) pages.set(category.key, response);
+                renderCategory(category, index, response, getPage);
+            } else showFailure(category, index, error);
+            report();
+        }
+
+        function renderCategory(category, index, { records, more: hasMore }, getPage) {
             more ||= hasMore;
             if (!records.length && !hasMore) return;
-            const nextSection = sections.slice(index + 1).find(Boolean);
+            const nextSection = sections.slice(index + 1).find(Boolean) || full;
             const { section, list, updateCount } = group(category.label, nextSection);
             sections[index] = section;
             const renderedIds = new Set();
@@ -496,13 +589,11 @@ export function initHomeSearch() {
                     button.disabled = true;
                     const before = list.children.length;
                     try {
-                        const next = await searchHomeCategory(category, query, {
-                            simplified, limit, offset, signal: AbortSignal.any([activeController.signal, AbortSignal.timeout(12000)])
-                        });
+                        const next = await getPage(offset);
                         if (request !== generation) return;
                         offset += limit;
                         appendRecords(next.records);
-                        if (settled) reportFinished();
+                        report();
                         if (!next.more) button.remove();
                         else button.textContent = "載入更多" + category.label;
                         if (before < list.children.length) list.children[before].querySelector("a").focus();
@@ -514,40 +605,9 @@ export function initHomeSearch() {
                     }
                 });
             }
-            if (count) status.textContent = `已找到 ${count} 筆結果，仍在搜尋其他分類…`;
-        }));
-        clearTimeout(timer);
-        if (request !== generation) return;
-        failed.push(...failedByIndex.filter(Boolean));
-        settled = true;
-        results.setAttribute("aria-busy", "false");
-        reportFinished();
-        if (!count) {
-            const hint = document.createElement("p");
-            const label = scope.selectedOptions[0].text;
-            const heading = failed.length ? "暫時無法完成搜尋" : `找不到「${query}」${scope.value === "all" ? "的搜尋結果" : `的${label}結果`}`;
-            hint.textContent = failed.length ? "資料來源暫時無法連線，請稍後重新搜尋。" : "請試試其他名稱或 ID，也可以調整搜尋分類。";
-            const empty = createEmptyState(heading, { noMatch: !failed.length });
-            empty.append(hint);
-            if (failed.length || scope.value !== "all") {
-                const retry = document.createElement("button");
-                retry.type = "button";
-                retry.textContent = failed.length ? "重新搜尋" : "搜尋全部分類";
-                retry.addEventListener("click", () => {
-                    if (!failed.length) { scope.value = "all"; syncScope(); }
-                    if (!failed.length && resultPage) location.assign(resultHref(query));
-                    else runSearch();
-                });
-                empty.append(retry);
-            }
-            results.append(empty);
-        } else if (!resultPage && count > 1) {
-            const full = document.createElement("a");
-            full.className = "home-search-all-results";
-            full.href = resultHref(query, selectedScope);
-            full.textContent = "查看全部搜尋結果";
-            results.append(full);
         }
+        report();
+        await Promise.all(categories.map((category, index) => searchCategory(category, index, catalogs[index])));
     }
 
     if (resultPage) {

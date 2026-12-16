@@ -292,6 +292,40 @@ body[data-page="types"] #type-calc-modal.is-stone-picker {
     }
 }
 
+/* Keep the native details close immediate, and leave the staff capsule's motion alone. */
+@keyframes header-menu-in {
+    from { opacity: 0; transform: translateY(-8px) scale(.96); }
+    to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .site-header :is(#encyclopedia-nav, #tools-nav) {
+        /* Allow style updates on close so reopening starts a new animation. */
+        &::details-content { content-visibility: visible; }
+        &:not([open]) > .admin-nav-menu { display: none; }
+        &[open] > .admin-nav-menu {
+            transform-origin: top right;
+            animation: header-menu-in 200ms cubic-bezier(.2, .8, .2, 1);
+        }
+        > summary > span { transition: transform 180ms ease; }
+        &[open] > summary > span { transform: rotate(180deg); }
+    }
+    .site-header .header-about-tooltip {
+        opacity: 0;
+        translate: 0 -5px;
+        transition: opacity 120ms ease, translate 160ms ease-out, visibility 160ms;
+    }
+    .site-header .header-about:focus-visible .header-about-tooltip {
+        opacity: 1;
+        translate: none;
+    }
+    @media (hover: hover) {
+        .site-header .header-about:hover .header-about-tooltip {
+            opacity: 1;
+            translate: none;
+        }
+    }
+}
+
 body[data-page] .site-header .admin-nav-menu {
     background: var(--night-panel, white);
     border: 1px solid var(--night-edge, #dce7ee);
@@ -356,7 +390,7 @@ body[data-page]:not([data-page="home"]) {
         color: var(--night-accent, #006273);
     }
     .site-header :is(.main-tab,.header-about,#home-search-open):focus-visible {
-        outline: 2px solid #008297;
+        outline: 2px solid var(--night-accent, #008297);
         outline-offset: -2px;
     }
     .view-sub-tabs {

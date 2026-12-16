@@ -8,7 +8,7 @@
 }
 .site-header .header-about:hover,
 .site-header .header-about:focus-visible { color: var(--text); background: transparent; }
-.site-header .header-about:focus-visible { outline: 2px solid #b8abff; outline-offset: 2px; }
+.site-header .header-about:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .site-header .header-about.is-active { color: #a9e4eb; }
 .header-about svg { flex: none; transform-origin: center; transition: transform .22s ease; }
 @media (hover: hover) { .header-about:hover svg { transform: rotate(14deg); } }
@@ -17,8 +17,9 @@
 }
 .header-about-tooltip {
     position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
-    padding: 5px 9px; border: 1px solid var(--border); border-radius: 6px;
-    background: #1c2332; color: var(--text); font-size: 12px; font-weight: 500;
+    padding: 5px 9px; border: 1px solid var(--night-edge, #dce7ee); border-radius: 6px;
+    background: var(--night-field, #f6fafc); color: var(--night-ink, #19364f);
+    box-shadow: 0 5px 14px #06162b26; font-size: 12px; font-weight: 500;
     line-height: 1.5; white-space: nowrap; pointer-events: none; visibility: hidden;
 }
 .header-about:focus-visible .header-about-tooltip { visibility: visible; }
@@ -30,13 +31,13 @@
     text-align: left; font: inherit; font-size: 14px; font-weight: 700; transform: none;
 }
 #home-search-open svg { flex-shrink: 0; color: currentColor; }
-.site-header #home-search-open:hover { color: var(--text); background: rgba(196,191,255,.08); }
-.site-header #home-search-open:focus-visible { outline: 2px solid #b8abff; outline-offset: 3px; }
+.site-header #home-search-open:hover { color: var(--text); background: var(--night-accent-bg, #e2f6f8); }
+.site-header #home-search-open:focus-visible { outline: 2px solid var(--night-accent, #008297); outline-offset: 3px; }
 @media (min-width: 761px) {
     .site-header #home-search-open { position: relative; margin-left: auto; }
     .site-header #home-search-open::after {
         content: ""; position: absolute; right: -10px; top: 50%;
-        width: 1px; height: 18px; background: rgba(196,191,255,.24);
+        width: 1px; height: 18px; background: var(--night-edge, #dce7ee);
         transform: translateY(-50%); pointer-events: none;
     }
     .site-header .primary-main-tabs { margin-left: 0; }

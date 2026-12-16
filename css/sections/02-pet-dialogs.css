@@ -1600,9 +1600,9 @@
 .character-import-progress-bar {
     height: 8px;
     overflow: hidden;
-    border: 1px solid rgba(196, 191, 255, .16);
+    border: 1px solid var(--night-edge, #dbe7ef);
     border-radius: 999px;
-    background: rgba(4, 6, 18, .48);
+    background: var(--night-field, #edf4f8);
 }
 
 .character-import-progress-bar > span {
@@ -1610,7 +1610,7 @@
     width: 0;
     height: 100%;
     border-radius: inherit;
-    background: linear-gradient(90deg, var(--night-accent-bg, #79dbbd), #9788ff);
+    background: linear-gradient(90deg, var(--night-success, #146e5a), var(--night-accent, #007b8d));
     transition: width .18s ease;
 }
 

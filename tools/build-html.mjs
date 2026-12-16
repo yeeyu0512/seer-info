@@ -7,6 +7,7 @@ function source(name) {
 }
 
 const catalog = ['pet', 'skin', 'mintmark', 'suit', 'effect', 'abnormal'];
+const catalogStyle = '    <link rel="stylesheet" href="./css/catalog.css?v=20261216_focus">';
 const tools = ['competitive', 'types', 'training', 'damage'];
 const stylesBySection = {
     11: ['types','damage'], 12: ['training'], 14: ['about'], 15: ['damage'],
@@ -42,7 +43,7 @@ export function renderIndex(page = 'home') {
     const slots = {
         page, styles: styles(page), content, dialogs: dialogs[page]?.() || '',
         skipLink: page === 'privacy' ? '    <a class="privacy-skip" href="#privacy-content">跳至隱私權政策內容</a>\n' : '',
-        pageStyle: page === 'privacy' ? '    <link rel="stylesheet" href="./css/privacy.css">' : page === 'effect' ? '    <link rel="stylesheet" href="./css/catalog.css">\n    <link rel="stylesheet" href="./css/effect-lookup.css?v=20261215_mobile_layout">' : isCatalog ? '    <link rel="stylesheet" href="./css/catalog.css">' : page === 'result' ? '    <meta name="robots" content="noindex, follow">\n    <link rel="stylesheet" href="./css/result.css?v=20261214_catalog">' : '',
+        pageStyle: page === 'privacy' ? '    <link rel="stylesheet" href="./css/privacy.css">' : page === 'effect' ? catalogStyle + '\n    <link rel="stylesheet" href="./css/effect-lookup.css?v=20261215_mobile_layout">' : isCatalog ? catalogStyle : page === 'result' ? '    <meta name="robots" content="noindex, follow">\n    <link rel="stylesheet" href="./css/result.css?v=20261214_catalog">' : '',
         header: components('header').replace('{{staffLogin}}', components('staff-login').trimEnd().replace(/^/gm, '                        ')),
         footer: components('footer'),
         login: components('login'), player: components('player')

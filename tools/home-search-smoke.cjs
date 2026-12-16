@@ -9,10 +9,138 @@ const server = http.createServer((req, res) => {
     res.setHeader('Content-Type', ({ '.json': 'application/json', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ico': 'image/x-icon', '.png': 'image/png', '.webp': 'image/webp' })[path.extname(target)] || 'application/octet-stream');
     res.end(fs.readFileSync(target));
 });
+
+// Replay the reported preview → Enter → same-query resubmit. Keep the real
+// catalog and app, simulating only upstream responses and one local outage.
+async function checkSearchRecovery(page, base) {
+    const calls = [];
+    let outage = false;
+    await page.route('**/data/pet-catalog.json', route => outage
+        ? route.fulfill({ status: 503 }) : route.continue());
+    await page.route('https://api.seerapi.com/v1/**', route => {
+        const url = new URL(route.request().url());
+        if (url.searchParams.get('name') !== '格劳瑞') return route.fallback();
+        const kind = url.pathname.split('/')[2], offset = Number(url.searchParams.get('offset'));
+        calls.push(kind + ':' + offset);
+        if (kind === 'pet_skin') return route.fulfill({ status: 503 });
+        const limit = Number(url.searchParams.get('limit'));
+        const count = kind === 'mintmark' ? (outage ? 13 : 3) : 0;
+        const items = Array.from({ length: count }, (_, i) => ({ id: i + 1, name: '格劳瑞刻印' + i }));
+        return route.fulfill({ json: { count, results: items.slice(offset, offset + limit), next: offset + limit < count ? 'next' : null } });
+    });
+
+    const input = page.locator('#home-search-input');
+    const done = page.locator('#home-search-results[aria-busy="false"]');
+    await page.goto(base + '/index.html');
+    await input.fill('格勞瑞');
+    await done.locator('.home-search-all-results').waitFor();
+    const previewCount = await done.locator('li a').count();
+    assert.ok(previewCount >= 9);
+    assert.deepEqual([...calls].sort(), ['mintmark:0', 'suit:0']);
+    await input.press('Enter');
+    await page.waitForURL('**/result.html?**');
+    await done.locator('a[href="skin.html?id=866"]').waitFor();
+    assert.ok(await done.locator('li a').count() >= previewCount);
+    assert.equal(calls.length, 2, 'complete preview groups must not re-query SeerAPI on navigation');
+
+    outage = true;
+    await input.press('Enter');
+    await done.getByRole('button', { name: '重試皮膚' }).waitFor();
+    assert.equal(await done.locator('.home-search-no-match').count(), 0);
+    assert.deepEqual(calls.slice(2).sort(), ['mintmark:0', 'pet:0', 'pet_skin:0', 'suit:0']);
+    await done.getByRole('button', { name: '載入更多刻印' }).click();
+    const expanded = done.locator('a[href="mintmark.html?id=13"]');
+    await expanded.waitFor();
+    outage = false;
+    await done.getByRole('button', { name: '重試皮膚' }).click();
+    await done.locator('a[href="skin.html?id=866"]').waitFor();
+    assert.equal(await expanded.count(), 1, 'recovery keeps the expanded category');
+    assert.equal(await done.locator('.home-search-retry').count(), 0);
+    assert.deepEqual(calls.slice(6), ['mintmark:12'], 'retry reuses the recovered snapshot without touching other categories');
+}
+
+
+async function checkMintmarkSearch(page, base) {
+    const { bundle, fixtureRecords } = await import('../tests/helpers/mintmark-fixture.mjs');
+    const { manifest, files } = bundle('2026-12-11T10:00:00Z', [
+        ...fixtureRecords, ...Array.from({ length: 16 }, (_, i) => ({
+            id: 40526 + i, name: i ? '弗里德·印' + i : '弗里德',
+            type: { id: [3, 3, 0, 1][i % 4] }, is_exclusive: i % 4 === 1
+        }))
+    ]);
+    const calls = [];
+    let mode = 'local', remoteCalls = 0;
+    await page.route('**/data/mintmarks/**', route => {
+        const url = new URL(route.request().url()), file = url.pathname.split('/').at(-1);
+        calls.push({ origin: url.origin, file });
+        if (mode === 'go-live' && url.origin === base) return route.fulfill({ status: 404 });
+        if (mode === 'bad-shard' && file.startsWith('skill-list.')) return route.fulfill({ status: 503 });
+        assert(!file.includes('-full.'), 'global search must not download detail shards');
+        if (file === 'manifest.json') return route.fulfill({ json: manifest });
+        assert(files.has(file), 'load only lists in this generation');
+        return route.fulfill({ contentType: 'application/json', body: files.get(file) });
+    });
+    await page.route('https://api.seerapi.com/v1/mintmark**', route => {
+        remoteCalls++;
+        return route.fulfill({ status: 503 });
+    });
+
+    const input = page.locator('#home-search-input');
+    const done = page.locator('#home-search-results[aria-busy="false"]');
+    const list = done.locator('a[href^="mintmark.html?id="]');
+    const result = (query, scope = 'mintmark') => base + '/result.html?q=' + encodeURIComponent(query) + '&scope=' + scope;
+    await page.goto(result('競技池', 'tools'));
+    await done.getByRole('button', { name: '競技池' }).waitFor();
+    assert.equal(calls.length, 0, 'unrelated search does not load the mintmark manifest');
+    await page.goto(base + '/index.html');
+    await page.locator('#home-search-scope-trigger').click();
+    await page.locator('#home-search-scope-options [data-value="mintmark"]').click();
+    assert.equal(calls.length, 0, 'idle or focusing the form does not load any shards');
+    await input.fill('弗里德');
+    await list.first().waitFor();
+    assert.equal(await list.count(), 4);
+    assert.equal(await list.first().getAttribute('href'), 'mintmark.html?id=40526');
+    assert.equal(calls.length, 5);
+    await input.press('Enter');
+    await page.waitForURL('**/result.html?**');
+    const more = done.getByRole('button', { name: '載入更多刻印' });
+    await more.waitFor();
+    assert.equal(await list.count(), 12);
+    const beforeMore = calls.length;
+    await more.click();
+    await more.waitFor({ state: 'detached' });
+    assert.equal(await list.count(), 16);
+    assert.equal(calls.length, beforeMore, 'pagination must use the same index');
+    assert.equal(remoteCalls, 0);
+
+    mode = 'go-live';
+    const beforeGoLive = calls.length;
+    await page.goto(result('４０５２６'));
+    await list.first().waitFor();
+    assert.equal(await list.count(), 1);
+    assert.equal(await list.first().getAttribute('href'), 'mintmark.html?id=40526');
+    assert.deepEqual(calls.slice(beforeGoLive).map(call => call.origin), [base, ...Array(5).fill('https://seerinfo.app')]);
+    assert.equal(remoteCalls, 0);
+    assert.equal(await list.locator('img').count(), 0);
+
+    mode = 'bad-shard';
+    await page.goto(result('弗里德'));
+    const retry = done.getByRole('button', { name: '重試刻印' });
+    await retry.waitFor();
+    assert.equal(remoteCalls, 1);
+    assert.equal(await list.count(), 0, 'never show an incomplete snapshot as the whole category');
+    assert.equal(await done.locator('.home-search-no-match').count(), 0, 'missing data is not a valid empty result');
+    mode = 'local';
+    await retry.click();
+    await list.first().waitFor();
+    assert.equal(await list.count(), 12);
+    assert.equal(remoteCalls, 1);
+}
+
 (async () => {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const base = `http://127.0.0.1:${server.address().port}`;
-    const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
     try {
         const context = await browser.newContext({ colorScheme: process.env.SMOKE_THEME || 'light', viewport: { width: 1440, height: 1100 }, ignoreHTTPSErrors: true, reducedMotion: 'reduce' });
         const page = await context.newPage(), errors = [];
@@ -21,7 +149,10 @@ const server = http.createServer((req, res) => {
             await context.route('https://**/*', route => {
                 const url = new URL(route.request().url());
                 if (url.href.includes('@supabase')) return route.fulfill({ contentType: 'text/javascript', body: 'window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){}}})};' });
-                if (url.href.includes('opencc-js')) return route.fulfill({ contentType: 'text/javascript', body: 'export const Converter = () => value => value;' });
+                if (url.href.includes('opencc-js')) return route.fulfill({ contentType: 'text/javascript', body:
+                    `export const Converter = ({ to }) => value => to === "cn"
+                        ? value.replaceAll("譜", "谱").replaceAll("勞", "劳")
+                        : value.replaceAll("谱", "譜").replaceAll("劳", "勞");` });
                 if (url.hostname !== 'api.seerapi.com') return route.abort();
                 const [, , kind, id] = url.pathname.split('/');
                 const pet = { id: 5000, name: '譜尼', type: { id: 1 } };
@@ -214,9 +345,9 @@ const server = http.createServer((req, res) => {
         await page.locator('#seer-lookup-section').waitFor({ state: 'visible' });
         await page.locator('#portal-search #home-search-input').click();
         assert.equal(await page.locator('#portal-search').isVisible(), true, 'search opens from pet encyclopedia');
-        await selectScope('pet');
+        await selectScope('suit');
         // Controlled failures and out-of-order completion must not overwrite a newer query.
-        await page.route('https://api.seerapi.com/v1/pet?**', async route => {
+        await page.route('https://api.seerapi.com/v1/suit?**', async route => {
             const query = new URL(route.request().url()).searchParams.get('name');
             if (query === 'failure') return route.fulfill({ status: 503, body: '{}' });
             if (query === 'slow') await new Promise(resolve => setTimeout(resolve, 600));
@@ -284,7 +415,17 @@ const server = http.createServer((req, res) => {
                 await page.screenshot({ path: path.join(root, 'artifacts/home-search/mobile-navigation.png') });
             }
         }
+        if (!process.env.LIVE_SEARCH) {
+            // Emulate browsers with AbortController but without newer AbortSignal APIs.
+            await page.addInitScript(() => {
+                delete AbortSignal.any;
+                delete AbortSignal.timeout;
+                delete AbortSignal.prototype.throwIfAborted;
+            });
+            await checkSearchRecovery(page, base);
+            await checkMintmarkSearch(page, base);
+        }
         assert.deepEqual(errors, []);
-        console.log('PASS: search API, grouped results, numeric lookup, tool routing, clear, empty/error states, stale requests and 1440/390/320px layout.');
+        console.log('PASS: search API, mintmark snapshot, grouped results, preview handoff, isolated retries, pagination, numeric lookup, tool routing, clear, empty/error states, stale requests and 1440/390/320px layout.');
     } finally { await browser.close(); server.close(); }
 })().catch(error => { console.error(error); server.close(); process.exitCode = 1; });
