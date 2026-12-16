@@ -15,6 +15,7 @@ const server = http.createServer((req, res) => {
 async function checkSearchRecovery(page, base) {
     const calls = [];
     let outage = false;
+    await page.route('**/tmp/pet-data/active', route => route.fulfill({ status: 404 }));
     await page.route('**/data/pet-catalog.json', route => outage
         ? route.fulfill({ status: 503 }) : route.continue());
     await page.route('https://api.seerapi.com/v1/**', route => {

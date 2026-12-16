@@ -78,3 +78,11 @@ test("late restores and cancelled restores cannot replace newer selections",asyn
     assert.match(messages.at(-1),/停止還原/);
     await restorer.restore("bad!");assert.match(messages.at(-1),/還原失敗/);
 });
+
+test("shared training restores embedded advance stats without an advance request", async () => {
+    const data = records();
+    data["pet/1"].advance = {id:9,base_stats:{...stats(120),total:720}};
+    delete data["pet_advance/9"];
+    const restored = await resolveShareConfig(config(),dependencies(data));
+    assert.deepEqual(restored.advance,data["pet/1"].advance);
+});

@@ -59,6 +59,28 @@ export function initSeerLookup(dependencies) {
     const seerPetTypeCurrentName = document.getElementById("seer-pet-type-current-name");
     const seerLookupMessage = document.getElementById("seer-lookup-message");
     const seerLookupResults = document.getElementById("seer-lookup-results");
+    const viewSwitch = document.getElementById("pet-view-switch");
+    const layoutKey = "seer.petCatalog.layout";
+    function applyLayout(layout) {
+        seerLookupSection.dataset.layout = layout;
+        for (const button of viewSwitch.children) {
+            button.setAttribute("aria-pressed", String(button.dataset.layout === layout));
+        }
+    }
+    let layout = "grid";
+    try {
+        if (localStorage.getItem(layoutKey) === "list") layout = "list";
+    } catch { /* Storage may be disabled. */ }
+    applyLayout(layout);
+    viewSwitch.addEventListener("click", event => {
+        const layout = event.target.dataset.layout;
+        if (!layout || layout === seerLookupSection.dataset.layout) return;
+        const top = seerLookupResults.getBoundingClientRect().top;
+        const anchor = Array.from(seerLookupResults.children).find(item => item.getBoundingClientRect().bottom > top);
+        applyLayout(layout);
+        if (anchor) seerLookupResults.scrollTop += anchor.getBoundingClientRect().top - top - 4;
+        try { localStorage.setItem(layoutKey, layout); } catch { /* Session only. */ }
+    });
     const seerLookupPreview = document.getElementById("seer-lookup-preview");
     const seerLookupAvatar = document.getElementById("seer-lookup-avatar");
     const seerLookupName = document.getElementById("seer-lookup-name");
@@ -650,6 +672,7 @@ export function initSeerLookup(dependencies) {
         const form = fromCatalog && seerEditionOnlyEnabled ? null : relatedPetForms[id];
         setDialogPet(pet, form);
         openSeerPetInfoModal(opener);
+        setupDialogArt(dialogPetId);
     }
 
     function setDialogPet(pet, form) {
@@ -659,6 +682,70 @@ export function initSeerLookup(dependencies) {
         seerPetInfoRetry.hidden = true;
         updateDialogPetActions(form);
         renderSeerPetInfoIdentity(pet, null);
+    }
+
+    const skinCategoryNames = {
+        0: "經典", 2: "史詩", 3: "傳說", 4: "週年限定", 6: "中秋限定", 7: "春節限定",
+        8: "聖誕限定", 9: "青春校園", 11: "週年限定", 12: "週年限定", 13: "異元時空",
+        14: "神話皮膚", 15: "賽季限定", 16: "古堡晚宴", 17: "七夕限定", 18: "限定皮膚",
+        19: "航行紀念", 20: "至臻"
+    };
+    let loadDialogSkins;
+    function setupDialogArt(id) {
+        seerPetInfoPanel.parentElement.scrollTop = 0;
+        const image = document.getElementById("pet-detail-image");
+        image.fetchPriority = "low";
+        const status = document.getElementById("pet-art-status");
+        const [previous, caption, next] = document.querySelector(".pet-art-controls").children;
+        const [badge, label] = caption.children;
+        previous.hidden = next.hidden = true;
+        let index = 0;
+        const styles = [null];
+        function show(offset) {
+            index = (index + offset + styles.length) % styles.length;
+            const skin = styles[index];
+            label.textContent = skin ? convertToTraditionalChinese(skin.name) : "原始立繪";
+            const category = skin?.category?.id;
+            badge.hidden = !Number.isSafeInteger(category) || category < 0;
+            if (badge.hidden) {
+                badge.removeAttribute("src");
+                badge.alt = "";
+            } else {
+                badge.alt = skinCategoryNames[category] ?? `種類 ${category}`;
+                badge.src = skinCategoryIconUrl(category);
+            }
+            image.alt = label.textContent;
+            status.textContent = "載入立繪中…";
+            loadMonsterImage(image, skin ? getSeerSkinImageResourceId(skin, "body") : id, {
+                kind: "body",
+                isCurrent: () => !seerPetInfoModal.hidden && styles[index] === skin,
+                fallback: skin ? async () => {
+                    const pet = await findSeerPetForSkinThumbnailFallback(skin, skin.pet);
+                    return pet?.id ? monsterImageUrl(pet.id, "body") : null;
+                } : undefined,
+                onLoaded() { status.textContent = ""; },
+                onUnavailable() { image.hidden = true; status.textContent = "暫無立繪"; }
+            });
+        }
+        show(0);
+        loadDialogSkins = async function loadSkins() {
+            const [skins, settings] = await Promise.all([fetchSeerSkinCatalog(), getEditionProgressSettings()]);
+            if (loadDialogSkins !== loadSkins || seerPetInfoModal.hidden) return;
+            const owner = String(petSkinOwnerId(id));
+            styles.push(...skins.filter(skin => String(skin.pet?.id) === owner
+                && matchesEditionSkinProgress(skin, skin.pet, settings)));
+            previous.hidden = next.hidden = styles.length === 1;
+            previous.onclick = () => show(-1);
+            next.onclick = () => show(1);
+        };
+    }
+
+    async function startDialogSkins() {
+        try {
+            await loadDialogSkins?.();
+        } catch (error) {
+            console.warn("Unable to load pet artwork options", error);
+        }
     }
 
     function updateDialogPetActions(form) {
@@ -847,15 +934,36 @@ export function initSeerLookup(dependencies) {
         return typeDetailsById;
     }
 
+    let hoverPrefetchTimer;
     function renderSeerPetSearchResults(pets, typeDetailsById, append = false) {
         if (!append) seerLookupResults.replaceChildren();
         pets.forEach((pet) => {
             const button = createPetResultButton(pet, typeDetailsById, convertToTraditionalChinese);
+            button.title = button.querySelector(".seer-lookup-result-name").textContent;
+            button.addEventListener("pointerenter", event => {
+                if (event.pointerType !== "mouse" || seerLookupSection.dataset.layout !== "grid"
+                    || navigator.connection?.saveData) return;
+                clearTimeout(hoverPrefetchTimer);
+                hoverPrefetchTimer = setTimeout(() => {
+                    if (button.isConnected && button.matches(":hover") && seerPetInfoModal.hidden
+                        && seerLookupSection.dataset.layout === "grid") {
+                        void fetchSeerPetInfo(pet.id).catch(() => {});
+                    }
+                }, 200);
+            });
+            button.addEventListener("pointerleave", () => clearTimeout(hoverPrefetchTimer));
             const selected = String(pet.id) === petPreviewListId;
             if (selected) petPreviewOpener = button;
             button.setAttribute("aria-pressed", String(selected));
             button.classList.toggle("is-selected", selected);
             button.addEventListener("click", async () => {
+                seerLookupResults.querySelector("[aria-current]")?.removeAttribute("aria-current");
+                if (seerLookupSection.dataset.layout === "grid") {
+                    clearTimeout(hoverPrefetchTimer);
+                    button.setAttribute("aria-current", "true");
+                    showSeerPetInfo(pet, button, true);
+                    return;
+                }
                 const previewRequestId = ++petPreviewRequestId;
                 petPreviewOpener = button;
                 petListPageScroll = window.scrollY;
@@ -1090,6 +1198,7 @@ export function initSeerLookup(dependencies) {
             console.warn(`Load Seer pet ${petId} (${section}) error:`, error);
             if (section === "form" || section === "type") return;
             if (section === "base") {
+                void startDialogSkins();
                 loading.textContent = `精靈資料載入失敗：${error.message}`;
             } else if (section === "render") {
                 const message = document.createElement("p");
@@ -1109,6 +1218,8 @@ export function initSeerLookup(dependencies) {
                 fetchType: id => knownType || fetchSeerElementTypeDetails(id),
                 fetchRelated: fetchSeerPetRelatedRecords,
                 onBase(details) {
+                    // Let skill and soulmark requests start before optional skin work.
+                    setTimeout(() => { if (isCurrent()) void startDialogSkins(); }, 0);
                     dialogPetData = details;
                     const type = getElementTypeCombinations().find(entry => entry.id === Number(details.type?.id));
                     if (type) knownType = { id: type.id, name: convertToTraditionalChinese(type.name) };
@@ -1189,6 +1300,13 @@ export function initSeerLookup(dependencies) {
 
     async function findSeerPetForSkinFallback(skinName, linkedPetId) {
         const searchTerms = [...new Set([skinName, convertToSimplifiedChinese(skinName)].filter(Boolean))];
+        const catalog = await getSharedLookupRepository(dependencies).getPetCatalogSnapshot();
+        if (catalog) {
+            for (const term of searchTerms) {
+                const match = findExactSkinThumbnailPet(catalog.pets, term, linkedPetId);
+                if (match) return match;
+            }
+        }
         const responses = await Promise.all(searchTerms.map((term) => {
             const params = new URLSearchParams({ name: term, offset: "0", limit: "10", expand: "true" });
             return fetchSeerJson(`https://api.seerapi.com/v1/pet?${params}`);
@@ -1201,22 +1319,24 @@ export function initSeerLookup(dependencies) {
                 }
             });
         });
-        return findExactSkinThumbnailPet([...petsById.values()], skinName, linkedPetId);
+        const pets = [...petsById.values()];
+        return searchTerms.map(term => findExactSkinThumbnailPet(pets, term, linkedPetId)).find(Boolean) ?? null;
     }
 
     function findSeerPetForSkinThumbnailFallback(skin, linkedPet) {
         const skinName = String(skin && skin.name || "").trim();
         if (!skinName) return Promise.resolve(null);
-        let fallbackPromise = seerSkinThumbnailFallbackCache.get(skinName);
+        const cacheKey = JSON.stringify([skinName, linkedPet?.id == null ? "" : String(linkedPet.id)]);
+        let fallbackPromise = seerSkinThumbnailFallbackCache.get(cacheKey);
         if (!fallbackPromise) {
             fallbackPromise = findSeerPetForSkinFallback(
                 skinName,
                 linkedPet && linkedPet.id ? String(linkedPet.id) : ""
             ).catch((error) => {
-                seerSkinThumbnailFallbackCache.delete(skinName);
+                seerSkinThumbnailFallbackCache.delete(cacheKey);
                 throw error;
             });
-            seerSkinThumbnailFallbackCache.set(skinName, fallbackPromise);
+            seerSkinThumbnailFallbackCache.set(cacheKey, fallbackPromise);
         }
         return fallbackPromise;
     }
@@ -1293,7 +1413,7 @@ export function initSeerLookup(dependencies) {
     function updateSeerModalScrollLock() {
         document.body.classList.toggle(
             "has-admin-confirm-modal",
-            !seerPetInfoModal.hidden || !seerExternalLinkModal.hidden || !seerRelatedSkinsModal.hidden || !seerPetTypeModal.hidden
+            !seerPetInfoModal.hidden || !seerExternalLinkModal.hidden || !seerRelatedSkinsModal.hidden || seerPetTypeModal?.hidden === false
         );
     }
 
@@ -1372,11 +1492,11 @@ export function initSeerLookup(dependencies) {
             closeSeerPetTypeModal();
         });
     });
-    seerPetTypeSearch.addEventListener("input", () => {
+    seerPetTypeSearch?.addEventListener("input", () => {
         seerPetPickerQuery = seerPetTypeSearch.value;
         renderSeerPetTypeOptions();
     });
-    seerPetTypeOptions.addEventListener("click", (event) => {
+    seerPetTypeOptions?.addEventListener("click", (event) => {
         const button = event.target.closest("[data-pet-type-id]");
         if (!button || !seerPetTypeOptions.contains(button)) return;
         const nextTypeId = button.dataset.petTypeId === "all"
@@ -1393,7 +1513,7 @@ export function initSeerLookup(dependencies) {
         refreshCurrentSeerLookup();
     });
     updateSeerPetTypeCurrentDisplay();
-    if (seerPetTypeOpenModalButton) {
+    if (seerPetTypeOpenModalButton && seerPetTypeModal && seerPetTypeSearch && seerPetTypeOptions) {
         seerPetTypeOpenModalButton.addEventListener("click", () => {
             openSeerPetTypeModal(seerPetTypeOpenModalButton);
         });
@@ -1502,6 +1622,7 @@ export function initSeerLookup(dependencies) {
         setDialogPet(pet, relatedPetForms[pet.id]);
         seerPetInfoPanel.scrollTop = 0;
         void loadSeerPetInfo(pet);
+        setupDialogArt(dialogPetId);
     });
 
     seerPetInfoToggle.addEventListener("click", () => {

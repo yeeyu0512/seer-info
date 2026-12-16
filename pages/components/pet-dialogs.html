@@ -34,7 +34,21 @@
                         aria-label="關閉精靈資訊">×</button>
                 </div>
             </header>
-            <div id="seer-pet-info" class="seer-pet-info" aria-live="polite"></div>
+            <div class="pet-detail-body">
+                <div class="pet-detail-art">
+                    <img id="pet-detail-image" alt="精靈立繪" hidden>
+                    <span id="pet-art-status" role="status"></span>
+                    <div class="pet-art-controls">
+                        <button type="button" aria-label="上一款皮膚" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+                        <span aria-live="polite" aria-atomic="true">
+                            <img class="pet-art-category" alt="" hidden>
+                            <span class="pet-art-name">原始立繪</span>
+                        </span>
+                        <button type="button" aria-label="下一款皮膚" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+                    </div>
+                </div>
+                <div id="seer-pet-info" class="seer-pet-info" aria-live="polite"></div>
+            </div>
             <div class="seer-pet-info-modal-actions">
                 <button id="seer-pet-info-retry" class="secondary-button compact-button" type="button"
                     hidden>重試載入</button>

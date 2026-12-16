@@ -38,7 +38,7 @@ export function createLookupBrowseController({
 
     let seerPetTypeFilterState = null;
 
-    const SEER_BROWSE_PAGE_SIZE = 20;
+    const SEER_BROWSE_PAGE_SIZE = 27;
 
     const seerBrowseObserver = new IntersectionObserver((entries) => {
             entries.forEach((entry) => {

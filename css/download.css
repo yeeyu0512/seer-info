@@ -1,0 +1,58 @@
+main.container > #download-section {
+    --screen: var(--night-panel, white);
+    --accent: var(--night-accent, #156e7c);
+    background: var(--screen);
+    color: var(--night-ink, #19344c);
+    padding: clamp(32px, 5vw, 72px) 7%;
+    &:not([hidden]) {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: center;
+        gap: 8%;
+    }
+}
+.download-copy {
+    & img { display: block; }
+    & h1 { margin: 14px 0 4px; font: 700 32px/1.25 system-ui; letter-spacing: -.035em; }
+    & p { margin: 0; font-size: 16px; line-height: 1.8; color: var(--night-muted, #516982); }
+    & a {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        color: var(--accent);
+        font-weight: 650;
+        text-decoration: none;
+        min-height: 44px;
+        &:hover { text-decoration: underline; }
+    }
+}
+.download-release {
+    margin: 26px 0 10px;
+    border-top: 1px solid var(--night-edge, #dfe8ed);
+    padding-top: 24px;
+    & h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 17px; }
+    & h2::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #e9a340; }
+}
+.download-art {
+    color: var(--accent);
+    background: color-mix(in srgb, currentColor 7%, transparent);
+    border-radius: 50%;
+    width: min(100%, 410px);
+    justify-self: center;
+    & svg { display: block; width: 100%; }
+}
+@media (max-width: 760px) {
+    main.container > #download-section:not([hidden]) {
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding: 30px 7% 20px;
+    }
+    .download-art { grid-row: 1; width: min(60%, 200px); margin-bottom: 20px; }
+    .download-copy {
+        text-align: center;
+        & img { display: none; }
+        & h1 { margin-top: 0; font-size: 26px; }
+        & p { font-size: 15px; }
+    }
+    .download-release { margin-top: 20px; padding-top: 18px; text-align: left; }
+}

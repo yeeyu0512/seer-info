@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
+import { ensurePetData } from '../tools/ensure-pet-data.mjs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, isAbsolute } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -28,6 +29,46 @@ test('dev port handles PowerShell forwarding and rejects invalid arguments', () 
     assert.equal(devPort([], 5500), 5500);
     for (const args of [['--port', '5517'], ['5517'], ['--port=5517']]) assert.equal(devPort(args), 5517);
     for (const args of [['0'], ['65536'], ['-1'], ['other'], ['--port'], ['5517', 'extra']]) assert.throws(() => devPort(args), /連接埠/);
+});
+
+test('local startup reuses a complete revision and serves it through failed updates', async t => {
+    const { directory } = await fixture(t, null);
+    const root = new URL('tmp/pet-data/', directory);
+    const fallback = new URL('data/', directory);
+    const original = JSON.parse(await readFile(new URL('../data/pet-catalog.json', import.meta.url)));
+    let version = { ...original, sourceCommit: 'a'.repeat(40) };
+    let builds = 0;
+    const options = {
+        root, fallback, log: { warn() {}, info() {} },
+        async getJson(url) {
+            if (url.endsWith('/pet-catalog.json')) return version;
+            throw Error('offline');
+        },
+        async build(dir) {
+            builds++;
+            const files = new URL('effect-lookup/', dir);
+            await mkdir(files, { recursive: true });
+            const batch = [{ id: 0 }];
+            await writeFile(new URL('index.json', files), JSON.stringify({
+                schema: 3, advanceStats: true, sourceCommit: version.sourceCommit, catalog: batch, effects: batch,
+                details: batch, pets: batch, soulmarks: batch,
+            }));
+            if (builds === 1) await writeFile(new URL('0.json', files), '[]');
+        }
+    };
+    const first = await ensurePetData(options);
+    assert.equal((await ensurePetData(options)).href, first.href);
+    assert.equal(builds, 1);
+    version = { ...version, sourceCommit: 'b'.repeat(40) };
+    assert.equal((await ensurePetData(options)).href, first.href);
+    assert.equal(builds, 2);
+    const server = createDevServer(fileURLToPath(directory));
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    t.after(() => server.close());
+    for (const path of ['pet-catalog.json', 'effect-lookup/index.json']) {
+        const response = await fetch(`http://127.0.0.1:${server.address().port}/data/${path}`);
+        assert.equal((await response.json()).sourceCommit, 'a'.repeat(40));
+    }
 });
 
 test('weekly boundary is Friday 18:00 UTC+8 across weeks and year boundaries', () => {

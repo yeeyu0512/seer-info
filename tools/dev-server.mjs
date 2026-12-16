@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { activePetData, ensurePetData } from './ensure-pet-data.mjs';
 import { files, renderIndex } from './build-html.mjs';
 import { readFile, realpath } from 'node:fs/promises';
 import { resolve, relative, isAbsolute, extname } from 'node:path';
@@ -15,6 +16,7 @@ const MIME = {
 };
 
 export function createDevServer(root = ROOT, mintmarkDirectory = resolve(root, 'tmp/mintmarks')) {
+    const petData = activePetData(pathToFileURL(resolve(root, 'tmp/pet-data') + '/'));
     return createServer(async (request, response) => {
         try {
             if (!['GET', 'HEAD'].includes(request.method)) return response.writeHead(405, { Allow: 'GET, HEAD' }).end();
@@ -25,11 +27,14 @@ export function createDevServer(root = ROOT, mintmarkDirectory = resolve(root, '
             if (!(parts.length <= 1 && /\.(html|ico|txt|xml)$/.test(name))
                 && !['css', 'js', 'assets', 'data'].includes(parts[0])) return response.writeHead(403).end();
             const isMintmark = parts[0] === 'data' && parts[1] === 'mintmarks';
-            const base = isMintmark ? mintmarkDirectory : root;
-            const file = await realpath(resolve(base, isMintmark ? parts.slice(2).join('/') : name));
+            const snapshot = name === 'data/pet-catalog.json' || name.startsWith('data/effect-lookup/')
+                ? await petData : null;
+            const base = isMintmark ? mintmarkDirectory : snapshot ? fileURLToPath(snapshot) : root;
+            const file = await realpath(resolve(base, isMintmark ? parts.slice(2).join('/') : snapshot ? parts.slice(1).join('/') : name));
             const rel = relative(await realpath(base), file);
             if (rel.startsWith('..') || isAbsolute(rel)) return response.writeHead(403).end();
             const body = root === ROOT && files.has(name) ? renderIndex(files.get(name)) : await readFile(file);
+            if (name === 'data/pet-catalog.json') response.setHeader('X-Pet-Data', 'managed');
             response.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
             response.end(request.method === 'HEAD' ? undefined : body);
         } catch (error) {
@@ -49,6 +54,7 @@ export function devPort(args = [], fallback = process.env.PORT || 5500) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const port = devPort(process.argv.slice(2));
+    await ensurePetData();
     const server = createDevServer();
     server.on('error', error => { console.error(`本機網站啟動失敗：${error.message}`); process.exitCode = 1; });
     server.listen(port, '127.0.0.1', () => console.log(`本機網站：http://127.0.0.1:${port}/（按 Ctrl+C 停止）`));

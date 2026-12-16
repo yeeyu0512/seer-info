@@ -1,4 +1,4 @@
-import { PET_CATALOG_SNAPSHOT_URL, validatePetCatalogSnapshot } from "../data/pet-catalog-snapshot.js";
+import { loadPublishedPetCatalog } from "../data/pet-catalog-snapshot.js";
 import { createMintmarkSnapshotLoader } from "../data/mintmark-snapshot.js";
 import { MINTMARK_CATEGORIES } from "../data/mintmark-snapshot-format.js";
 import { createTrainingPetIndex } from "../training/pet-search.js";
@@ -36,11 +36,7 @@ export async function withSearchDeadline(run, { signal, timeout = 12000 } = {}) 
 }
 
 async function loadSearchCatalog() {
-    return withSearchDeadline(async signal => {
-        const response = await fetch(PET_CATALOG_SNAPSHOT_URL, { signal });
-        if (!response.ok) throw new Error(`精靈圖鑑快照載入失敗（${response.status}）。`);
-        return validatePetCatalogSnapshot(await response.json());
-    }, { timeout: 8000 });
+    return withSearchDeadline(loadPublishedPetCatalog, { timeout: 8000 });
 }
 
 // One validated snapshot per page, shared by both indexes and thumbnail fallback.

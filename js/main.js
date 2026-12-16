@@ -1,4 +1,5 @@
 import { createNavigation } from "./app/navigation.js";
+import { previewPetData } from "./data/pet-catalog-snapshot.js";
 import { initHeader } from "./app/header.js";
 import { legacyDestination, pageFile, pages } from "./app/pages.js";
 import { openDialog, closeDialog } from "./shared/dialog-motion.js";
@@ -49,18 +50,16 @@ const petActions = {
         .then(() => features.seerLookup.prefetchPetInfo(id)).catch(() => {}),
     openPetInfo: id => whenReady(lookupSection, () => features.seerLookup.openPetInfo(id)),
 };
-async function ensurePetMarkup() {
+function ensurePetMarkup() {
     if (byId(lookupSection)) return;
-    const response = await fetch("./pet-preview.html");
-    if (!response.ok) throw new Error("無法載入精靈資訊視窗");
-    const template = document.createElement("template");
-    template.innerHTML = await response.text();
-    if (!template.content.querySelector("#seer-pet-info-modal")) throw new Error("精靈資訊視窗不完整");
+    const template = byId("pet-preview-template");
+    if (!template) throw new Error("找不到精靈資訊視窗模板");
     document.querySelector("main.container").append(template.content);
 }
 const loaders = {
     async [lookupSection]() {
-        const [{ initSeerLookup }, converters] = await Promise.all([import("./seer-lookup.js"), loadChineseConverters(), ensurePetMarkup()]);
+        ensurePetMarkup();
+        const [{ initSeerLookup }, converters] = await Promise.all([import("./seer-lookup.js"), loadChineseConverters()]);
         features.seerLookup = initSeerLookup({
             ...converters, fetchSeerJson,
             openTypeLookup(id) {
@@ -114,6 +113,7 @@ async function catalogDependencies() {
     return { ...converters, getSeerServerSettings, fetchSeerJson };
 }
 
+void previewPetData()?.catch(() => {});
 const pending = new Map();
 let navigationId = 0;
 function loadSection(section) {
@@ -155,6 +155,7 @@ if (destination && destination.pathname !== location.pathname) {
 async function startPage() {
     const { activateTab, restoreRouteFromUrl } = createNavigation(features);
     initHeader();
+    initScrollActions();
     if (page === "home") {
         const { initHome } = await import("./app/home.js");
         initHome({ seerLookup: petActions, activateTab });
@@ -175,5 +176,33 @@ async function startPage() {
     createAuthView({
         login: async (...args) => (await import("./auth.js")).login(...args),
         onAuthenticated: async () => (await sessionReady).checkSession(),
+    });
+}
+
+function initScrollActions() {
+    const actions = document.querySelector(".scroll-actions");
+    const header = document.querySelector(".site-header");
+    const main = document.querySelector("main.container");
+    if (!actions || !header || !main) return;
+
+    let threshold = Infinity;
+    function updateVisibility() {
+        const hidden = window.scrollY <= threshold;
+        if (actions.inert !== hidden) actions.inert = hidden;
+    }
+    function measure() {
+        const space = document.documentElement.clientWidth - main.getBoundingClientRect().right;
+        threshold = space >= 48 ? header.offsetHeight : Infinity;
+        actions.style.right = Math.min(28, (space - 36) / 2) + "px";
+        updateVisibility();
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(main);
+    observer.observe(header);
+    window.addEventListener("scroll", updateVisibility, { passive: true });
+    actions.querySelector("button").addEventListener("click", () => {
+        header.querySelector(".logo").focus({ preventScroll: true });
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
     });
 }

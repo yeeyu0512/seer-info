@@ -1,6 +1,7 @@
 import { skillLearningLabel } from "../shared/skill-learning.js";
 import { createTermRenderer } from "../lookup/glossary.js";
 import { skillSnapshot } from "../data/skill-snapshot.js";
+import { previewPetData } from "../data/pet-catalog-snapshot.js";
 import { ASSETS, typeIconUrl } from "../shared/assets.js";
 import { monsterImageUrl } from "../lookup/skin-image.js";
 
@@ -406,7 +407,7 @@ export function initEffectLookup({ convertToTraditionalChinese: tw = String, con
         try {
             manifest = await skillSnapshot.manifest();
             const [pets, effectRows, skillRows] = await Promise.all([
-                json("pet-catalog.json?v=" + manifest.sourceCommit),
+                (await previewPetData())?.catalog ?? json("pet-catalog.json?v=" + manifest.sourceCommit),
                 Promise.all(manifest.effects.map(f => skillSnapshot.shard(f.id))),
                 Promise.all(manifest.catalog.map(f => skillSnapshot.shard(f.id)))
             ]);

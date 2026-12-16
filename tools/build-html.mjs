@@ -29,7 +29,7 @@ files.set('pet-preview.html', 'preview');
 export function renderIndex(page = 'home') {
     if (page === 'effect-redirect') return source('effect-redirect');
     if (page === 'preview') return '<link rel="stylesheet" href="./css/sections/19-pet-catalog.css">\n' +
-        source('catalog/pet-skin') + petDialogs();
+        source('catalog/pet-skin') + components('pet-dialogs');
     const isCatalog = catalog.includes(page);
     const content = isCatalog
         ? source('catalog/navigation') + source('catalog/' + (pages[page].mode ? 'pet-skin' : page))
@@ -40,20 +40,23 @@ export function renderIndex(page = 'home') {
         types: () => components('type-picker'), damage: () => components('type-picker'),
         training: () => components('pet-types')
     };
+    const preview = ['home', 'effect', 'competitive'].includes(page)
+        ? '<template id="pet-preview-template">' + renderIndex('preview') + '</template>' : '';
     const slots = {
-        page, styles: styles(page), content, dialogs: dialogs[page]?.() || '',
+        page, styles: styles(page), content, dialogs: (dialogs[page]?.() || '') + preview,
         skipLink: page === 'privacy' ? '    <a class="privacy-skip" href="#privacy-content">跳至隱私權政策內容</a>\n' : '',
-        pageStyle: page === 'privacy' ? '    <link rel="stylesheet" href="./css/privacy.css">' : page === 'effect' ? catalogStyle + '\n    <link rel="stylesheet" href="./css/effect-lookup.css?v=20261215_mobile_layout">' : isCatalog ? catalogStyle : page === 'result' ? '    <meta name="robots" content="noindex, follow">\n    <link rel="stylesheet" href="./css/result.css?v=20261214_catalog">' : '',
+        pageStyle: page === 'download' ? '    <link rel="stylesheet" href="./css/download.css">' : page === 'privacy' ? '    <link rel="stylesheet" href="./css/privacy.css">' : page === 'effect' ? catalogStyle + '\n    <link rel="stylesheet" href="./css/effect-lookup.css?v=20261217_type_icons">' : isCatalog ? catalogStyle : page === 'result' ? '    <meta name="robots" content="noindex, follow">\n    <link rel="stylesheet" href="./css/result.css?v=20261214_catalog">' : '',
         header: components('header').replace('{{staffLogin}}', components('staff-login').trimEnd().replace(/^/gm, '                        ')),
-        footer: components('footer'),
+        footer: components('scroll-actions', 'footer'),
         login: components('login'), player: components('player')
     };
     const html = source('index').replace(/\{\{(\w+)\}\}/g, (_, key) => slots[key]);
     if (page === 'home') return html;
-    const description = page === 'privacy'
+    const description = page === 'download' ? 'Seer Info App 目前只規劃推出 Android 版，正式推出後將提供下載連結與安裝說明。'
+        : page === 'privacy'
         ? '了解賽爾號資訊站對管理員帳號、台服與陸服玩家查詢、瀏覽器儲存及第三方服務相關資訊的處理方式。'
         : '收錄賽爾號資訊站的功能更新、調整與修正。';
-    const pageHtml = ['changelog', 'privacy'].includes(page)
+    const pageHtml = ['changelog', 'privacy', 'download'].includes(page)
         ? html.replace(/((?:name|property)="(?:og:)?description" content=")[^"]+/g, '$1' + description)
         : html;
     const metadata = page === 'privacy' ? pageHtml.replace('property="og:type" content="website"', 'property="og:type" content="article"') : pageHtml;

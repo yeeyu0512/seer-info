@@ -12,6 +12,7 @@ export const pages = {
     effect: { section: "effect-lookup-section", title: "技能圖鑑" },
     result: { section: "search-page", title: "搜尋結果" },
     changelog: { section: "changelog-section", title: "站內更新紀錄" },
+    download: { section: "download-section", title: "App 下載" },
     privacy: { section: "privacy-content", title: "隱私權政策" },
     about: { section: "about-section", title: "關於本站" }
 };

@@ -1,3 +1,5 @@
+import { hasAdvanceStats } from "../data/pet-advance.js";
+
 // Keep section readiness independent of the slowest API call.
 export async function loadPetInfoSections({
     petId, isCurrent, fetchDetails, fetchForm, fetchType, fetchRelated,
@@ -24,7 +26,9 @@ export async function loadPetInfoSections({
     const load = (references, resource) => fetchRelated(references, resource, isCurrent);
     // Start the short, independent sections before the long skill queue.
     const advance = details.advance
-        ? start("advance", () => load([details.advance], "pet_advance"), onAdvance)
+        ? start("advance", () => hasAdvanceStats(details.advance)
+            ? [{ reference: details.advance, record: details.advance }]
+            : load([details.advance], "pet_advance"), onAdvance)
         : Promise.resolve();
     await Promise.all([
         form, advance,

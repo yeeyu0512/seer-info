@@ -23,7 +23,7 @@ export async function fetchTrainingChoices(resource, fetchJson) {
     return [...records.values()];
 }
 
-export function initTrainingSelectors(root,{fetchJson,traditional,simplified,getPet,onSuit,onSkin,images}) {
+export function initTrainingSelectors(root,{fetchJson,fetchSkins,traditional,simplified,getPet,onSuit,onSkin,images}) {
     const dialog = document.createElement("dialog"); dialog.className = "training-mint-dialog training-choice-dialog";
     dialog.setAttribute("aria-labelledby","training-choice-title");
     dialog.innerHTML = `<div class="training-dialog-heading"><div><h3 id="training-choice-title"></h3><p data-choice-caption></p></div><button type="button" class="seer-pet-info-close" data-choice-close aria-label="關閉選擇視窗">×</button></div><div class="training-choice-filters"><input type="search" aria-label="搜尋選項" placeholder="名稱或 ID…"><select aria-label="套裝類型"><option value="all">全部套裝</option><option value="common">常用套裝</option><option value="bonus">能力套裝</option><option value="appearance">炫酷套裝</option></select></div><p data-choice-status role="status"></p><button type="button" data-choice-retry hidden>重新載入</button><div class="training-choice-grid"></div><nav class="training-dialog-pagination" aria-label="選擇分頁"><button type="button" data-choice-prev>上一頁</button><span></span><button type="button" data-choice-next>下一頁</button></nav>`;
@@ -61,7 +61,10 @@ export function initTrainingSelectors(root,{fetchJson,traditional,simplified,get
         const request = ++version, resource = kind === "skin" ? "pet_skin" : "suit";
         query("[data-choice-retry]").hidden = true; query("[data-choice-status]").textContent = "正在載入選項…";
         query("[data-choice-prev]").disabled = query("[data-choice-next]").disabled = true;
-        if (!catalogs.has(resource)) catalogs.set(resource,fetchTrainingChoices(resource,fetchJson).catch(error => { catalogs.delete(resource); throw error; }));
+        if (!catalogs.has(resource)) {
+            const pending = resource === "pet_skin" && fetchSkins ? fetchSkins() : fetchTrainingChoices(resource,fetchJson);
+            catalogs.set(resource,pending.catch(error => { catalogs.delete(resource); throw error; }));
+        }
         try { const records = await catalogs.get(resource); if (request === version && dialog.open) render(records); }
         catch(error) { if (request === version && dialog.open) { query("[data-choice-status]").textContent = "資料載入失敗，請重試。"; query("[data-choice-retry]").hidden = false; } }
     }

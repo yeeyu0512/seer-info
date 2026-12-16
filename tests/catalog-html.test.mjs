@@ -21,6 +21,14 @@ for (const [file, page] of files) {
         const published = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
         assert.ok(published.replaceAll('\r\n', '\n') === html, 'Run npm run build:html');
         assert.doesNotMatch(html, /\{\{\w+\}\}|<!-- catalog:/);
+        const preview = html.match(/<template id="pet-preview-template">([\s\S]*?)<\/template>/);
+        assert.equal(Boolean(preview), ['home', 'competitive', 'effect'].includes(page));
+        if (preview) {
+            assert.equal(preview[1], renderIndex('preview'));
+            assert.match(preview[1], /id="seer-related-skins-close"/);
+            assert.match(preview[1], /id="seer-pet-info-close"/);
+        }
+        const activeHtml = preview ? html.replace(preview[0], '') : html;
         const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
         assert.equal(new Set(ids).size, ids.length);
         if (page === 'effect-redirect') {
@@ -30,10 +38,10 @@ for (const [file, page] of files) {
         }
         const section = page === 'preview' ? pages.pet.section : pages[page].section;
         for (const feature of Object.values(pages)) {
-            assert.equal(ids.includes(feature.section), feature.section === section, feature.section);
+            assert.equal(activeHtml.includes(' id="' + feature.section + '"'), feature.section === section, feature.section);
         }
         if (page !== 'preview') assert.ok(html.includes('data-page="' + page + '"'));
         if (page === 'effect') assert.doesNotMatch(html, /skill-mobile-notice|effect-mobile-notice\.js/);
-        if (page === 'home') assert.doesNotMatch(html, /catalog\.css|12-training|15-damage|18-competitive/);
+        if (page === 'home') assert.doesNotMatch(activeHtml, /catalog\.css|12-training|15-damage|18-competitive/);
     });
 }

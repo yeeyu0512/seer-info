@@ -21,19 +21,34 @@ const server = http.createServer((req, res) => {
         const widths = process.env.PET_SMOKE_WIDTHS ? process.env.PET_SMOKE_WIDTHS.split(',').map(Number) : [1440, 1024, 390, 320];
         for (const width of widths) {
             const apiRequests = [];
+            let fallbackPage;
             const context = await browser.newContext({ colorScheme: process.env.SMOKE_THEME || 'light', viewport: { width, height: width > 900 ? 640 : width < 350 ? 740 : 844 }, reducedMotion: 'reduce' });
             await context.route('**/*', async route => {
                 const url = new URL(route.request().url());
+                if (url.pathname === '/tmp/pet-data/active') return route.fulfill({ status: 404 });
                 if (url.origin === base && url.pathname === '/data/mintmarks/manifest.json') return route.fulfill({ status: 503 });
                 if (url.origin === base && url.pathname === '/data/pet-catalog.json') {
                     return route.fulfill({ json: {
                         schema: 2, sourceCommit: 'a'.repeat(40), sourceUpdatedAt: '2026-12-11T04:06:42Z',
                         petHash: '11111111', typeHash: '22222222', petCount: pets.length, typeCount: combinations.length,
-                        pets: pets.map(pet => ({ id: pet.id, name: pet.name, typeId: pet.type.id })).toSorted((a, b) => b.id - a.id),
+                        pets: pets.map(pet => ({ id: pet.id, typeId: pet.type.id,
+                            name: pet.id === 26 && route.request().frame().page() === fallbackPage ? skins[0].name : pet.name
+                        })).toSorted((a, b) => b.id - a.id),
                         types: combinations.map(type => ({ id: type.id, name: type.name, isDouble: type.is_double })),
                         skinHash: '33333333', skinCategoryHash: '44444444', skinCount: skins.length, skinCategoryCount: 2,
                         skins, skinCategoryIds: [0, 1],
                     } });
+                }
+                if (url.origin === base && url.pathname === '/data/effect-lookup/index.json') {
+                    return route.fulfill({ json: { sourceCommit: 'a'.repeat(40), details: [],
+                        pets: [{ id: 8, first: 28, last: 28 }],
+                        soulmarks: [{ id: 9, first: 2, last: 2 }] } });
+                }
+                if (url.origin === base && url.pathname === '/data/effect-lookup/8.json') {
+                    return route.fulfill({ json: [{ ...pet(28), soulmark: [{ id: 1 }, { id: 2 }] }] });
+                }
+                if (url.origin === base && url.pathname === '/data/effect-lookup/9.json') {
+                    return route.fulfill({ json: [{ id: 2, is_adv: true, desc: '進階快照效果' }] });
                 }
                 if (url.origin === base) return route.continue();
                 if (url.href.includes('opencc-js')) return route.fulfill({ contentType: 'text/javascript', body: 'export const Converter = () => value => value;' });
@@ -97,6 +112,17 @@ const server = http.createServer((req, res) => {
             await page.keyboard.press('Escape');
             await openCatalog();
             await results.first().waitFor();
+            assert.equal(await lookup.getAttribute('data-layout'), 'grid');
+            assert.equal(await results.count(), 27);
+            assert(await results.first().locator('.seer-lookup-result-type img').isVisible());
+            assert.equal(await page.locator('#seer-lookup-illustration').isVisible(), false);
+            assert((await results.nth(2).boundingBox()).x > (await results.first().boundingBox()).x);
+            await results.first().click();
+            await modal.waitFor();
+            assert.match(await modal.locator('#pet-detail-image').getAttribute('src'), /monster\/body/);
+            await closeInfo();
+            await page.locator('#pet-view-switch [data-layout="list"]').click();
+            assert.equal(await lookup.getAttribute('data-layout'), 'list');
             const dimensions = selector => page.locator(selector).evaluate(node => {
                 const { width, height } = node.getBoundingClientRect();
                 return { width, height };
@@ -162,7 +188,7 @@ const server = http.createServer((req, res) => {
                 await page.screenshot({ path: path.join(process.env.TEMP || root, `seer-mobile-preview-${width}.png`) });
             }
             assert.equal(await page.locator('#seer-lookup-message').textContent(),
-                width <= 900 ? '已顯示 20／29' : '共 29 隻精靈 · 已顯示 20 隻');
+                width <= 900 ? '已顯示 27／29' : '共 29 隻精靈 · 已顯示 27 隻');
             if (width <= 900) await page.locator('#seer-pet-back-to-results').click();
             await page.locator('#seer-pet-sort-trigger').click(); await page.locator('#seer-pet-sort-options [data-value="id-asc"]').click();
             assert.match(await results.first().textContent(), /#1$/);
@@ -207,9 +233,17 @@ const server = http.createServer((req, res) => {
             assert.deepEqual(await effectRows.locator('.seer-pet-effect-id').allTextContents(), ['效果 ID 5', '效果 ID 833']);
             assert.equal(await effectRows.getByRole('link', { name: '效果 ID 833' }).getAttribute('href'), 'effect.html?id=833');
             assert.match(await effectRows.nth(1).textContent(), /^效果 ID 833吸取體力$/);
-            assert.equal(await modal.locator('.soulmark-boss').textContent(), 'BOSS 部分有效');
+            const advanceTab = modal.getByRole('tab', { name: '進階魂印' });
+            await advanceTab.waitFor();
+            assert.ok(!apiRequests.some(url => url.pathname.endsWith('/pet/28')));
+            assert.equal(await modal.locator('.soulmark-boss:visible').textContent(), 'BOSS 部分有效');
             assert.match(await modal.innerText(), /（boss有效）/);
             assert.match(await modal.innerText(), /標註部分boss有效，其餘無效/);
+            await advanceTab.click();
+            assert.match(await modal.innerText(), /進階快照效果/);
+            assert.ok(apiRequests.some(url => url.pathname.endsWith('/soulmark/1')));
+            assert.ok(!apiRequests.some(url => url.pathname.endsWith('/soulmark/2')));
+            await modal.getByRole('tab', { name: '魂印', exact: true }).click();
             assert.match(await effectRows.nth(2).textContent(), /^測試效果/);
             const modes = infoContent.locator('.seer-skill-mode');
             assert.equal(await modes.getByText('PVP').getAttribute('aria-pressed'), 'true');
@@ -296,13 +330,12 @@ const server = http.createServer((req, res) => {
             assert.equal(await page.locator('[data-pet-search-method]').count(), 0);
             await chooseGrass();
             await results.first().waitFor();
-            assert.equal(await results.count(), 20);
+            assert.equal(await results.count(), 26);
             assert.equal(await lookup.getAttribute('data-pet-presentation'), 'browse');
             await results.first().click();
             await page.locator('#seer-lookup-preview:not([hidden])').waitFor();
             if (width <= 900) await page.locator('#seer-pet-back-to-results').click();
-            await page.locator('#seer-lookup-results .seer-lookup-browse-sentinel').click();
-            assert.equal(await results.count(), 26, 'selecting a type result preserves pagination');
+            assert.equal(await page.locator('#seer-lookup-results .seer-lookup-browse-sentinel').count(), 0);
             await page.locator('#seer-lookup-id').fill('測試精靈 2');
             await page.locator('#seer-lookup-id').press('Enter');
             await page.waitForFunction(() => document.querySelectorAll('#seer-lookup-results .seer-lookup-result').length === 8);
@@ -462,6 +495,8 @@ const server = http.createServer((req, res) => {
             assert.deepEqual(errors, []);
             if (width === widths[0]) {
                 const cold = await context.newPage();
+                await cold.route('**/monster/body/1400817.png*', route => route.fulfill({ status: 404 }));
+                fallbackPage = cold;
                 const since = apiRequests.length;
                 await cold.goto(`${base}/index.html?tab=skin`, { waitUntil:'networkidle' });
                 const skinResults = cold.locator('#seer-lookup-results .seer-lookup-result');
@@ -485,6 +520,31 @@ const server = http.createServer((req, res) => {
                 await cold.locator('#seer-pet-info-toggle').click();
                 await cold.locator('#seer-pet-info').getByRole('heading', { name: '種族值', exact: true }).waitFor();
                 assert.equal(requests().filter(url => url.pathname === '/v1/pet/1').length, 1, 'only opening full info requests pet details');
+                const controls = cold.locator('.pet-art-controls');
+                const nextSkin = controls.getByRole('button', { name: '下一款皮膚' });
+                const previousSkin = controls.getByRole('button', { name: '上一款皮膚' });
+                const badge = controls.locator('.pet-art-category');
+                await nextSkin.waitFor();
+                assert.ok(await badge.isHidden());
+                for (const w of [1440, 390, 320]) {
+                    await cold.setViewportSize({ width: w, height: 850 });
+                    await nextSkin.click();
+                    await badge.waitFor();
+                    await cold.waitForFunction(() => {
+                        const img = document.querySelector('#pet-detail-image');
+                        return img.src.endsWith('/monster/body/26.png') && img.naturalWidth > 0 && !img.hidden;
+                    }, null, { timeout: 5000 });
+                    assert.equal(await cold.locator('#pet-art-status').textContent(), '');
+                    assert.ok(!requests().some(url => url.pathname === '/v1/pet' && url.searchParams.has('name')));
+                    assert.match(await badge.getAttribute('src'), /skin-categories\/\d+\.png/);
+                    assert.match(await controls.locator('.pet-art-name').textContent(), /測試皮膚/);
+                    assert.ok(await controls.evaluate(el => el.scrollWidth <= el.clientWidth));
+                    assert.equal((await nextSkin.boundingBox()).width, 44);
+                    await previousSkin.click();
+                    assert.ok(await badge.isHidden());
+                    assert.equal(await controls.locator('.pet-art-name').textContent(), '原始立繪');
+                }
+                await cold.setViewportSize(page.viewportSize());
                 await cold.keyboard.press('Escape');
                 await cold.locator('#seer-pet-info-modal').waitFor({state:'hidden'});
                 await cold.locator('[data-skin-search-mode="pet"]').click();

@@ -5,6 +5,10 @@
             <div>
                 <div class="seer-lookup-title-row">
                     <h2 id="seer-lookup-title" class="panel-title">精靈圖鑑</h2>
+                    <div id="pet-view-switch" role="group" aria-label="圖鑑顯示方式">
+                        <button type="button" data-layout="grid">縮圖</button>
+                        <button type="button" data-layout="list">清單</button>
+                    </div>
                     <label class="seer-edition-progress-filter" title="依管理後台設定的台服最新精靈與皮膚編號篩選，並保留精靈 #5000">
                         <input id="seer-edition-progress-only" type="checkbox" role="switch" aria-label="只顯示台服進度，保留精靈 #5000">
                         <span class="seer-edition-progress-filter-copy">
@@ -144,7 +148,21 @@
                         aria-label="關閉精靈資訊">×</button>
                 </div>
             </header>
-            <div id="seer-pet-info" class="seer-pet-info" aria-live="polite"></div>
+            <div class="pet-detail-body">
+                <div class="pet-detail-art">
+                    <img id="pet-detail-image" alt="精靈立繪" hidden>
+                    <span id="pet-art-status" role="status"></span>
+                    <div class="pet-art-controls">
+                        <button type="button" aria-label="上一款皮膚" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+                        <span aria-live="polite" aria-atomic="true">
+                            <img class="pet-art-category" alt="" hidden>
+                            <span class="pet-art-name">原始立繪</span>
+                        </span>
+                        <button type="button" aria-label="下一款皮膚" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+                    </div>
+                </div>
+                <div id="seer-pet-info" class="seer-pet-info" aria-live="polite"></div>
+            </div>
             <div class="seer-pet-info-modal-actions">
                 <button id="seer-pet-info-retry" class="secondary-button compact-button" type="button"
                     hidden>重試載入</button>
@@ -164,44 +182,5 @@
                     aria-label="關閉關聯皮膚">×</button>
             </header>
             <div id="seer-related-skins-results" class="seer-related-skins-results" aria-label="關聯皮膚搜尋結果"></div>
-        </section>
-    </div>
-
-    <div id="seer-pet-type-modal" class="admin-confirm-modal seer-pet-type-modal type-related-picker"
-        role="presentation" hidden>
-        <section class="admin-confirm-dialog seer-pet-type-dialog" role="dialog" aria-modal="true"
-            aria-labelledby="seer-pet-type-modal-title">
-            <header class="seer-related-skins-header seer-pet-type-modal-header">
-                <div>
-                    <h2 id="seer-pet-type-modal-title">選擇精靈屬性</h2>
-                    <p class="seer-pet-info-message">點選單屬性，查看相關組合。</p>
-                </div>
-                <button id="seer-pet-type-close" class="seer-pet-info-close" type="button"
-                    aria-label="關閉屬性選擇">×</button>
-            </header>
-            <div class="seer-pet-type-modal-body">
-                <div class="type-picker-search-row">
-                    <label class="field-label" for="seer-pet-type-search">搜尋屬性</label>
-                    <input id="seer-pet-type-search" class="type-calc-picker-search-input type-picker-search"
-                        type="search" placeholder="輸入屬性名稱，例如：聖靈超能" autocomplete="off">
-                </div>
-                <div class="type-calc-picker-layout">
-                    <section class="type-calc-picker-column" aria-labelledby="seer-pet-type-base-title">
-                        <h3 id="seer-pet-type-base-title">單屬性</h3>
-                        <div class="type-picker-all-options" role="group" aria-label="全部屬性篩選">
-                            <button type="button" data-pet-type-category="all">全部屬性</button>
-                            <button type="button" data-pet-type-category="single">全部單屬性</button>
-                            <button type="button" data-pet-type-category="double">全部雙屬性</button>
-                        </div>
-                        <div id="seer-pet-type-bases" class="seer-pet-type-options type-picker-bases" role="group"
-                            aria-label="單屬性分類"></div>
-                    </section>
-                    <section class="type-calc-picker-column">
-                        <h3 id="seer-pet-type-options-title">相關屬性</h3>
-                        <div id="seer-pet-type-options" class="seer-pet-type-options type-picker-options" role="group"
-                            aria-label="屬性選項"></div>
-                    </section>
-                </div>
-            </div>
         </section>
     </div>

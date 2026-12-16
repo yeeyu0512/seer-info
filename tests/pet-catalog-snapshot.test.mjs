@@ -132,8 +132,8 @@ test('the actual browse controller renders the published catalog when live API c
     });
     await controller.startSeerPetTypeFilter(1);
     assert.equal(results.hidden, false);
-    assert.equal(previews.length, 20);
-    assert.equal(status.textContent, `共 ${snapshot.petCount} 隻精靈 · 已顯示 20 隻`);
+    assert.equal(previews.length, 27);
+    assert.equal(status.textContent, `共 ${snapshot.petCount} 隻精靈 · 已顯示 27 隻`);
 });
 
 test('one snapshot provides skins, their categories and linked pets without live API calls', async () => {

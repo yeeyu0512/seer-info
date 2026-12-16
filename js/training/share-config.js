@@ -1,3 +1,4 @@
+import { hasAdvanceStats } from "../data/pet-advance.js";
 import { TRAINING_STATS, calculateTraining, trainingModes } from "../seer-training-core.js";
 import { trainingSource, trainingDescription } from "./model.js";
 import { mintmarkFinalStats } from "../seer-mintmark-stats.js";
@@ -42,11 +43,15 @@ export function createShareUrl(href,config) {
 }
 
 // Resolve and validate before touching the editor. API objects never enter the URL.
-export async function resolveShareConfig(config,{fetchCached,suitHasEye}) {
+export async function resolveShareConfig(config,{fetchCached,suitHasEye,repository,natures}) {
     validateShareConfig(config);
     const get = async (resource,id) => {
         if (id === null) return null;
-        const record = await fetchCached(`https://api.seerapi.com/v1/${resource}/${id}`);
+        let record;
+        if (resource === "pet" && repository) record = await repository.fetchSeerPetInfo(id);
+        if (resource === "pet_skin" && repository) record = (await repository.getPetCatalogSnapshot())?.skins?.find(skin => skin.id === id);
+        if (resource === "nature") record = natures?.find(nature => nature.id === id);
+        record ??= await fetchCached(`https://api.seerapi.com/v1/${resource}/${id}`);
         if (record?.id !== id || typeof record.name !== "string") fail(`${resource} #${id} 資料不存在或不完整。`);
         return record;
     };
@@ -65,7 +70,8 @@ export async function resolveShareConfig(config,{fetchCached,suitHasEye}) {
     }
     let advance = null;
     if (pet.advance?.id != null) {
-        advance = await fetchCached(`https://api.seerapi.com/v1/pet_advance/${pet.advance.id}`);
+        advance = hasAdvanceStats(pet.advance) ? pet.advance
+            : await fetchCached(`https://api.seerapi.com/v1/pet_advance/${pet.advance.id}`);
         if (keys.some(key => !Number.isFinite(advance.base_stats?.[key]))) fail("神諭覺醒資料不完整。");
     } else if (config.awakened) fail("此精靈不支援神諭覺醒。");
     const sources = mint.filter(Boolean).map(record => ({stats:mintmarkFinalStats(record),modes:["PVE","PVP"]}));

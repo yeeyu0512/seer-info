@@ -1,6 +1,7 @@
 import { createConcurrencyLimiter, mapWithConcurrency } from "../shared/concurrency.js";
 import { loadPublishedPetCatalog } from "../data/pet-catalog-snapshot.js";
 import { loadSkill } from "./skill-cache.js";
+import { skillSnapshot } from "../data/skill-snapshot.js";
 
 const sharedRepositories = new WeakMap();
 export function getSharedLookupRepository(dependencies) {
@@ -389,8 +390,9 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
         return detailsPromise;
     }
 
-    function fetchSeerPetInfo(petId) {
-        return fetchSeerPetDetails(petId);
+    async function fetchSeerPetInfo(petId) {
+        const snapshot = await skillSnapshot.pet(petId).catch(() => null);
+        return snapshot ?? fetchSeerPetDetails(petId);
     }
 
     async function fetchPetFormPreview(petId) {
@@ -424,7 +426,14 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
                         throw new Error(`SeerAPI 回傳了無效的 ${resource} 資料網址。`);
                     }
                     const request = () => runRelatedRequest(() => fetchSeerJson(parsedUrl.href, { signal: AbortSignal.timeout(20000) }));
-                    promise = (resource === "skill" ? loadSkill(id, request) : request())
+                    const load = () => {
+                        if (resource === "skill") return loadSkill(id, request);
+                        if (resource === "soulmark") {
+                            return skillSnapshot.soulmark(id).catch(() => null).then(record => record ?? request());
+                        }
+                        return request();
+                    };
+                    promise = load()
                         .catch((error) => {
                             cache.delete(id);
                             throw error;
@@ -452,7 +461,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
             return { reference, record: id ? recordsById.get(id) : null };
         });
     }
-    return { fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerSkinCategoryIds, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords,
+    return { getPetCatalogSnapshot, fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerSkinCategoryIds, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords,
         getElementTypeCombinations: () => seerElementTypeCombinations,
         findCachedSkinEntry, fetchPetFormPreview,
         getCachedElementTypeDetails: id => elementTypeDetailsCache.get(String(id))

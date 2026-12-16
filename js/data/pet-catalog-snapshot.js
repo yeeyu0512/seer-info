@@ -46,8 +46,66 @@ export function validatePetCatalogSnapshot(value) {
     return value;
 }
 
-export async function loadPublishedPetCatalog() {
-    const response = await fetch(PET_CATALOG_SNAPSHOT_URL, { signal: AbortSignal.timeout(8000) });
+const localBase = new URL('./', PET_CATALOG_SNAPSHOT_URL);
+const publishedBase = new URL('https://seerinfo.app/data/');
+const preview = /^(localhost|127(?:\.\d{1,3}){3}|\[::1\])$/.test(localBase.hostname);
+let pending;
+
+function previewTimeout(ms) {
+    if (AbortSignal.timeout) return AbortSignal.timeout(ms);
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), ms);
+    return controller.signal;
+}
+
+async function readCatalog(base, signal) {
+    const response = await fetch(new URL('pet-catalog.json', base).href, { signal, cache: 'no-cache' });
     if (!response.ok) throw new Error(`精靈圖鑑快照載入失敗（${response.status}）。`);
-    return validatePetCatalogSnapshot(await response.json());
+    return { base, catalog: validatePetCatalogSnapshot(await response.json()),
+        managed: response.headers?.get('X-Pet-Data') === 'managed' };
+}
+
+async function readGeneration(base) {
+    const signal = previewTimeout(4000);
+    const [source, response] = await Promise.all([
+        readCatalog(base, signal),
+        fetch(new URL('effect-lookup/index.json', base), { signal, cache: 'no-cache' })
+    ]);
+    if (!response.ok) throw Error('Missing snapshot index');
+    const index = await response.json();
+    if (index.sourceCommit !== source.catalog.sourceCommit || index.schema !== 3 ||
+        !['catalog', 'effects', 'details', 'pets', 'soulmarks'].every(key =>
+            Array.isArray(index[key]) && index[key].length)) throw Error('Incomplete snapshot');
+    return { ...source, index };
+}
+
+async function readLocalGeneration() {
+    const root = new URL('../tmp/pet-data/', localBase);
+    const response = await fetch(new URL('active', root), { cache: 'no-store', signal: previewTimeout(1500) });
+    const slot = response.ok && await response.text();
+    if (slot !== 'a' && slot !== 'b') return null;
+    return readGeneration(new URL(slot + '/', root));
+}
+
+async function selectPreview() {
+    const local = await readCatalog(localBase, previewTimeout(4000)).catch(() => null);
+    if (local?.managed) return local;
+    const [saved, published] = await Promise.all([
+        readLocalGeneration().catch(() => null), readGeneration(publishedBase).catch(() => null)
+    ]);
+    // Pin the catalog and all detail shards to one origin for the page lifetime.
+    const selected = [saved, published, local].filter(Boolean).sort((a, b) =>
+        Date.parse(b.catalog.sourceUpdatedAt) - Date.parse(a.catalog.sourceUpdatedAt))[0];
+    if (!selected) throw Error('沒有可用的精靈快照');
+    return selected;
+}
+
+export function previewPetData() {
+    if (!preview) return null;
+    return pending ??= selectPreview().catch(error => { pending = null; throw error; });
+}
+
+export async function loadPublishedPetCatalog(signal) {
+    if (preview) return (await previewPetData()).catalog;
+    return (await readCatalog(localBase, signal ?? AbortSignal.timeout(8000))).catalog;
 }

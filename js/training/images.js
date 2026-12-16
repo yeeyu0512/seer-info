@@ -2,13 +2,20 @@ import { cancelSkinImage, loadMonsterImage, monsterImageUrl, skinThumbnailPetId 
 
 const API = "https://api.seerapi.com/v1/";
 
-export function createTrainingImages({fetchCached, simplified}) {
+export function createTrainingImages({fetchCached, simplified, getSnapshot}) {
     const matches = new Map();
+    async function matchingPets(skin, params) {
+        const snapshot = getSnapshot && await getSnapshot();
+        const name = simplified(skin.name).trim();
+        const results = snapshot?.pets?.filter(pet => pet.name.trim() === name);
+        if (results?.length || snapshot?.skins?.some(item => item.id === skin.id)) return {results};
+        return fetchCached(`${API}pet?${params}`);
+    }
     function fallback(skin) {
         const key = `${skin.name}:${skin.pet?.id}`;
         if (!matches.has(key)) {
             const params = new URLSearchParams({name:simplified(skin.name),limit:"20",expand:"true"});
-            matches.set(key, fetchCached(`${API}pet?${params}`).then(data => {
+            matches.set(key, matchingPets(skin, params).then(data => {
                 const exact = (data.results || []).filter(pet => simplified(pet.name).trim() === simplified(skin.name).trim());
                 const pet = exact.find(pet => Number(pet.id) === Number(skin.pet?.id)) || exact.sort((a,b) => b.id-a.id)[0];
                 return pet?.id ?? null;

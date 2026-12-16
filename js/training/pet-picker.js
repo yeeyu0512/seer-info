@@ -1,5 +1,4 @@
 import { openDialog, closeDialog, getDialogSession } from "../shared/dialog-motion.js";
-import {getSharedLookupRepository} from "../lookup/repository.js";
 import { matchesPetTypeFilter, sortPetResults } from "../lookup/pet-filters.js";
 import {getSeerServerSettings} from "../seer-server-settings.js";
 import {matchesEditionPetProgress} from "../shared/catalog-availability.js";
@@ -9,8 +8,7 @@ import {SEER_TYPE_DATA} from "../seer-type-data.js";
 import {searchTrainingPets, createTrainingPetIndex} from "./pet-search.js";
 import {createPetResultButton} from "../lookup/pet-result.js";
 
-export function initTrainingPetPicker(dialog,{fetchSeerJson,fetchCached,traditional,simplified,bindEditionProgressToggle,onChoose}) {
-    const repository = getSharedLookupRepository({fetchSeerJson,convertToTraditionalChinese:traditional,convertToSimplifiedChinese:simplified});
+export function initTrainingPetPicker(dialog,{repository,fetchCached,traditional,simplified,bindEditionProgressToggle,onChoose}) {
     const host = dialog.querySelector("[data-training-pet-picker]");
     host.innerHTML = `
         <form class="training-search">
@@ -72,7 +70,7 @@ export function initTrainingPetPicker(dialog,{fetchSeerJson,fetchCached,traditio
                 const isCurrent = () => request === version && session === getDialogSession(dialog);
 
                 try {
-                    const record = await repository.fetchSeerPetDetails(pet.id);
+                    const record = await repository.fetchSeerPetInfo(pet.id);
                     if (!isCurrent()) return;
                     onChoose(record);
                     closeDialog(dialog);

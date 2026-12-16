@@ -94,7 +94,9 @@ npm run dev
 
 開啟 [本機前台](http://127.0.0.1:5500/)；後台位於 [admin.html](http://127.0.0.1:5500/admin.html)。如連接埠已被使用，可執行 `npm run dev -- --port 5501`。
 
-平常也可直接使用 VS Code **Go Live** 或一般靜態伺服器。在 `localhost`、`127.0.0.1` 或 IPv6 loopback 本機預覽中，若沒有本機刻印版本檔，圖鑑會自動讀取正式網站已整理好的列表與完整資料，無須先執行更新指令；這種方式需要網路。若要測試尚未發布的本機刻印資料或離線沿用快照，使用 `npm run dev`，它會優先提供 `tmp/mintmarks/` 的資料。正式網站不會套用本機預覽的來源切換。
+平常也可直接使用 VS Code **Go Live** 或一般靜態伺服器。在 `localhost`、`127.0.0.1` 或 IPv6 loopback 開頁時，瀏覽器會比較正式站與本機的精靈快照，優先使用較新的版本。圖鑑、種族值、技能與魂印共用同一來源。Go Live 不會寫入本機檔案，若要更新磁碟上的快照，請執行 `npm run dev`。
+
+本機預覽若沒有刻印版本檔，圖鑑會連線讀取正式網站的刻印資料。使用 `npm run dev` 時會優先提供 `tmp/mintmarks/` 的資料。正式網站不會套用本機預覽的來源切換。
 
 ES Modules 需透過 HTTP 載入，請避免直接以 `file://` 開啟。瀏覽網站不需要 Node.js 或安裝 npm 套件，但圖鑑、玩家查詢、資料庫與 CDN 資源仍需網路連線；本專案只包含網站前端，玩家與票選 API 由外部服務提供。
 
@@ -121,7 +123,7 @@ node tools/check-assets.mjs
 | --- | --- |
 | `npm test` | 使用 Node.js 內建 test runner 執行測試 |
 | `npm run build:html` | 組合公開頁面及共用的精靈預覽片段 |
-| `npm run dev` | 自動檢查刻印資料日期，必要時更新後啟動本機網站 |
+| `npm run dev` | 開站前檢查刻印與精靈圖鑑版本，必要時同步種族值、技能與魂印。精靈快照存於 `tmp/pet-data/`，同步失敗時沿用原資料 |
 | `npm run mintmarks:refresh` | 不論資料日期，立即從 SeerAPI 更新 `tmp/mintmarks/` |
 | `npm run check` | 檢查 JavaScript 語法、本地模組引用與循環依賴 |
 | `node tools/check-assets.mjs` | 依資源清單核對檔案大小與 SHA-256 |

@@ -90,7 +90,7 @@ async function usable(promise) {
     try { return validatePetCatalogSnapshot(await promise); } catch { return null; }
 }
 
-export async function preparePetCatalog({ getJson = fetchJson, path = destination, published = liveUrl, log = console } = {}) {
+export async function preparePetCatalog({ getJson = fetchJson, path = destination, output = path, published = liveUrl, log = console } = {}) {
     const [bundled, live] = await Promise.all([
         usable(readFile(path, 'utf8').then(JSON.parse)),
         published ? usable(getJson(published)) : null,
@@ -105,10 +105,10 @@ export async function preparePetCatalog({ getJson = fetchJson, path = destinatio
         log.warn(`精靈目錄更新失敗，沿用完整版本 ${previous.sourceCommit.slice(0, 7)}：${error.message}`);
         snapshot = previous;
     }
-    const temp = new URL(`${path.href}.tmp`);
+    const temp = new URL(`${output.href}.tmp`);
     // Atomic replace only after the next complete or last known good snapshot was validated.
     await writeFile(temp, JSON.stringify(snapshot) + '\n');
-    await rename(temp, path);
+    await rename(temp, output);
     log.info(`精靈目錄：${snapshot.petCount} 隻、${snapshot.skinCount ?? 0} 款皮膚，來源 ${snapshot.sourceCommit.slice(0, 7)}。`);
     return snapshot;
 }

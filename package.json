@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build:html": "node tools/build-html.mjs",
-    "predev": "node tools/ensure-mintmarks.mjs && node tools/prepare-effect-lookup.mjs --ensure",
+    "predev": "node tools/ensure-mintmarks.mjs",
     "dev": "node tools/dev-server.mjs",
     "test": "node --test",
     "check": "node tools/check-modules.mjs",

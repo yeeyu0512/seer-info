@@ -89,3 +89,15 @@ test("clearing a pet invalidates pending skin images", async () => {
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(img.hidden,true); assert.equal(img.src,"");
 });
+test("training resolves original artwork from the existing pet snapshot", async () => {
+    let requests = 0;
+    const images = createTrainingImages({simplified,
+        getSnapshot: async () => ({pets:[{id:2354,name:"波塞冬"}]}),
+        fetchCached: async () => { requests++; return {results:[]}; }
+    });
+    const img = image();
+    images.set(img,{id:1400859,skin:{name:"波塞冬",category:{id:0}}});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(requests,0);
+    assert.equal(img.src,"https://newseer.61.com/web/monster/head/2354.png");
+});

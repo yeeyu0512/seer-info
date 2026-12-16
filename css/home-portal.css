@@ -194,7 +194,7 @@ body:has(#home-section:not([hidden])) {
 }
 @media (max-width: 760px) {
     body:has(#home-section:not([hidden])) {
-        .site-header { height: 155px; }
+        .site-header { height: 185px; }
         .header-inner { gap: 4px; }
     }
     #home-section:not([hidden]) {
@@ -507,9 +507,173 @@ body[data-page] #seer-lookup-section[data-loading-id][data-pet-presentation="dir
 }
 @media (max-width: 760px) {
     #portal-search {
-        top: 79px;
+        top: 119px;
         #home-search-form { grid-template-columns: 84px minmax(0, 1fr) 44px; padding-block: 5px; }
         #home-search-input { padding-left: 8px; }
         input::placeholder, button { font-size: 13px; }
     }
+}
+
+.site-header .header-app {
+    align-self: center;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    box-sizing: border-box;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--night-field, #f3f7fa);
+    border: 1px solid var(--night-edge, #dce8ef);
+    color: var(--night-secondary, #395974);
+    text-decoration: none;
+    &:is(:hover, :focus-visible) {
+        background: #15889f14;
+        & .header-about-tooltip { visibility: visible; opacity: 1; z-index: 5; }
+        @media (prefers-reduced-motion: no-preference) {
+            & svg { animation: header-app-ring .48s ease-out; }
+        }
+    }
+}
+body[data-page="home"] .header-app {
+    color: white;
+    background: #ffffff14;
+    border-color: transparent;
+    &:is(:hover, :focus-visible) { background: #ffffff20; }
+}
+@keyframes header-app-ring {
+    25% { transform: translateY(-2px) rotate(-16deg); }
+    50% { transform: translateY(-2px) rotate(12deg); }
+    75% { transform: translateY(-1px) rotate(-6deg); }
+}
+
+@media (max-width: 760px) {
+    body[data-page] .site-header .header-inner:has(#theme-toggle) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: 44px 44px;
+        gap: 5px 4px;
+        padding: 8px 0;
+        height: auto;
+        align-items: center;
+        .primary-main-tabs:has(#theme-toggle) { display: contents; }
+        .header-brand { grid-area: 1 / 1 / 2 / -1; justify-self: start; gap: 4px; }
+        .logo { font-size: 15px; gap: 6px; white-space: nowrap; }
+        .logo-mark { width: 26px; height: 26px; }
+        --action-step: 43px;
+        @media (max-width: 360px) { --action-step: 38px; .header-brand .logo { font-size: 13px; gap: 3px; } }
+        #home-search-open, #theme-toggle, #admin-tools, .header-app {
+            grid-area: 1 / 1 / 2 / -1;
+            justify-self: end;
+            margin: 0;
+        }
+        #theme-toggle { margin-right: var(--action-step); width: 36px; height: 36px; }
+        #admin-tools { --staff-size: 36px; width: 36px; }
+        #admin-tools > summary { width: 36px; height: 36px; }
+        #home-search-open {
+            margin-right: calc(3 * var(--action-step));
+            width: 36px;
+            min-height: 36px;
+            height: 36px;
+            padding: 0;
+            border-radius: 50%;
+            & span { display: none; }
+        }
+        #encyclopedia-nav { grid-area: 2 / 1; }
+        #tools-nav { grid-area: 2 / 2; }
+        .header-app {
+            margin-right: calc(2 * var(--action-step));
+            width: 36px;
+            height: 36px;
+            & .header-about-tooltip { z-index: 110; }
+        }
+        :is(#encyclopedia-nav,#tools-nav) > summary {
+            box-sizing: border-box;
+            font-size: 14px;
+            min-height: 44px;
+            border-radius: 10px;
+            background: var(--night-field, #f3f7fa);
+        }
+    }
+    body[data-page="home"] .site-header .header-inner:has(#theme-toggle) {
+
+        :is(#encyclopedia-nav,#tools-nav) > summary {
+            background: #10274491;
+            border: 1px solid #ffffff30;
+        }
+    }
+}
+@media (max-width: 760px) {
+    body[data-page] .site-header .header-inner:has(#theme-toggle) {
+        :is(#encyclopedia-nav, #tools-nav) {
+            position: relative;
+            width: 100%;
+            &[open] > summary {
+                background: var(--night-accent-bg, #def5f6);
+                color: var(--night-accent, #006273);
+            }
+            &[open] > .admin-nav-menu {
+                width: 100%;
+                top: calc(100% + 6px);
+                padding: 5px;
+                border-radius: 12px;
+                transform-origin: top center;
+                max-height: calc(100dvh - 120px);
+                overflow-y: auto;
+                & > button { min-height: 44px; text-align: center; font-size: 15px; }
+            }
+        }
+    }
+}
+
+.scroll-actions {
+    position: fixed;
+    bottom: 12vh;
+    z-index: 20;
+    display: grid;
+    gap: 10px;
+    color: var(--night-secondary, #395974);
+    --surface: color-mix(in srgb, var(--night-panel, white) 92%, transparent);
+    &[inert] { visibility: hidden; opacity: 0; translate: 0 8px; }
+    & > :is(a,button) {
+        position: relative;
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border-radius: 50%;
+        color: inherit;
+        cursor: pointer;
+        text-decoration: none;
+        &:is(:hover,:focus-visible) {
+            color: var(--night-accent, #007486);
+            & span { visibility: visible; opacity: 1; translate: none; }
+        }
+    }
+    & > :is(a,button), & span {
+        border: 1px solid var(--night-edge, #dce8ef);
+        background: var(--surface);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 3px 12px #102e5014;
+    }
+    & span {
+        position: absolute;
+        right: calc(100% + 8px);
+        padding: 6px 10px;
+        border-radius: 9px;
+        white-space: nowrap;
+        font: 600 13px/1.5 system-ui;
+        pointer-events: none;
+        visibility: hidden;
+        opacity: 0;
+        translate: 6px 0;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        &, & span { transition: opacity .18s, translate .18s, visibility .18s; }
+    }
+    @media (max-width: 1199px), (max-height: 300px) { display: none; }
 }
