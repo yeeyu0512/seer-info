@@ -1,6 +1,6 @@
 import { skinImageId } from './seer-training-selectors.js';
 import { createTrainingImages } from './training/images.js';
-import { skinThumbnailPetId } from './lookup/skin-image.js';
+import { showImageLoading, skinThumbnailPetId } from './lookup/skin-image.js';
 import { loadPublishedPetCatalog } from './data/pet-catalog-snapshot.js';
 
 async function fetchImageData(url) {
@@ -38,15 +38,17 @@ export function createPlayerPetImages({ fetchJson = fetchImageData, loadCatalog 
         async set(image, pet, onSkin) {
             const id = Number(pet?.id);
             const skinId = pet?.skin_id;
+            const hasSkin = Number.isSafeInteger(skinId) && skinId > 0 && skinId <= 0xffffffff;
             const token = {};
             image.playerPetImageToken = token;
             const current = () => image.playerPetImageToken === token && image.isConnected;
             const original = () => {
-                if (current()) images.set(image, { id });
+                if (current()) images.set(image, { id, loadingIndicator: hasSkin });
             };
-            if (!Number.isSafeInteger(skinId) || skinId <= 0 || skinId > 0xffffffff) return original();
+            if (!hasSkin) return original();
             if (!current()) return;
             images.clear(image);
+            showImageLoading(image);
             // Player queries encode 1500xxx appearances as 100000 + the skin catalog ID.
             const variantSkin = skinId > 100000 && skinId < 101000;
             const catalogSkinId = variantSkin ? skinId - 100000 : skinId;
@@ -61,7 +63,7 @@ export function createPlayerPetImages({ fetchJson = fetchImageData, loadCatalog 
                 const resource = variantSkin ? baseResource.replace(/^1400/, '1500') : baseResource;
                 const corrected = resource.replace(/^1500(?=\d+$)/, '1400');
                 if (corrected !== resource && Number(skin.category?.id) !== 0) {
-                    images.set(image, { id: resource, onUnavailable: () => {
+                    images.set(image, { id: resource, loadingIndicator: true, onUnavailable: () => {
                         if (current()) images.set(image, { id: corrected, skin, onUnavailable: original });
                     } });
                 } else images.set(image, { id: resource, skin, onUnavailable: original });

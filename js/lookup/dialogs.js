@@ -17,6 +17,7 @@ export function createLookupDialogs({
     loadSeerPetInfo,
     seerExternalLinkModal,
     seerPetInfoRetry,
+    closeArtwork,
     getCurrentPetId,
     getCurrentPetData,
     getCurrentInfoUrl,
@@ -148,6 +149,7 @@ export function createLookupDialogs({
     function closeSeerPetInfoModal(restoreFocus = true) {
             if (seerPetInfoModal.hidden || seerPetInfoModal.classList.contains("is-closing")) return;
             seerPetInfoModal.classList.add("is-closing");
+            closeArtwork?.();
             window.setTimeout(() => {
                 if (!seerPetInfoModal.classList.contains("is-closing")) return;
                 seerPetInfoModal.hidden = true;

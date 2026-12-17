@@ -29,8 +29,11 @@ class TestImage extends EventTarget {
     isConnected = true;
     complete = true;
     naturalWidth = 0;
-    removeAttribute() { this.src = ""; }
-    getAttribute() { return this.src; }
+    attrs = new Map();
+    removeAttribute(name) { if (name === "src") this.src = ""; else this.attrs.delete(name); }
+    getAttribute(name) { return name === "src" ? this.src : (this.attrs.get(name) ?? null); }
+    hasAttribute(name) { return this.attrs.has(name); }
+    setAttribute(name, value) { this.attrs.set(name, value); }
     fail() { this.dispatchEvent(new Event("error")); }
 }
 const image = () => new TestImage();

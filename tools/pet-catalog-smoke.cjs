@@ -380,6 +380,19 @@ const server = http.createServer((req, res) => {
             await page.waitForURL('**/skin.html');
             await results.first().waitFor();
             assert.equal(await lookup.getAttribute('data-lookup-mode'), 'skin');
+            assert.equal(await lookup.getAttribute('data-layout'), 'grid');
+            assert.equal(await results.first().locator('.seer-lookup-result-pet').isVisible(), false);
+            await results.first().click();
+            const gallery = page.locator('#skin-gallery');
+            await gallery.waitFor();
+            const firstSkin = await gallery.locator('strong').textContent();
+            await page.keyboard.press('ArrowRight');
+            assert.notEqual(await gallery.locator('strong').textContent(), firstSkin);
+            await gallery.locator('.gallery-prev').click();
+            assert.equal(await gallery.locator('strong').textContent(), firstSkin);
+            await page.keyboard.press('Escape');
+            await gallery.waitFor({ state: 'hidden' });
+            await page.locator('#pet-view-switch [data-layout="list"]').click();
             assert.equal(await lookup.evaluate(node => node.classList.contains('panel')), true, 'skin shares the catalog workspace');
             const skinHeader = await page.evaluate(() => ({
                 titleSize: getComputedStyle(document.querySelector('#seer-lookup-title')).fontSize,

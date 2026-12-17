@@ -403,8 +403,11 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
         #seer-lookup-section[data-pet-view="preview"]:has(#seer-lookup-preview:not([hidden])) {
             &[data-pet-presentation="browse"] {
                 padding-block: 4px 12px;
-                & .seer-lookup-panel { display: none; }
-                & #seer-lookup-illustration { grid-row: 1; }
+                & .seer-lookup-panel > :not(.panel-header),
+                & .seer-lookup-title-row > :not(#pet-view-switch),
+                & #seer-lookup-description { display: none; }
+                & .seer-lookup-panel > .panel-header { grid-column: 1 / -1; grid-row: 1; margin: 0; padding: 0; }
+                & #seer-lookup-illustration { grid-row: 2; }
             }
             & #seer-lookup-illustration {
                 display: grid;
@@ -469,6 +472,7 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
         #encyclopedia-sub-tabs .main-tab { flex-basis: 30%; }
     }
 }
+body:has(#encyclopedia-sub-tabs) #seer-lookup-section[data-pet-presentation="browse"][data-layout="grid"] #seer-lookup-illustration,
 #seer-lookup-section[data-loading-id] #seer-lookup-illustration {
     display: none;
 }

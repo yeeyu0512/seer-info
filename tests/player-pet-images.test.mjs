@@ -8,8 +8,12 @@ class TestImage extends EventTarget {
     isConnected = true;
     complete = true;
     naturalWidth = 0;
-    removeAttribute() { this.src = ''; }
-    getAttribute() { return this.src; }
+    attrs = new Map();
+    removeAttribute(name) { if (name === 'src') this.src = ''; else this.attrs.delete(name); }
+    getAttribute(name) { return name === 'src' ? this.src : (this.attrs.get(name) ?? null); }
+    hasAttribute(name) { return this.attrs.has(name); }
+    setAttribute(name, value) { this.attrs.set(name, value); }
+    succeed() { this.naturalWidth = 100; this.dispatchEvent(new Event('load')); }
     fail() { this.dispatchEvent(new Event('error')); }
 }
 const image = () => new TestImage();
@@ -238,4 +242,26 @@ test('pet card labels and species IDs remain unchanged when a skin is present', 
     const info = container.children[0].children[1];
     assert.equal(info.children[0].textContent, '火焰猩猩');
     assert.equal(info.children[1].textContent, '#7');
+});
+
+test('the spinner persists while the player appearance resolves, falls back, and retries', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    let finish;
+    const images = createPlayerPetImages({ fetchJson: url => url.includes("/pet_skin/") ? new Promise(resolve => { finish = resolve; }) : Promise.resolve({results:[]}) });
+    const img = image();
+    const pending = images.set(img, { id: 7, skin_id: 100123 });
+    await tick();
+    assert.equal(img.hasAttribute('data-seer-image-loading'), true);
+    finish(skin(123));
+    await pending;
+    for (const id of [1500123, 1400123]) {
+        assert.equal(img.src, head(id));
+        assert.equal(img.hasAttribute('data-seer-image-loading'), true);
+        await failAfterRetry(img, t);
+    }
+    assert.equal(img.src, head(7));
+    assert.equal(img.hasAttribute('data-seer-image-loading'), true);
+    img.succeed();
+    assert.equal(img.hasAttribute('data-seer-image-loading'), false);
+    assert.equal(img.hidden, false);
 });

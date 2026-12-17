@@ -1,7 +1,17 @@
 const loads = new WeakMap();
 
+function clearImagePresentation(image) {
+    if (image.hasAttribute?.("data-seer-image-loading")) image.removeAttribute("data-seer-image-loading");
+}
+
+export function showImageLoading(image) {
+    image.hidden = false;
+    image.setAttribute("data-seer-image-loading", "");
+}
+
 export function cancelSkinImage(image) {
     loads.get(image)?.cancel();
+    clearImagePresentation(image);
 }
 
 export function monsterImageUrl(id, kind = 'head') {
@@ -17,7 +27,8 @@ export function loadMonsterImage(image, id, { kind, ...options } = {}) {
 }
 
 // Each image owns its retry and fallback; a failed head must not replace a valid body.
-export function loadSkinImage(image, url, { fallback, onLoaded, onUnavailable = () => { image.hidden = true; }, isCurrent = () => true, retryDelay = 300 } = {}) {
+export function loadSkinImage(image, url, { fallback, onLoaded, onUnavailable,
+    isCurrent = () => true, retryDelay = 300, loadingIndicator = Boolean(fallback) } = {}) {
     cancelSkinImage(image);
     let timer;
     let retried = false;
@@ -39,6 +50,7 @@ export function loadSkinImage(image, url, { fallback, onLoaded, onUnavailable = 
     }
     function loaded() {
         if (!current() || !image.complete || image.naturalWidth === 0) return;
+        clearImagePresentation(image);
         image.hidden = false;
         onLoaded?.();
     }
@@ -73,10 +85,17 @@ export function loadSkinImage(image, url, { fallback, onLoaded, onUnavailable = 
                 findingFallback = false;
             }
         }
-        if (current()) onUnavailable();
+        if (!current()) return;
+        clearImagePresentation(image);
+        if (onUnavailable) {
+            onUnavailable();
+        } else {
+            image.hidden = true;
+        }
     }
     loads.set(image, state);
     image.addEventListener('load', loaded);
     image.addEventListener('error', failed);
+    if (loadingIndicator) showImageLoading(image);
     assign(url);
 }

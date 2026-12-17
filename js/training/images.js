@@ -1,4 +1,4 @@
-import { cancelSkinImage, loadMonsterImage, monsterImageUrl, skinThumbnailPetId } from "../lookup/skin-image.js";
+import { cancelSkinImage, loadMonsterImage, monsterImageUrl, showImageLoading, skinThumbnailPetId } from "../lookup/skin-image.js";
 
 const API = "https://api.seerapi.com/v1/";
 
@@ -29,13 +29,13 @@ export function createTrainingImages({fetchCached, simplified, getSnapshot}) {
         image.hidden = true;
         image.removeAttribute("src");
     }
-    function set(image, {id, skin, kind = "head", onUnavailable}) {
+    function set(image, {id, skin, kind = "head", onLoaded, onUnavailable, loadingIndicator = Boolean(skin)}) {
         clear(image);
         const token = {}; image.trainingImageToken = token;
         const current = () => image.trainingImageToken === token && image.isConnected;
         const show = (resource, resolveFallback) => {
             if (!current()) return;
-            loadMonsterImage(image, resource, {kind, isCurrent:current, onUnavailable, fallback:resolveFallback});
+            loadMonsterImage(image, resource, {kind, isCurrent:current, onLoaded, onUnavailable, fallback:resolveFallback, loadingIndicator});
         };
         const resolveFallback = skin && (async () => {
             const resource = await fallback(skin);
@@ -46,6 +46,7 @@ export function createTrainingImages({fetchCached, simplified, getSnapshot}) {
         if (thumbnailPetId !== null) {
             show(thumbnailPetId, resolveFallback);
         } else if (skin && Number(skin.category?.id) === 0) {
+            if (loadingIndicator) showImageLoading(image);
             fallback(skin).then(resource => show(resource || id, resource ? null : resolveFallback))
                 .catch(() => show(id, resolveFallback));
         } else show(id, resolveFallback);

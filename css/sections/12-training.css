@@ -29,7 +29,8 @@
 .training-stagebar > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .training-stage-actions { display:flex; gap:6px; flex-shrink:0; }
 .training-stagebar button { background:var(--night-field, #e8f7f9); border:1px solid var(--night-edge, #d8e6ee); }
-.training-art { display:grid; place-items:center; height:280px; margin:10px 0; }
+.training-art { position:relative; display:grid; place-items:center; height:280px; margin:10px 0; }
+.training-art:has(.seer-art-status[data-art-progress-pending]) [data-training-art] { visibility:hidden; }
 .training-art img { width:100%; height:100%; min-height:0; object-fit:contain; }
 .training-card button[data-art-placeholder] { padding:24px; background:none; border:0; color:var(--night-muted, #526e82); font-size:14px; line-height:1.8; text-align:center; }
 .training-card button[data-art-placeholder]:hover { color:var(--night-accent, #006879); }

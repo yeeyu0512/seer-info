@@ -1,7 +1,9 @@
+import { createArtworkProgress } from "./shared/art-progress.js";
+import { createSkinGallery } from "./lookup/skin-gallery.js";
 import { loadSkinImage, cancelSkinImage, loadMonsterImage, monsterImageUrl } from "./lookup/skin-image.js";
 import { findExactSkinThumbnailPet, skinImageResourceId } from "./lookup/skin-thumbnail.js";
 import { createPetResultButton } from "./lookup/pet-result.js";
-import { createLookupBrowseController } from "./lookup/browse-controller.js";
+import { createLookupBrowseController, SEER_BROWSE_PAGE_SIZE } from "./lookup/browse-controller.js";
 import { createLookupDialogs } from "./lookup/dialogs.js";
 import { typeIconUrl, skinCategoryIconUrl } from "./shared/assets.js";
 import { getSeerServerSettings } from "./seer-server-settings.js";
@@ -60,21 +62,41 @@ export function initSeerLookup(dependencies) {
     const seerLookupMessage = document.getElementById("seer-lookup-message");
     const seerLookupResults = document.getElementById("seer-lookup-results");
     const viewSwitch = document.getElementById("pet-view-switch");
-    const layoutKey = "seer.petCatalog.layout";
+    let layoutKey = "seer.petCatalog.layout";
     function applyLayout(layout) {
         seerLookupSection.dataset.layout = layout;
         for (const button of viewSwitch.children) {
             button.setAttribute("aria-pressed", String(button.dataset.layout === layout));
         }
     }
-    let layout = "grid";
-    try {
-        if (localStorage.getItem(layoutKey) === "list") layout = "list";
-    } catch { /* Storage may be disabled. */ }
-    applyLayout(layout);
+    function restoreLayout(mode) {
+        layoutKey = mode === "skin" ? "seer.skinCatalog.layout" : "seer.petCatalog.layout";
+        let layout = "grid";
+        try {
+            if (localStorage.getItem(layoutKey) === "list") layout = "list";
+        } catch { /* Storage may be disabled. */ }
+        applyLayout(layout);
+    }
+    restoreLayout("pet");
     viewSwitch.addEventListener("click", event => {
         const layout = event.target.dataset.layout;
         if (!layout || layout === seerLookupSection.dataset.layout) return;
+        if (layout === "grid" && seerLookupSection.dataset.petPresentation === "browse") {
+            ++petPreviewRequestId;
+            seerPetPreviewFormStatus.textContent = "";
+            seerLookupSection.dataset.petView = "list";
+            seerLookupPreview.hidden = true;
+            seerLookupIllustrationImage.hidden = true;
+            hideArtProgress();
+            currentSeerSkinImageFallback = null;
+            cancelSkinImage(seerLookupAvatar);
+            cancelSkinImage(seerLookupIllustrationImage);
+            for (const result of seerLookupResults.querySelectorAll(".seer-lookup-result")) {
+                result.disabled = false;
+                result.classList.remove("is-selected");
+                if (result.hasAttribute("aria-pressed")) result.setAttribute("aria-pressed", "false");
+            }
+        }
         const top = seerLookupResults.getBoundingClientRect().top;
         const anchor = Array.from(seerLookupResults.children).find(item => item.getBoundingClientRect().bottom > top);
         applyLayout(layout);
@@ -94,34 +116,8 @@ export function initSeerLookup(dependencies) {
     const seerLookupTypeName = document.getElementById("seer-lookup-type-name");
     const seerLookupSkinCategoryIcon = document.getElementById("seer-lookup-skin-category-icon");
     const seerLookupIllustrationImage = document.getElementById("seer-lookup-illustration-image");
-    const artStatus = document.querySelector(".seer-art-status");
-    const artProgress = artStatus.querySelector("progress");
-    const artPercent = artStatus.querySelector(".seer-art-percent");
-    let artProgressTimer;
-    function hideArtProgress() {
-        clearInterval(artProgressTimer);
-        artStatus.hidden = true;
-    }
-    function showArtUnavailable() {
-        clearInterval(artProgressTimer);
-        artStatus.querySelector("span").textContent = "立繪暫時無法顯示";
-        artPercent.hidden = artProgress.hidden = true;
-    }
-    function startArtProgress() {
-        clearInterval(artProgressTimer);
-        const start = performance.now();
-        function update() {
-            const elapsed = performance.now() - start;
-            const estimate = Math.min(95, Math.floor(100 * elapsed / (elapsed + 1500)));
-            artProgress.value = estimate;
-            artPercent.textContent = `${estimate}%`;
-            if (estimate === 95) clearInterval(artProgressTimer);
-        }
-        update();
-        artStatus.querySelector("span").textContent = "立繪載入中";
-        artPercent.hidden = artProgress.hidden = artStatus.hidden = false;
-        artProgressTimer = setInterval(update, 250);
-    }
+    const { start: startArtProgress, hide: hideArtProgress, unavailable: showArtUnavailable } =
+        createArtworkProgress(seerLookupIllustrationImage.parentElement.querySelector(".seer-art-status"));
     const seerLookupIllustrationCategoryIcon = document.getElementById("seer-lookup-illustration-category-icon");
     const seerLookupIllustrationTitle = document.getElementById("seer-lookup-illustration-title");
     const seerLookupIllustrationDescription = document.getElementById("seer-lookup-illustration-description");
@@ -228,6 +224,10 @@ export function initSeerLookup(dependencies) {
         loadSeerPetInfo: (...args) => loadSeerPetInfo(...args),
         seerExternalLinkModal,
         seerPetInfoRetry,
+        closeArtwork: () => {
+            dialogArtworkProgress.hide();
+            cancelSkinImage(dialogArtworkImage);
+        },
         getCurrentPetId: () => dialogPetId,
         getCurrentPetData: () => dialogPetData,
         getCurrentInfoUrl: () => dialogInfoUrl,
@@ -240,6 +240,7 @@ export function initSeerLookup(dependencies) {
         if (mode !== "pet" && mode !== "skin") return;
         if (seerLookupMode === mode) return;
         seerLookupMode = mode;
+        restoreLayout(mode);
         seerLookupIdInput.value = "";
         invalidateSeerPetLookup();
         updateSeerPetFilterUi();
@@ -499,7 +500,8 @@ export function initSeerLookup(dependencies) {
     function revealMobilePetPreview() {
         if (!window.matchMedia("(max-width: 900px)").matches) return;
         const headerHeight = document.querySelector(".site-header")?.getBoundingClientRect().height || 0;
-        const top = seerLookupIllustration.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
+        const target = seerLookupSection.dataset.petPresentation === "browse" ? viewSwitch : seerLookupIllustration;
+        const top = target.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
         seerPetBackToResults.focus({ preventScroll: true });
         window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
     }
@@ -691,11 +693,13 @@ export function initSeerLookup(dependencies) {
         19: "航行紀念", 20: "至臻"
     };
     let loadDialogSkins;
+    const dialogArtworkImage = document.getElementById("pet-detail-image");
+    const dialogArtworkProgress = createArtworkProgress(document.getElementById("pet-art-status"),
+        () => !seerPetInfoModal.hidden && !seerPetInfoModal.classList.contains("is-closing"));
     function setupDialogArt(id) {
         seerPetInfoPanel.parentElement.scrollTop = 0;
-        const image = document.getElementById("pet-detail-image");
+        const image = dialogArtworkImage;
         image.fetchPriority = "low";
-        const status = document.getElementById("pet-art-status");
         const [previous, caption, next] = document.querySelector(".pet-art-controls").children;
         const [badge, label] = caption.children;
         previous.hidden = next.hidden = true;
@@ -715,16 +719,20 @@ export function initSeerLookup(dependencies) {
                 badge.src = skinCategoryIconUrl(category);
             }
             image.alt = label.textContent;
-            status.textContent = "載入立繪中…";
+            dialogArtworkProgress.start();
             loadMonsterImage(image, skin ? getSeerSkinImageResourceId(skin, "body") : id, {
                 kind: "body",
-                isCurrent: () => !seerPetInfoModal.hidden && styles[index] === skin,
+                loadingIndicator: false,
+                isCurrent: () => !seerPetInfoModal.hidden && !seerPetInfoModal.classList.contains("is-closing") && styles[index] === skin,
                 fallback: skin ? async () => {
                     const pet = await findSeerPetForSkinThumbnailFallback(skin, skin.pet);
                     return pet?.id ? monsterImageUrl(pet.id, "body") : null;
                 } : undefined,
-                onLoaded() { status.textContent = ""; },
-                onUnavailable() { image.hidden = true; status.textContent = "暫無立繪"; }
+                onLoaded: dialogArtworkProgress.hide,
+                onUnavailable() {
+                    image.hidden = true;
+                    dialogArtworkProgress.unavailable("暫無立繪");
+                }
             });
         }
         show(0);
@@ -1000,9 +1008,18 @@ export function initSeerLookup(dependencies) {
         });
     }
 
-    function renderSeerSkinSearchResults(entries, append = false) {
-        if (!append) seerLookupResults.replaceChildren();
-        entries.forEach((entry) => {
+    const openSkinGallery = createSkinGallery({
+        convertToTraditionalChinese, getSeerSkinImageResourceId, findSeerPetForSkinThumbnailFallback,
+        getTypeName: (pet) => convertToTraditionalChinese(pet.type?.name
+            || getElementTypeCombinations().find((item) => item.id === Number(pet.type?.id || pet.typeId))?.name || ""),
+        getCategoryName: (id) => skinCategoryNames[id] || "",
+        showPet: (pet, button) => showSeerPetInfo(pet, button, true)
+    });
+
+    function renderSeerSkinSearchResults(entries, start = 0) {
+        if (!start) seerLookupResults.replaceChildren();
+        const end = Math.min(entries.length, start + SEER_BROWSE_PAGE_SIZE);
+        entries.slice(start, end).forEach((entry, offset) => {
             const { skin, pet } = entry;
             const button = document.createElement("button");
             button.className = "seer-lookup-result";
@@ -1031,12 +1048,18 @@ export function initSeerLookup(dependencies) {
             petName.className = "seer-lookup-result-pet";
             petName.textContent = `綁定精靈：${pet.name ? convertToTraditionalChinese(pet.name) : `#${pet.id}`}`;
             details.append(name, petName);
+            button.title = name.textContent;
             content.append(visual, details);
             const id = document.createElement("span");
             id.className = "seer-lookup-result-id";
             id.textContent = `#${skin.id}`;
             button.append(content, id);
             button.addEventListener("click", async () => {
+                if (seerLookupSection.dataset.layout === "grid") {
+                    openSkinGallery(entries, start + offset, button);
+                    return;
+                }
+                const previewRequestId = ++petPreviewRequestId;
                 petPreviewOpener = button;
                 petListPageScroll = window.scrollY;
                 const isBrowsing = getBrowseState()
@@ -1056,16 +1079,22 @@ export function initSeerLookup(dependencies) {
                 seerLookupPreview.hidden = true;
                 seerLookupMessage.textContent = "正在載入皮膚資料…";
                 try {
-                    await renderSeerSkinPreview(entry, requestId);
+                    await renderSeerSkinPreview(entry, requestId, previewRequestId);
                     if (requestId === seerLookupRequestId) {
-                        petName.textContent = `綁定精靈：${convertToTraditionalChinese(currentSeerPetData.name)}`;
-                        seerLookupMessage.textContent = `共 ${resultButtons.length} 款皮膚`;
-                        revealMobilePetPreview();
+                        seerLookupMessage.textContent = `共 ${entries.length} 款皮膚`;
+                        if (previewRequestId === petPreviewRequestId) {
+                            petName.textContent = `綁定精靈：${convertToTraditionalChinese(currentSeerPetData.name)}`;
+                            revealMobilePetPreview();
+                        }
                     }
                 } catch (error) {
                     if (requestId !== seerLookupRequestId) return;
-                    console.error("Load searched Seer skin error:", error);
-                    seerLookupMessage.textContent = `載入失敗：${error.message}`;
+                    if (previewRequestId === petPreviewRequestId) {
+                        console.error("Load searched Seer skin error:", error);
+                        seerLookupMessage.textContent = `載入失敗：${error.message}`;
+                    } else {
+                        seerLookupMessage.textContent = `共 ${entries.length} 款皮膚`;
+                    }
                 }
                 if (requestId === seerLookupRequestId) {
                     resultButtons.forEach((result) => {
@@ -1075,6 +1104,18 @@ export function initSeerLookup(dependencies) {
             });
             seerLookupResults.append(button);
         });
+        if (end < entries.length) {
+            const more = document.createElement("button");
+            more.type = "button";
+            more.className = "seer-lookup-browse-sentinel";
+            more.textContent = `載入更多皮膚（${end}／${entries.length}）`;
+            more.onclick = () => {
+                more.remove();
+                renderSeerSkinSearchResults(entries, end);
+                seerLookupResults.children[end]?.focus({ preventScroll: true });
+            };
+            seerLookupResults.append(more);
+        }
     }
 
     function showPreviewType(pet, typeId, knownType, isCurrent) {
@@ -1135,7 +1176,6 @@ export function initSeerLookup(dependencies) {
         loadMonsterImage(seerLookupIllustrationImage, petId, {
             kind: "body",
             onLoaded() {
-                artProgress.value = 100;
                 hideArtProgress();
                 if (animateForm) animatePetFormArt();
             },
@@ -1241,11 +1281,12 @@ export function initSeerLookup(dependencies) {
         }
     }
 
-    async function renderSeerSkinPreview(entry, requestId) {
+    async function renderSeerSkinPreview(entry, requestId, previewRequestId = null) {
         const { skin } = entry;
         const pet = entry.pet?.name && entry.pet?.type?.id
             ? entry.pet : await fetchSeerPetDetails(skin.pet.id);
-        if (requestId !== seerLookupRequestId) return;
+        if (requestId !== seerLookupRequestId
+            || (previewRequestId !== null && previewRequestId !== petPreviewRequestId)) return;
         entry.pet = pet;
         const skinId = Number(skin && skin.id);
         const petId = pet && pet.id;
@@ -1345,6 +1386,7 @@ export function initSeerLookup(dependencies) {
         const context = currentSeerSkinImageFallback;
         loadSkinImage(image, `https://newseer.61.com/web/monster/${part}/${encodeURIComponent(resourceId)}.png`, {
             ...(part === "body" ? {
+                loadingIndicator: false,
                 onLoaded: hideArtProgress,
                 onUnavailable: showArtUnavailable
             } : {}),

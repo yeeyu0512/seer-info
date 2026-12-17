@@ -1,5 +1,7 @@
 import { matchesPetTypeFilter, matchesPetSearchQuery, sortPetResults } from "./pet-filters.js";
 
+export const SEER_BROWSE_PAGE_SIZE = 27;
+
 export function createLookupBrowseController({
     seerLookupResults,
     seerLookupIdInput,
@@ -38,7 +40,6 @@ export function createLookupBrowseController({
 
     let seerPetTypeFilterState = null;
 
-    const SEER_BROWSE_PAGE_SIZE = 27;
 
     const seerBrowseObserver = new IntersectionObserver((entries) => {
             entries.forEach((entry) => {
@@ -270,7 +271,6 @@ export function createLookupBrowseController({
                 const entries = state.entries;
                 if (state.requestId !== getLookupRequestId()) return;
                 renderSeerSkinSearchResults(entries);
-                entries.forEach(({ skin }) => state.seenIds.add(String(skin.id)));
                 state.nextOffset = entries.length;
                 state.hasMore = false;
                 state.loading = false;

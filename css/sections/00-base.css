@@ -831,3 +831,50 @@ button:disabled {
     align-items: center;
     gap: 10px;
 }
+
+/* Pending artwork keeps its existing slot and native lazy-loading behavior.
+   CSS replaces only the painted image; the loader still owns its actual source. */
+img[data-seer-image-loading] {
+    content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='7' stroke='%23008297' stroke-opacity='.28' stroke-width='2.2' fill='none'/%3E%3Cpath d='M10 3a7 7 0 0 1 7 7' stroke='%23008297' stroke-width='2.2' stroke-linecap='round' fill='none'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 10 10' to='360 10 10' dur='.8s' repeatCount='indefinite'/%3E%3C/path%3E%3C/svg%3E");
+    object-fit: scale-down !important;
+    opacity: 1 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    img[data-seer-image-loading] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='7' stroke='%23008297' stroke-opacity='.28' stroke-width='2.2' fill='none'/%3E%3Cpath d='M10 3a7 7 0 0 1 7 7' stroke='%23008297' stroke-width='2.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E"); }
+}
+
+.seer-art-status:not([hidden]) {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    grid-template-columns: minmax(0, 1fr) auto;
+    width: min(13rem, 76%);
+    margin-inline: auto;
+    gap: 9px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+.seer-art-percent { color: var(--night-ink, #22536c); font-size: 13px; font-variant-numeric: tabular-nums; }
+.seer-art-status progress {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 7px;
+    appearance: none;
+    overflow: hidden;
+    border: 0;
+    border-radius: 99px;
+    background: #2b374b;
+    box-shadow: inset 0 1px 2px #101724;
+}
+.seer-art-status progress::-webkit-progress-bar { background: transparent; }
+.seer-art-status progress::-webkit-progress-value { border-radius: inherit; background: linear-gradient(90deg, #8598ff, #86e3e2); }
+.seer-art-status progress::-moz-progress-bar { border-radius: inherit; background: linear-gradient(90deg, #8598ff, #86e3e2); }
+.seer-art-status:has(progress[hidden]) { grid-template-columns: 1fr; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+    .seer-art-status progress:indeterminate {
+        background: linear-gradient(to right, #8598ff, #86e3e2) left center / 22% 100% no-repeat #2b374b;
+    }
+    .seer-art-status progress:indeterminate::-webkit-progress-value { background: transparent; }
+}
