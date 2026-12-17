@@ -8,11 +8,13 @@ import {SEER_TYPE_DATA} from "../seer-type-data.js";
 import {searchTrainingPets, createTrainingPetIndex} from "./pet-search.js";
 import {createPetResultButton} from "../lookup/pet-result.js";
 
-export function initTrainingPetPicker(dialog,{repository,fetchCached,traditional,simplified,bindEditionProgressToggle,onChoose}) {
+export function initTrainingPetPicker(dialog,{repository,fetchCached,traditional,simplified,bindEditionProgressToggle,getPet,onChoose}) {
     const host = dialog.querySelector("[data-training-pet-picker]");
     host.innerHTML = `
         <form class="training-search">
-            <input type="search" aria-label="精靈 ID／名稱" placeholder="搜尋精靈名稱或編號" autocomplete="off">
+            <div class="training-picker-searchbox"><svg class="training-picker-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25"/><path d="m15.2 15.2 4.2 4.2"/></svg>
+                <input type="search" aria-label="精靈 ID／名稱" placeholder="搜尋精靈名稱或編號" autocomplete="off"><button type="button" class="training-picker-clear" aria-label="清除搜尋" hidden>×</button>
+            </div>
             <button type="submit">搜尋</button>
         </form>
         <div class="training-pet-picker-toolbar">
@@ -30,13 +32,31 @@ export function initTrainingPetPicker(dialog,{repository,fetchCached,traditional
                 <option value="id-asc">編號由小到大</option>
                 <option value="name">名稱排序</option>
             </select>
-            <label class="seer-edition-progress-filter"><input type="checkbox" role="switch" data-progress>僅顯示至最新台服進度</label>
+            <div class="training-picker-switches">
+                <label class="seer-edition-progress-filter"><input type="checkbox" role="switch" data-progress>僅顯示至最新台服進度</label>
+                <label class="seer-edition-progress-filter"><input type="checkbox" role="switch" data-pet-awakenable>可覺醒</label>
+            </div>
         </div>
-        <p class="training-search-status" role="status"></p>
+        <div class="training-picker-status-row">
+            <p class="training-search-status" role="status"></p>
+            <button type="button" data-pet-reset-filters hidden>重設篩選</button>
+        </div>
         <div class="training-options seer-lookup-results"></div>`;
     const query = selector => host.querySelector(selector);
     const input = query("input[type=search]"), results = query(".training-options"), status = query("[role=status]");
     const progress = query("[data-progress]"), sort = query("[data-pet-sort]");
+    const clear = query(".training-picker-clear"), reset = query("[data-pet-reset-filters]");
+    const awakenable = query("[data-pet-awakenable]");
+    function syncFilterReset() { reset.hidden = category === "all" && !typeId && !progress.checked && !awakenable.checked; }
+    function setStatus(text, state = "results") { status.textContent = text; status.dataset.pickerState = state; }
+    function syncSearch() { clear.hidden = !input.value; }
+    clear.addEventListener("click", () => {
+        composing = false;
+        input.value = "";
+        syncSearch();
+        input.focus();
+        refresh();
+    });
     let version = 0, category = "all", typeId = null, composing = false, settingsPromise, baseType = "", catalog = [];
     let index, types, matches = [], shown = 0;
     function updateTypeTrigger() {
@@ -62,11 +82,22 @@ export function initTrainingPetPicker(dialog,{repository,fetchCached,traditional
         if (!append) results.replaceChildren();
         for (const pet of pets) {
             const button = createPetResultButton(pet,types,traditional,{showAdvance:true});
+            button.title = button.querySelector(".seer-lookup-result-name").textContent;
+            if (Number(getPet?.()?.id) === Number(pet.id)) {
+                button.setAttribute("aria-current", "true");
+                const meta = document.createElement("span"), current = document.createElement("small");
+                meta.className = "training-picker-option-meta";
+                current.className = "training-picker-current";
+                current.textContent = "使用中";
+                current.setAttribute("aria-hidden", "true");
+                meta.append(button.querySelector(".seer-lookup-result-id"), current);
+                button.append(meta);
+            }
             results.append(button);
             button.addEventListener("click",async () => {
                 const session = getDialogSession(dialog);
                 if (!session) return;
-                const request = ++version; button.disabled = true; status.textContent = "正在載入精靈資料…";
+                const request = ++version; button.disabled = true; setStatus("正在載入精靈資料…", "loading");
                 const isCurrent = () => request === version && session === getDialogSession(dialog);
 
                 try {
@@ -75,7 +106,7 @@ export function initTrainingPetPicker(dialog,{repository,fetchCached,traditional
                     onChoose(record);
                     closeDialog(dialog);
                 } catch {
-                    if (isCurrent()) status.textContent = "精靈資料載入失敗，請重新選擇。";
+                    if (isCurrent()) setStatus("精靈資料載入失敗，請重新選擇。", "error");
                 } finally {
                     button.disabled = false;
                 }
@@ -148,14 +179,16 @@ export function initTrainingPetPicker(dialog,{repository,fetchCached,traditional
             results.append(more);
             observer.observe(more);
         }
-        status.textContent = matches.length ? `共 ${matches.length} 隻精靈 · 已顯示 ${shown} 隻` : "找不到符合條件的精靈，請調整搜尋或篩選條件。";
+        setStatus(matches.length ? `共 ${matches.length.toLocaleString("zh-Hant")} 隻精靈（已顯示 ${shown} 隻）`
+            : "找不到符合條件的精靈，請調整搜尋或篩選。", matches.length ? "results" : "empty");
     }
     more.addEventListener("click", showMore);
     async function refresh(submit = false) {
         const request = ++version, term = input.value.trim();
         const current = () => request === version && getDialogSession(dialog);
         observer.disconnect();
-        if (!index) status.textContent = "正在載入精靈目錄…";
+        syncFilterReset();
+        if (!index) setStatus("正在載入精靈目錄…", "loading");
         try {
             if (!index) {
                 const [pets, combinations] = await Promise.all([
@@ -171,14 +204,15 @@ export function initTrainingPetPicker(dialog,{repository,fetchCached,traditional
             let pets = index(term);
             // Allow a newly released pet to be found before the snapshot updates.
             if (submit && term && !pets.length) {
-                status.textContent = "正在查詢最新精靈…";
+                setStatus("正在查詢最新精靈…", "loading");
                 pets = (await searchTrainingPets(term, {fetchCached, simplified})).records;
             }
             const value = await settings();
             if (!current()) return;
             const filter = {category, typeId};
             matches = pets.filter(pet => matchesPetTypeFilter(pet, filter, catalog)
-                && matchesEditionPetProgress(pet, value));
+                && matchesEditionPetProgress(pet, value)
+                && (!awakenable.checked || pet.advance?.id != null));
             if (sort.value !== "match") matches = sortPetResults(matches, sort.value, traditional);
             shown = results.scrollTop = 0;
             results.hidden = !matches.length;
@@ -186,12 +220,31 @@ export function initTrainingPetPicker(dialog,{repository,fetchCached,traditional
         } catch (error) {
             if (!current()) return;
             results.replaceChildren();
-            status.textContent = /404/.test(error.message) ? "找不到此編號的精靈。" : "精靈資料載入失敗，請按搜尋重試。";
+            results.hidden = true;
+            const notFound = /404/.test(error.message);
+            setStatus(notFound ? "找不到此編號的精靈。" : "精靈資料載入失敗，請按搜尋重試。", notFound ? "empty" : "error");
         }
     }
     bindEditionProgressToggle(progress, () => { if (getDialogSession(dialog)) refresh(); });
+    awakenable.addEventListener("change", () => refresh());
+    reset.addEventListener("click", () => {
+        category = "all";
+        typeId = null;
+        baseType = typeSearch.value = "";
+        awakenable.checked = false;
+        updateTypeTrigger();
+        query("[data-type-open]").focus();
+        if (progress.checked) {
+            progress.checked = false;
+            progress.dispatchEvent(new Event("change", { bubbles:true }));
+        } else refresh();
+    });
     sort.addEventListener("change", () => refresh());
-    input.addEventListener("input", () => { if (!composing) refresh(); });
+    input.addEventListener("input", () => { syncSearch(); if (!composing) refresh(); });
+    input.addEventListener("keydown", event => {
+        if (event.key !== "Escape" || composing || event.isComposing) return;
+        event.preventDefault(); closeDialog(dialog);
+    });
     input.addEventListener("compositionstart", () => { composing = true; version++; });
     input.addEventListener("compositionend", () => { composing = false; refresh(); });
     host.querySelector("form").addEventListener("submit", event => {
@@ -205,5 +258,5 @@ export function initTrainingPetPicker(dialog,{repository,fetchCached,traditional
         observer.disconnect();
         if (typeDialog.open) closeDialog(typeDialog);
     });
-    return {open: () => refresh()};
+    return {open: () => { syncSearch(); return refresh(); }};
 }

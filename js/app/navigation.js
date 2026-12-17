@@ -172,7 +172,10 @@ export function createNavigation(options) {
 
                 if (url.searchParams.get("tab") !== routeName) url.searchParams.delete("id");
 
-                if (routeName !== "training") url.searchParams.delete("build");
+                if (routeName !== "training") {
+                    url.searchParams.delete("build");
+                    if (url.searchParams.get("tab") === "training") url.searchParams.delete("pet");
+                }
                 if (routeName !== "abnormal") url.searchParams.delete("abnormal");
                 if (routeName === "competitive") {
                     url.searchParams.set("server", normalizeCompetitiveServer(url.searchParams.get("server")));
@@ -224,6 +227,7 @@ export function createNavigation(options) {
                 if (tab === "suit") void seerSuits.searchById(id);
             }
             if (tab === "training" && params.has("build")) seerTraining.restoreBuild(params.get("build"));
+            else if (tab === "training" && params.has("pet")) seerTraining.restorePet(params.get("pet"));
             else seerTraining?.cancelRestore?.();
         });
     }

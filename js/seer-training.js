@@ -1,4 +1,5 @@
 import { hasAdvanceStats } from "./data/pet-advance.js";
+import { createTrainingPetEntry } from "./training/pet-entry.js";
 import {getSharedLookupRepository} from "./lookup/repository.js";
 import { createArtworkProgress } from "./shared/art-progress.js";
 import { openDialog, closeDialog } from "./shared/dialog-motion.js";
@@ -182,12 +183,12 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     petDialog.innerHTML = `<div class="training-dialog-heading"><div><h3 id="training-pet-dialog-title">選擇精靈</h3><p>搜尋名稱或 ID，選擇要培養的精靈。</p></div><button type="button" class="seer-pet-info-close" data-pet-dialog-close aria-label="關閉精靈選擇">×</button></div><div data-training-pet-picker></div>`;
     root.append(petDialog);
     let petInvoker;
-    const openPet = event => { petInvoker = event.currentTarget; openDialog(petDialog); petPicker.open(); petDialog.querySelector("input[type=search]").focus(); };
+    const openPet = event => { petInvoker = event.currentTarget; openDialog(petDialog); petPicker.open(); if (!matchMedia("(pointer: coarse)").matches) petDialog.querySelector("input[type=search]").focus(); };
     query("[data-art-placeholder]").addEventListener("click",openPet);
     query("[data-pet-select]").addEventListener("click",openPet);
     query("[data-pet-dialog-close]").addEventListener("click",() => closeDialog(petDialog));
     petDialog.addEventListener("close",() => { const target = petInvoker?.hidden ? query("[data-pet-select]") : petInvoker; target?.focus({preventScroll:true}); });
-    const choiceWindows = initTrainingSelectors(root,{fetchJson:fetchCached,fetchSkins:repository.fetchSeerSkinCatalog,traditional,simplified,getPet:() => selected.get("pet"),onSuit:record => choose("suit",record),onSkin:skin => { selectedSkin = skin; updateAppearance(); },images});
+    const choiceWindows = initTrainingSelectors(root,{fetchJson:fetchCached,fetchSkins:repository.fetchSeerSkinCatalog,traditional,simplified,getPet:() => selected.get("pet"),getSkin:() => selectedSkin,onSuit:record => choose("suit",record),onSkin:skin => { selectedSkin = skin; updateAppearance(); },images});
     query("[data-suit-select]").addEventListener("click",event => choiceWindows.open("suit",event.currentTarget));
     query("[data-skin-select]").addEventListener("click",event => choiceWindows.open("skin",event.currentTarget));
     query("[data-suit-remove]").addEventListener("click",() => { selected.delete("suit"); suitEyeVersion++; eyeState = "free"; equipmentPickers.setAvailability("eye",true,""); query("[data-suit-select]").textContent = "選擇套裝 ›"; query("[data-suit-remove]").hidden = true; query('[data-effect="suit"]').textContent = ""; recalculate(); });
@@ -195,7 +196,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     const {renderMintSlot} = createTrainingMintmarkPicker({root, query, selected, name, traditional, simplified, choose, recalculate, bindEditionProgressToggle, fetchSeerJson});
     const clearPet = () => { query("[data-pet-select]").hidden = true; petVersion++; advancedStats = null; selectedSkin = null; query("[data-skin-select]").disabled = true; query("[data-appearance-name]").textContent = "原始外觀"; query(".training-pet").hidden = true; query("[data-race-picker]").hidden = true; query("[data-race-status]").textContent = ""; query("[data-race-retry]").hidden = true; query("[data-race-mode]").value = "normal"; trainingArtworkProgress.hide(); images.clear(query("[data-training-art]")); images.clear(query(".training-pet img")); query("[data-art-placeholder]").hidden = false; placeholderLabel.textContent = emptyPetLabel; renderRace(); };
     query("[data-pet-clear]").addEventListener("click",() => { selected.delete("pet"); clearPet(); recalculate(); });
-    const petPicker = initTrainingPetPicker(petDialog,{repository,fetchCached,traditional,simplified,bindEditionProgressToggle,onChoose:record => choose("pet",record)});
+    const petPicker = initTrainingPetPicker(petDialog,{repository,fetchCached,traditional,simplified,bindEditionProgressToggle,getPet:() => selected.get("pet"),onChoose:record => choose("pet",record)});
     const equipmentPickers = initTrainingSearchPickers({root, query, selected, name, simplified, fetchCached, choose, recalculate, description:(record,id) => traditional(description(record,id))});
     initEquipmentPresets(root,{fetchCached,apply:async (records,active) => {
         const suit = records.find(([id]) => id === "suit")?.[1];
@@ -322,10 +323,16 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
             } finally { restoring = false; }
         }
     });
-    // User edits supersede a pending URL restore, including selections in dialogs.
-    root.addEventListener("input",event => { if (!restoring && event.isTrusted) restorer.cancel(); },true);
-    root.addEventListener("change",event => { if (!restoring && event.isTrusted) restorer.cancel(); },true);
-    root.addEventListener("click",event => { if (!restoring && event.isTrusted) restorer.cancel(); },true);
+    const petEntry = createTrainingPetEntry({
+        fetchPet: repository.fetchSeerPetInfo,
+        selectPet: pet => { if (Number(selected.get("pet")?.id) !== Number(pet.id)) choose("pet", pet); },
+        onStatus: feedback
+    });
+    function cancelRestore() { petEntry.cancel(); restorer.cancel(); }
+    // User edits supersede pending URL presets, including selections in dialogs.
+    for (const type of ["input", "change", "click"]) {
+        root.addEventListener(type, event => { if (!restoring && event.isTrusted) cancelRestore(); }, true);
+    }
     query("[data-share-config]").addEventListener("click",async () => {
         try {
             recalculate();
@@ -337,6 +344,11 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         } catch(error) { feedback(`無法分享配置：${error.message}`); }
     });
     root.querySelectorAll("dialog").forEach(enableDialogBackdropClose);
-    return {load, restoreBuild:encoded => restorer.restore(encoded), cancelRestore:() => restorer.cancel()};
+    return {
+        load,
+        restoreBuild: encoded => { petEntry.cancel(); return restorer.restore(encoded); },
+        restorePet: id => { restorer.cancel(); return petEntry.restore(id); },
+        cancelRestore
+    };
 
 }

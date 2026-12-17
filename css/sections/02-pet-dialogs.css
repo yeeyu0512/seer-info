@@ -1682,6 +1682,9 @@
     .seer-pet-info-wiki-button:hover { color: var(--night-accent, #006879); background: var(--night-accent-bg, #def4f6); }
     #seer-pet-info-skins { color: white; background: #007b8d; border-color: transparent; }
     #seer-pet-info-skins:hover { background: #006675; }
+    #seer-pet-info-training { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; font-weight: 700; text-decoration: none; }
+    #seer-pet-info-training[hidden] { display: none; }
+    #seer-pet-info-training:focus-visible { outline: 2px solid var(--night-accent, #006879); outline-offset: 2px; }
     .seer-pet-info {
         flex: 1 1 auto;
         display: grid;

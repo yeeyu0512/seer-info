@@ -1,4 +1,5 @@
 import { hasAdvanceStats } from "../data/pet-advance.js";
+import { petSkinOwnerId } from "../lookup/pet-forms.js";
 import { TRAINING_STATS, calculateTraining, trainingModes } from "../seer-training-core.js";
 import { trainingSource, trainingDescription } from "./model.js";
 import { mintmarkFinalStats } from "../seer-mintmark-stats.js";
@@ -59,7 +60,7 @@ export async function resolveShareConfig(config,{fetchCached,suitHasEye,reposito
         get("pet",config.pet),get("pet_skin",config.skin),get("nature",config.nature),get("suit",config.suit),get("equip",config.eye),get("title",config.title),...config.mint.map(id => get("mintmark",id))
     ]);
     if (!pet.base_stats || keys.some(key => !Number.isFinite(pet.base_stats[key]))) fail("精靈種族值不完整。");
-    if (skin && Number(skin.pet?.id) !== pet.id) fail("皮膚不屬於此精靈。");
+    if (skin && String(skin.pet?.id) !== petSkinOwnerId(pet.id)) fail("皮膚不屬於此精靈。");
     if (eye && Number(eye.part_type?.id) !== 1) fail("所選裝備不是目鏡。");
     const includedEye = suit ? await suitHasEye(suit) : false;
     if (includedEye && eye) fail("套裝已包含目鏡，無法另外裝備目鏡。");

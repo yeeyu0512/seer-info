@@ -86,3 +86,17 @@ test("shared training restores embedded advance stats without an advance request
     const restored = await resolveShareConfig(config(),dependencies(data));
     assert.deepEqual(restored.advance,data["pet/1"].advance);
 });
+
+test("related SP form restores the original form's skin without changing its own pet or stats", async () => {
+    const data = records();
+    data["pet/3311"] = {id:3311,name:"聖光靈神",base_stats:stats(100)};
+    data["pet/13311"] = {id:13311,name:"聖光靈神SP",base_stats:stats(120)};
+    data["pet_skin/2"] = {id:2,name:"原型態皮膚",pet:{id:3311}};
+    const build = {...config(),mint:[null,null,null],suit:null,eye:null,title:null,awakened:false};
+    for (const id of [3311,13311]) {
+        const resolved = await resolveShareConfig({...build,pet:id},dependencies(data));
+        assert.deepEqual(resolved.pet,data[`pet/${id}`]);
+        assert.deepEqual(resolved.skin,data["pet_skin/2"]);
+    }
+    await assert.rejects(resolveShareConfig(build,dependencies(data)),/皮膚不屬於此精靈/);
+});

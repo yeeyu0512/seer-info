@@ -1,3 +1,4 @@
+import { trainingPetHref } from "./training/pet-entry.js";
 import { createArtworkProgress } from "./shared/art-progress.js";
 import { createSkinGallery } from "./lookup/skin-gallery.js";
 import { loadSkinImage, cancelSkinImage, loadMonsterImage, monsterImageUrl } from "./lookup/skin-image.js";
@@ -131,6 +132,7 @@ export function initSeerLookup(dependencies) {
     const seerPetInfoAvatar = document.getElementById("seer-pet-info-avatar");
     const seerPetInfoMeta = document.getElementById("seer-pet-info-meta");
     const seerPetInfoSkinsButton = document.getElementById("seer-pet-info-skins");
+    const seerPetInfoTraining = document.getElementById("seer-pet-info-training");
     const seerPetInfoFormButton = document.getElementById("seer-pet-info-form");
 
     const seerPetInfoRetry = document.getElementById("seer-pet-info-retry");
@@ -677,9 +679,18 @@ export function initSeerLookup(dependencies) {
         setupDialogArt(dialogPetId);
     }
 
+    function updateTrainingAction(pet) {
+        if (!seerPetInfoTraining) return;
+        const href = String(pet?.id) === dialogPetId ? trainingPetHref(pet) : null;
+        seerPetInfoTraining.hidden = !href;
+        if (href) seerPetInfoTraining.setAttribute("href", href);
+        else seerPetInfoTraining.removeAttribute("href");
+    }
+
     function setDialogPet(pet, form) {
         dialogPetId = String(pet.id);
         dialogPetData = pet;
+        updateTrainingAction(null);
         dialogInfoUrl = `https://wiki.biligame.com/seer/${encodeURI(`精灵:${dialogPetId}`)}`;
         seerPetInfoRetry.hidden = true;
         updateDialogPetActions(form);
@@ -1261,6 +1272,7 @@ export function initSeerLookup(dependencies) {
                     // Let skill and soulmark requests start before optional skin work.
                     setTimeout(() => { if (isCurrent()) void startDialogSkins(); }, 0);
                     dialogPetData = details;
+                    updateTrainingAction(details);
                     const type = getElementTypeCombinations().find(entry => entry.id === Number(details.type?.id));
                     if (type) knownType = { id: type.id, name: convertToTraditionalChinese(type.name) };
                     view = beginSeerPetInfoSections(details, knownType);

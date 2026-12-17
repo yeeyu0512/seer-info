@@ -1,4 +1,5 @@
 import { openDialog, closeDialog } from "./shared/dialog-motion.js";
+import { petSkinOwnerId } from "./lookup/pet-forms.js";
 const API = "https://api.seerapi.com/v1/";
 import { COMMON_SUIT_IDS as COMMON_SUITS } from "./data/suit-catalog.js";
 
@@ -23,25 +24,50 @@ export async function fetchTrainingChoices(resource, fetchJson) {
     return [...records.values()];
 }
 
-export function initTrainingSelectors(root,{fetchJson,fetchSkins,traditional,simplified,getPet,onSuit,onSkin,images}) {
+export function initTrainingSelectors(root,{fetchJson,fetchSkins,traditional,simplified,getPet,getSkin,onSuit,onSkin,images}) {
     const dialog = document.createElement("dialog"); dialog.className = "training-mint-dialog training-choice-dialog";
     dialog.setAttribute("aria-labelledby","training-choice-title");
-    dialog.innerHTML = `<div class="training-dialog-heading"><div><h3 id="training-choice-title"></h3><p data-choice-caption></p></div><button type="button" class="seer-pet-info-close" data-choice-close aria-label="關閉選擇視窗">×</button></div><div class="training-choice-filters"><input type="search" aria-label="搜尋選項" placeholder="名稱或 ID…"><select aria-label="套裝類型"><option value="all">全部套裝</option><option value="common">常用套裝</option><option value="bonus">能力套裝</option><option value="appearance">炫酷套裝</option></select></div><p data-choice-status role="status"></p><button type="button" data-choice-retry hidden>重新載入</button><div class="training-choice-grid"></div><nav class="training-dialog-pagination" aria-label="選擇分頁"><button type="button" data-choice-prev>上一頁</button><span></span><button type="button" data-choice-next>下一頁</button></nav>`;
+    dialog.innerHTML = `<div class="training-dialog-heading"><div><h3 id="training-choice-title"></h3><p data-choice-caption></p></div><button type="button" class="seer-pet-info-close" data-choice-close aria-label="關閉選擇視窗">×</button></div><div class="training-choice-filters"><div class="training-picker-searchbox"><svg class="training-picker-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25"/><path d="m15.2 15.2 4.2 4.2"/></svg><input type="search" aria-label="搜尋選項" placeholder="名稱或 ID…" autocomplete="off"><button type="button" class="training-picker-clear" aria-label="清除搜尋" hidden>×</button></div><select aria-label="套裝類型"><option value="all">全部套裝</option><option value="common">常用套裝</option><option value="bonus">能力套裝</option><option value="appearance">炫酷套裝</option></select></div><p data-choice-status role="status"></p><button type="button" data-choice-retry hidden>重新載入</button><div class="training-choice-grid"></div><nav class="training-dialog-pagination" aria-label="選擇分頁"><button type="button" data-choice-prev>上一頁</button><span></span><button type="button" data-choice-next>下一頁</button></nav>`;
     root.append(dialog);
     const query = selector => dialog.querySelector(selector), search = query("input"), type = query("select"), grid = query(".training-choice-grid");
-    const catalogs = new Map(); let kind, page = 1, invoker, version = 0;
+    const catalogs = new Map(), loaded = new Map();
+    const status = query("[data-choice-status]"), pagination = query("nav"), clear = query(".training-picker-clear");
+    let kind, page = 1, invoker, version = 0, composing = false;
+    function setStatus(message, state = "results") { status.textContent = message; status.dataset.pickerState = state; }
+    function syncSearch() { clear.hidden = kind !== "skin" || !search.value; }
+    function markCurrent(button) {
+        button.setAttribute("aria-current", "true");
+        const marker = document.createElement("small");
+        marker.className = "training-picker-current";
+        marker.textContent = "使用中";
+        marker.setAttribute("aria-hidden", "true");
+        button.append(marker);
+    }
+    function clearGrid() {
+        for (const image of grid.querySelectorAll("img")) images.clear(image);
+        grid.replaceChildren();
+    }
     function render(records) {
         const term = simplified(search.value.trim()).toLocaleLowerCase();
-        const pet = getPet();
-        const filtered = records.filter(record => kind !== "skin" || Number(record.pet?.id) === pet?.id)
+        const owner = kind === "skin" ? petSkinOwnerId(getPet()?.id) : null;
+        const filtered = records.filter(record => kind !== "skin" || String(record.pet?.id) === owner)
             .filter(record => !term || String(record.id).includes(term) || record.name.toLocaleLowerCase().includes(term))
             .filter(record => kind !== "suit" || type.value === "all" || (type.value === "common" ? COMMON_SUITS.has(record.id) : type.value === "bonus" ? !!record.bonus : !record.bonus))
             .sort((a,b) => b.id-a.id);
         const pages = Math.max(1,Math.ceil(filtered.length/8)); page = Math.min(page,pages);
-        query("[data-choice-status]").textContent = `${filtered.length} ${kind === "skin" ? "款關聯皮膚 · 僅切換外觀，培養設定保持不變" : "套套裝 · 按編號由新到舊"}`;
-        grid.replaceChildren();
+        if (kind === "skin") {
+            setStatus(filtered.length ? `${filtered.length} 款${term ? "符合的皮膚" : "關聯皮膚"}`
+                : term ? "沒有符合的皮膚，請試試其他關鍵字。" : "這隻精靈目前沒有關聯皮膚。",
+                filtered.length ? "results" : "empty");
+        } else setStatus(`${filtered.length} 套套裝 · 按編號由新到舊`);
+        clearGrid();
+        grid.scrollTop = 0;
         if (kind === "skin" && page === 1) {
-            const original = document.createElement("button"); original.type = "button"; original.className = "training-choice-card training-original-skin"; original.textContent = "原始外觀";
+            const original = document.createElement("button");
+            original.type = "button";
+            original.className = "training-choice-card training-original-skin";
+            original.innerHTML = `<span class="training-picker-art-placeholder"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-4.5-4.5a1.4 1.4 0 0 0-2 0L7 18"/></svg></span><span class="training-picker-skin-info"><strong>原始外觀</strong><small>使用精靈原本的立繪</small></span>`;
+            if (!getSkin?.()) markCurrent(original);
             original.addEventListener("click",() => { onSkin(null); closeDialog(dialog); }); grid.append(original);
         }
         for (const record of filtered.slice((page-1)*8,page*8)) {
@@ -50,33 +76,73 @@ export function initTrainingSelectors(root,{fetchJson,fetchSkins,traditional,sim
             title.textContent = traditional(record.name); meta.textContent = `#${record.id}${kind === "suit" ? ` · ${record.bonus ? "能力套裝" : "炫酷套裝"}` : ""}`;
             info.append(title,meta);
             if (kind === "suit") { detail.textContent = traditional(record.bonus?.desc || "無能力加成"); info.append(detail); }
-            else { const image = document.createElement("img"); image.width = image.height = 64; image.loading = "lazy"; image.alt = ""; button.append(image); button.append(info); grid.append(button); images.set(image,{id:skinImageId(record),skin:record}); }
-            button.append(info); grid.append(button);
+            else {
+                button.title = title.textContent;
+                const frame = document.createElement("span"), image = document.createElement("img");
+                frame.className = "training-picker-skin-thumb";
+                image.width = image.height = 48; image.loading = "lazy"; image.alt = "";
+                frame.append(image);
+                button.append(frame);
+                info.className = "training-picker-skin-info";
+            }
+            button.append(info);
+            if (kind === "skin" && Number(getSkin?.()?.id) === record.id) markCurrent(button);
+            grid.append(button);
+            if (kind === "skin") images.set(button.querySelector("img"), {id:skinImageId(record), skin:record});
             button.addEventListener("click",() => { if (kind === "suit") onSuit(record); else onSkin(record); closeDialog(dialog); });
         }
-        query("nav span").textContent = `${page} / ${pages}`;
+        pagination.hidden = kind === "skin" && pages === 1;
+        pagination.querySelector("span").textContent = `${page} / ${pages}`;
         query("[data-choice-prev]").disabled = page === 1; query("[data-choice-next]").disabled = page === pages;
     }
     async function load() {
         const request = ++version, resource = kind === "skin" ? "pet_skin" : "suit";
-        query("[data-choice-retry]").hidden = true; query("[data-choice-status]").textContent = "正在載入選項…";
+        query("[data-choice-retry]").hidden = true;
+        if (kind === "skin" && loaded.has(resource)) { render(loaded.get(resource)); return; }
+        if (kind === "skin") pagination.hidden = true;
+        setStatus(kind === "skin" ? "正在載入皮膚…" : "正在載入選項…", "loading");
         query("[data-choice-prev]").disabled = query("[data-choice-next]").disabled = true;
         if (!catalogs.has(resource)) {
             const pending = resource === "pet_skin" && fetchSkins ? fetchSkins() : fetchTrainingChoices(resource,fetchJson);
             catalogs.set(resource,pending.catch(error => { catalogs.delete(resource); throw error; }));
         }
-        try { const records = await catalogs.get(resource); if (request === version && dialog.open) render(records); }
-        catch(error) { if (request === version && dialog.open) { query("[data-choice-status]").textContent = "資料載入失敗，請重試。"; query("[data-choice-retry]").hidden = false; } }
+        try {
+            const records = await catalogs.get(resource);
+            if (resource === "pet_skin") loaded.set(resource, records);
+            if (request === version && dialog.open && !dialog.classList.contains("is-closing")) render(records);
+        } catch {
+            if (request === version && dialog.open && !dialog.classList.contains("is-closing")) {
+                setStatus(kind === "skin" ? "皮膚資料載入失敗，請重試。" : "資料載入失敗，請重試。", "error");
+                query("[data-choice-retry]").hidden = false;
+            }
+        }
     }
     query("[data-choice-close]").addEventListener("click",() => closeDialog(dialog));
-    dialog.addEventListener("close",() => { version++; grid.replaceChildren(); invoker?.focus({preventScroll:true}); });
-    search.addEventListener("input",() => { page = 1; load(); }); type.addEventListener("change",() => { page = 1; load(); });
+    dialog.addEventListener("close",() => {
+        if (dialog.open) return;
+        version++; composing = false; clearGrid(); invoker?.focus({preventScroll:true});
+    });
+    function searchChanged() { page = 1; syncSearch(); load(); }
+    search.addEventListener("input",() => { syncSearch(); if (!composing) searchChanged(); });
+    search.addEventListener("keydown", event => {
+        if (kind !== "skin" || event.key !== "Escape" || composing || event.isComposing) return;
+        event.preventDefault(); closeDialog(dialog);
+    });
+    search.addEventListener("compositionstart",() => { if (kind === "skin") composing = true; });
+    search.addEventListener("compositionend",() => { if (kind === "skin") { composing = false; searchChanged(); } });
+    clear.addEventListener("click",() => { search.value = ""; search.focus(); searchChanged(); });
+    type.addEventListener("change",() => { page = 1; load(); });
     query("[data-choice-prev]").addEventListener("click",() => { page--; load(); }); query("[data-choice-next]").addEventListener("click",() => { page++; load(); }); query("[data-choice-retry]").addEventListener("click",load);
     return { open(nextKind,button) {
         if (nextKind === "skin" && !getPet()) return;
-        kind = nextKind; invoker = button; page = 1; search.value = ""; type.hidden = kind !== "suit";
-        query("#training-choice-title").textContent = kind === "skin" ? `${traditional(getPet().name)} · 關聯皮膚` : "選擇套裝";
-        query("[data-choice-caption]").textContent = kind === "skin" ? "替精靈換上喜歡的外觀。" : "選擇套裝，查看效果並套用能力加成。";
-        grid.replaceChildren(); openDialog(dialog); search.focus(); load();
+        kind = nextKind; dialog.dataset.choiceKind = kind; invoker = button; page = 1;
+        search.value = ""; type.hidden = kind !== "suit"; syncSearch();
+        search.setAttribute("aria-label", kind === "skin" ? "皮膚名稱或編號" : "搜尋選項");
+        search.placeholder = kind === "skin" ? "搜尋皮膚名稱或編號" : "名稱或 ID…";
+        query("#training-choice-title").textContent = kind === "skin" ? "選擇皮膚" : "選擇套裝";
+        query("[data-choice-caption]").textContent = kind === "skin" ? `${traditional(getPet().name)}：更換外觀不會影響培養設定。` : "選擇套裝，查看效果並套用能力加成。";
+        clearGrid(); openDialog(dialog);
+        if (kind !== "skin" || !matchMedia("(pointer: coarse)").matches) search.focus();
+        load();
     } };
 }
