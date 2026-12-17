@@ -1,3 +1,4 @@
+import { createWeeklyBadgeMarker } from "../shared/weekly-badge.js";
 import { skillLearningLabel } from "../shared/skill-learning.js";
 import { createTermRenderer } from "../lookup/glossary.js";
 import { skillSnapshot } from "../data/skill-snapshot.js";
@@ -64,6 +65,7 @@ export function initEffectLookup({ convertToTraditionalChinese: tw = String, con
     const params = new URLSearchParams(location.search);
     let byPet = params.get("view") === "pets", manifest, names;
     let skills = [], rows = [], shown = 0;
+    const markNewSkill = createWeeklyBadgeMarker("skills");
 
     function petLink(id, subtitle) {
         const button = element("button", "effect-pet");
@@ -130,6 +132,7 @@ export function initEffectLookup({ convertToTraditionalChinese: tw = String, con
         icon.onerror = () => { icon.style.visibility = "hidden"; };
         const title = element("strong", "", tw(skill.name));
         title.append(element("small", "", "#" + skill.id));
+        markNewSkill(title, skill.id, { corner: false });
         const category = { 1: "物理攻擊", 2: "特殊攻擊", 4: "屬性技能" }[skill.category];
         const stats = element("span", "skill-stats");
         for (const [label, value] of [["威力", skill.power], ["先制", skill.priority > 0 ? "+" + skill.priority : skill.priority]]) {

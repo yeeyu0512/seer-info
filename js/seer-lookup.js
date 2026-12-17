@@ -4,6 +4,7 @@ import { createSkinGallery } from "./lookup/skin-gallery.js";
 import { loadSkinImage, cancelSkinImage, loadMonsterImage, monsterImageUrl } from "./lookup/skin-image.js";
 import { findExactSkinThumbnailPet, skinImageResourceId } from "./lookup/skin-thumbnail.js";
 import { createPetResultButton } from "./lookup/pet-result.js";
+import { createWeeklyBadgeMarker } from "./shared/weekly-badge.js";
 import { createLookupBrowseController, SEER_BROWSE_PAGE_SIZE } from "./lookup/browse-controller.js";
 import { createLookupDialogs } from "./lookup/dialogs.js";
 import { typeIconUrl, skinCategoryIconUrl } from "./shared/assets.js";
@@ -62,6 +63,9 @@ export function initSeerLookup(dependencies) {
     const seerPetTypeCurrentName = document.getElementById("seer-pet-type-current-name");
     const seerLookupMessage = document.getElementById("seer-lookup-message");
     const seerLookupResults = document.getElementById("seer-lookup-results");
+    const catalogPage = document.body.dataset.page;
+    const markNewPet = catalogPage === "pet" ? createWeeklyBadgeMarker("pets") : null;
+    const markNewSkin = catalogPage === "skin" ? createWeeklyBadgeMarker("skins") : null;
     const viewSwitch = document.getElementById("pet-view-switch");
     let layoutKey = "seer.petCatalog.layout";
     function applyLayout(layout) {
@@ -958,7 +962,9 @@ export function initSeerLookup(dependencies) {
         if (!append) seerLookupResults.replaceChildren();
         pets.forEach((pet) => {
             const button = createPetResultButton(pet, typeDetailsById, convertToTraditionalChinese);
-            button.title = button.querySelector(".seer-lookup-result-name").textContent;
+            const name = button.querySelector(".seer-lookup-result-name");
+            button.title = name.textContent;
+            markNewPet?.(button.querySelector(".seer-lookup-result-thumbnail"), pet.id);
             button.addEventListener("pointerenter", event => {
                 if (event.pointerType !== "mouse" || seerLookupSection.dataset.layout !== "grid"
                     || navigator.connection?.saveData) return;
@@ -1060,6 +1066,7 @@ export function initSeerLookup(dependencies) {
             petName.textContent = `綁定精靈：${pet.name ? convertToTraditionalChinese(pet.name) : `#${pet.id}`}`;
             details.append(name, petName);
             button.title = name.textContent;
+            markNewSkin?.(visual, skin.id);
             content.append(visual, details);
             const id = document.createElement("span");
             id.className = "seer-lookup-result-id";

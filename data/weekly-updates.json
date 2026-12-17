@@ -1,0 +1,36 @@
+{
+  "schema": 3,
+  "start": "2026-12-11T02:00:00.000Z",
+  "baselineAt": "2026-12-07T11:45:34Z",
+  "baselineCommit": "46eec721b49080e1b1d3e2d02624ed8c199c7bfd",
+  "through": "2026-12-17T05:15:58Z",
+  "sourceCommit": "b71220e74d07745dc7b9ed10889a1915a37bc12f",
+  "changed": [
+    "pets",
+    "skins",
+    "skills",
+    "mintmarks"
+  ],
+  "pets": [
+    4974
+  ],
+  "skins": [
+    898,
+    897
+  ],
+  "skills": [
+    38679,
+    38678,
+    38677,
+    38676,
+    38675,
+    38674,
+    38673,
+    29539,
+    29538,
+    29537
+  ],
+  "mintmarks": [
+    42744
+  ]
+}

@@ -48,19 +48,20 @@ jobs:
       - name: Check JavaScript modules
         run: npm run check
 
-      # A failed fetch stops publication, leaving the live site untouched.
+      # Official announcements do not control publication or the game-catalog cycle.
       - name: Fetch official game announcements
+        continue-on-error: true
         run: npm run news:refresh
-
-      # Reuse the published generation if it has been fetched since Friday 18:00
-      # UTC+8. Any later run can catch up if the Friday schedule was missed.
-      - name: Prepare published mintmark data
-        env:
-          MINTMARK_REFRESH: ${{ inputs.refresh_mintmarks == true }}
-        run: node tools/prepare-mintmarks.mjs
 
       - name: Prepare complete pet catalog
         run: node tools/prepare-pet-catalog.mjs
+
+      # Refresh mintmarks early only when a verified game batch needs missing entries.
+      # Otherwise retain the regular Friday 18:00 UTC+8 and manual refresh rules.
+      - name: Prepare mintmark data and weekly catalog additions together
+        env:
+          MINTMARK_REFRESH: ${{ inputs.refresh_mintmarks == true }}
+        run: node tools/prepare-weekly-updates.mjs --sync-mintmarks
 
       - uses: actions/cache@v4
         id: effect-lookup

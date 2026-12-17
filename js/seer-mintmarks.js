@@ -1,4 +1,5 @@
 import { openDialog, closeDialog } from "./shared/dialog-motion.js";
+import { createWeeklyBadgeMarker } from "./shared/weekly-badge.js";
 import { selectMintmarks } from "./data/mintmark-catalog.js";
 import { isCatalogExcluded } from "./shared/catalog-availability.js";
 import { bindEditionProgressToggle, setEditionProgressOnly } from "./shared/edition-progress-toggle.js";
@@ -36,6 +37,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
     if (editionOnly) content.querySelector(".seal-filter-toggles").prepend(editionOnly.closest("label"));
     const status = content.querySelector(".seal-status");
     const grid = content.querySelector(".seal-grid");
+    const markNewMintmark = createWeeklyBadgeMarker("mintmarks");
     const pagination = content.querySelector(".seal-pagination");
     const retry = content.querySelector("[data-seal-retry]");
     const exportButton = content.querySelector("[data-seal-export]");
@@ -267,7 +269,11 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
             const meta = document.createElement("small");
             meta.textContent = `#${record.id} · ${TYPES[record.type?.id] || "刻印"}`;
             text.append(name, meta);
-            header.append(imageSlot(record), text);
+            const art = document.createElement("span");
+            art.className = "seal-card-art";
+            art.append(imageSlot(record));
+            markNewMintmark(art, record.id);
+            header.append(art, text);
             card.append(header);
             if (record.max_attr_value) card.append(stats(record));
             else {
