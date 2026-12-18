@@ -21,6 +21,7 @@ on:
     types: [completed]
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -86,12 +87,31 @@ jobs:
         run: |
           mkdir _site
           cp *.html favicon.ico robots.txt sitemap.xml _site/
-          cp -R css js assets data _site/
+          cp -R auth css js assets data _site/
+          for file in _site/auth/callback.{html,css,js}; do
+            if [[ ! -f "$file" || ! -s "$file" ]]; then
+              echo "::error::Missing or empty file: $file"
+              exit 1
+            fi
+          done
           mkdir -p _site/data/mintmarks
           cp tmp/mintmarks/*.json _site/data/mintmarks/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+      - name: Wait for Pages artifact to appear in this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..12}; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" \
+              --jq '.artifacts[] | select(.expired == false) | .name' | grep -qx github-pages; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::github-pages artifact unavailable after 60 seconds"
+          exit 1
       - name: Publish refreshed website
         id: deployment
         uses: actions/deploy-pages@v5
