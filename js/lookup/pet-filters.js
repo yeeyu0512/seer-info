@@ -1,3 +1,5 @@
+import { hasNumericAlias } from "../shared/pet-search.js";
+
 export function hasPetTypeFilter({ category, typeId }) {
     return typeId !== null || category !== "all";
 }
@@ -11,6 +13,8 @@ export function matchesPetTypeFilter(pet, { category, typeId }, combinations) {
 }
 
 export function matchesPetSearchQuery(pet, query, normalize) {
+    const digits = String(query || "").normalize("NFKC").trim();
+    if (/^\d+$/.test(digits)) return pet.id === Number(digits) || hasNumericAlias(pet.searchAliases, digits);
     const text = normalize(String(query || "")).trim().toLowerCase();
     return !text || [pet.name, ...(pet.searchAliases || [])].some(name =>
         normalize(String(name || "")).toLowerCase().includes(text)

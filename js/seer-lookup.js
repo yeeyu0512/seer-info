@@ -18,6 +18,8 @@ import { petSkinOwnerId, relatedPetForms } from "./lookup/pet-forms.js";
 import { createPetInfoView } from "./lookup/pet-info-view.js";
 import { loadPetInfoSections } from "./lookup/pet-info-loader.js";
 import { createSoulmarkImageResolver } from "./lookup/wiki.js";
+import { loadPetAliases } from "./data/pet-catalog-snapshot.js";
+import { hasNumericAlias } from "./shared/pet-search.js";
 import { hasPetTypeFilter, matchesPetTypeFilter, matchesPetSearchQuery } from "./lookup/pet-filters.js";
 import { initSortPicker } from "./lookup/sort-picker.js";
 
@@ -265,9 +267,9 @@ export function initSeerLookup(dependencies) {
         }
         seerLookupTitle.textContent = isSkinMode ? "皮膚圖鑑" : "精靈圖鑑";
         if (!isSkinMode) {
-            seerLookupDescription.textContent = "輸入精靈 ID 或中文名稱，即可瀏覽相關結果。";
+            seerLookupDescription.textContent = "輸入精靈 ID、名稱或別名，即可瀏覽相關結果。";
             seerLookupInputLabel.textContent = "精靈 ID／名稱";
-            seerLookupIdInput.placeholder = "例如：5000 或 聖靈譜尼";
+            seerLookupIdInput.placeholder = "搜尋精靈名稱、別名或編號";
         }
         seerLookupResults.setAttribute("aria-label", isSkinMode ? "皮膚搜尋結果" : "精靈搜尋結果");
         seerLookupIllustrationTitle.textContent = isSkinMode ? "皮膚立繪預覽" : "立繪預覽";
@@ -474,7 +476,7 @@ export function initSeerLookup(dependencies) {
         clearSeerLookupResult();
     }
 
-    function startSeerPetLookup(query, openInfoWhenLoaded = false, infoModalOpener = null, revealPreview = false) {
+    async function startSeerPetLookup(query, { revealPreview = false, idOnly = false } = {}) {
         if (!query) {
             scheduleSeerPetLookup();
             return;
@@ -487,9 +489,15 @@ export function initSeerLookup(dependencies) {
         clearSeerBrowseSentinel();
         resetSeerPetInfo();
         const requestId = ++seerLookupRequestId;
-        if (seerLookupMode === "pet" && !/^\d+$/.test(query)) {
-            void startSeerPetTypeFilter(requestId);
-            return;
+        if (seerLookupMode === "pet" && !idOnly) {
+            query = query.normalize("NFKC");
+            if (!/^\d+$/.test(query)) return startSeerPetTypeFilter(requestId);
+            const entries = await loadPetAliases();
+            if (requestId !== seerLookupRequestId) return;
+            if (Object.entries(entries ?? {}).some(([id, entry]) =>
+                Number(id) !== Number(query) && hasNumericAlias(entry?.aliases, query))) {
+                return startSeerPetTypeFilter(requestId);
+            }
         }
         const direct = /^\d+$/.test(query) && (seerLookupMode === "pet" || seerSkinSearchMode === "skin");
         seerLookupSection.toggleAttribute("data-loading-id", direct);
@@ -497,9 +505,6 @@ export function initSeerLookup(dependencies) {
             if (requestId === seerLookupRequestId) delete seerLookupSection.dataset.loadingId;
         }).then(() => {
             if (revealPreview && requestId === seerLookupRequestId && currentSeerPetData && seerLookupMode === "pet") revealMobilePetPreview();
-            if (openInfoWhenLoaded && requestId === seerLookupRequestId && currentSeerPetData) {
-                showSeerPetInfo(currentSeerPetData, infoModalOpener, true);
-            }
         });
     }
 
@@ -1545,7 +1550,7 @@ export function initSeerLookup(dependencies) {
             void startLatestSeerBrowse(++seerLookupRequestId);
             return;
         }
-        startSeerPetLookup(seerLookupIdInput.value.trim(), false, null, true);
+        startSeerPetLookup(seerLookupIdInput.value.trim(), { revealPreview: true });
     });
     seerPetTypeCategoryButtons.forEach((button) => {
         button.addEventListener("click", () => {
@@ -1741,7 +1746,7 @@ export function initSeerLookup(dependencies) {
             if (!/^[1-9][0-9]{0,9}$/.test(id)) return;
             setSeerLookupMode('pet');
             seerLookupIdInput.value = id;
-            startSeerPetLookup(id);
+            startSeerPetLookup(id, { idOnly: true });
         },
         searchSkinById: (skinId) => {
             const id = String(skinId || '').trim();

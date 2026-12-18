@@ -1,4 +1,4 @@
-import { normalizePetQuery } from "../shared/pet-search.js";
+import { hasNumericAlias, normalizePetQuery } from "../shared/pet-search.js";
 export { normalizePetQuery, searchPets as searchTrainingPets } from "../shared/pet-search.js";
 
 // Build once per picker. Converting every name on each keystroke is expensive.
@@ -8,7 +8,11 @@ export function createTrainingPetIndex(pets, simplified) {
     return term => {
         const text = term.normalize("NFKC").trim();
         if (!text) return pets;
-        if (/^\d+$/.test(text)) return pets.filter(pet => pet.id === Number(text));
+        if (/^\d+$/.test(text)) {
+            const id = Number(text);
+            return pets.filter(pet => pet.id === id || hasNumericAlias(pet.searchAliases, text))
+                .sort((a, b) => Number(b.id === id) - Number(a.id === id));
+        }
         const parts = text.split(/[\s·・•．.\-—_]+/).filter(Boolean).map(part => normalizePetQuery(part, simplified));
         if (!parts.length) return [];
         const exact = [], partial = [], needle = parts.join("");

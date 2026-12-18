@@ -114,6 +114,33 @@ export function previewPetData() {
 
 export async function loadPublishedPetCatalog(signal, reload = false) {
     if (preview && reload) pending = undefined;
-    if (preview) return (await previewPetData()).catalog;
-    return (await readCatalog(localBase, signal ?? AbortSignal.timeout(8000), reload ? 'reload' : 'no-cache')).catalog;
+    const [{ catalog }, aliases] = await Promise.all([
+        preview ? previewPetData() : readCatalog(localBase, signal ?? AbortSignal.timeout(8000), reload ? 'reload' : 'no-cache'),
+        loadPetAliases()
+    ]);
+    return withPetAliases(catalog, aliases);
+}
+
+let aliasRequest;
+export function loadPetAliases() {
+    return aliasRequest ??= fetch(new URL('pet-aliases.json', localBase), {
+        cache: 'no-cache', signal: previewTimeout(3000)
+    }).then(response => {
+        if (!response.ok) throw Error(String(response.status));
+        return response.json();
+    }).catch(error => {
+        aliasRequest = undefined;
+        console.warn('精靈別名載入失敗，仍可搜尋正式名稱與編號。', error);
+        return null;
+    });
+}
+
+export function withPetAliases(catalog, aliases) {
+    if (!aliases) return catalog;
+    const pets = catalog.pets.map(pet => {
+        const names = aliases[pet.id]?.aliases;
+        if (!Array.isArray(names)) return pet;
+        return { ...pet, searchAliases: [...new Set([...(pet.searchAliases ?? []), ...names.filter(validName)])] };
+    });
+    return { ...catalog, pets };
 }

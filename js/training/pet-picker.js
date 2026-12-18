@@ -13,7 +13,7 @@ export function initTrainingPetPicker(dialog,{repository,fetchCached,traditional
     host.innerHTML = `
         <form class="training-search">
             <div class="training-picker-searchbox"><svg class="training-picker-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25"/><path d="m15.2 15.2 4.2 4.2"/></svg>
-                <input type="search" aria-label="精靈 ID／名稱" placeholder="搜尋精靈名稱或編號" autocomplete="off"><button type="button" class="training-picker-clear" aria-label="清除搜尋" hidden>×</button>
+                <input type="search" aria-label="精靈 ID／名稱" placeholder="搜尋精靈名稱、別名或編號" autocomplete="off"><button type="button" class="training-picker-clear" aria-label="清除搜尋" hidden>×</button>
             </div>
             <button type="submit">搜尋</button>
         </form>

@@ -1,3 +1,8 @@
+export function hasNumericAlias(aliases, digits) {
+    return Array.isArray(aliases) && aliases.some(alias =>
+        typeof alias === "string" && alias.normalize("NFKC").trim() === digits);
+}
+
 export function normalizePetQuery(value, simplified) {
     return simplified(String(value).normalize("NFKC")).toLocaleLowerCase().replace(/[\s·・•．.\-—_]+/g, "");
 }
