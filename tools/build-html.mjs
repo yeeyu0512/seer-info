@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { pages, pageFile } from '../js/app/pages.js';
@@ -6,8 +7,21 @@ function source(name) {
     return readFileSync(new URL('../pages/' + name + '.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 }
 
+// Give changed modules distinct cache keys while keeping one shared instance per page.
+function snapshotImports() {
+    return [
+        'app/home', 'app/home-weekly', 'app/effect-lookup', 'lookup/repository',
+        'data/skill-snapshot', 'data/pet-catalog-snapshot', 'data/weekly-updates', 'shared/weekly-badge'
+    ].map(name => {
+        const path = './js/' + name + '.js';
+        const file = readFileSync(new URL('../' + path, import.meta.url));
+        const revision = createHash('sha256').update(file).digest('hex').slice(0, 16);
+        return '                "' + path + '": "' + path + '?v=' + revision + '",';
+    }).join('\n');
+}
+
 const catalog = ['pet', 'skin', 'mintmark', 'suit', 'effect', 'abnormal'];
-const catalogStyle = '    <link rel="stylesheet" href="./css/catalog.css?v=20261216_focus">';
+const catalogStyle = '    <link rel="stylesheet" href="./css/catalog.css?v=20261218_list_badge">';
 const tools = ['competitive', 'types', 'training', 'damage'];
 const stylesBySection = {
     11: ['types','damage'], 12: ['training'], 14: ['about'], 15: ['damage'],
@@ -43,7 +57,7 @@ export function renderIndex(page = 'home') {
     const preview = ['home', 'effect', 'competitive'].includes(page)
         ? '<template id="pet-preview-template">' + renderIndex('preview') + '</template>' : '';
     const slots = {
-        page, styles: styles(page), content, dialogs: (dialogs[page]?.() || '') + preview,
+        snapshotImports: snapshotImports(), page, styles: styles(page), content, dialogs: (dialogs[page]?.() || '') + preview,
         skipLink: page === 'privacy' ? '    <a class="privacy-skip" href="#privacy-content">跳至隱私權政策內容</a>\n' : '',
         pageStyle: page === 'download' ? '    <link rel="stylesheet" href="./css/download.css">' : page === 'privacy' ? '    <link rel="stylesheet" href="./css/privacy.css">' : page === 'effect' ? catalogStyle + '\n    <link rel="stylesheet" href="./css/effect-lookup.css?v=20261217_type_icons">' : isCatalog ? catalogStyle : page === 'result' ? '    <meta name="robots" content="noindex, follow">\n    <link rel="stylesheet" href="./css/result.css?v=20261214_catalog">' : '',
         header: components('header').replace('{{staffLogin}}', components('staff-login').trimEnd().replace(/^/gm, '                        ')),

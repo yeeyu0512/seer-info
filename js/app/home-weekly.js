@@ -101,17 +101,21 @@ function renderSkills(grid, report, converters) {
     }
 }
 
-export async function renderWeekly(grid, week, lookup) {
+export function weeklySummary({ pets, skins, mintmarks, skills }) {
+    return `本週更新了 ${pets.length}隻精靈、${skins.length}款皮膚、${mintmarks.length}個刻印、${skills.length}個技能。`;
+}
+
+export async function renderWeekly(grid, summary, lookup, date) {
     const now = new Date();
     observers.get(grid)?.disconnect();
-    week.textContent = "";
     const report = await readWeeklyReport(now);
     if (!report) {
-        grid.textContent = "本週更新資料尚未取得，請切回陸服重試。";
+        summary.textContent = grid.textContent = "本週更新資料尚未取得，請切回陸服重試。";
         return;
     }
-    week.dateTime = report.start;
-    week.textContent = report.start.slice(5, 10).replace("-", "/") + " 起";
+    date.dateTime = report.start;
+    date.textContent = report.start.slice(5, 10).replace("-", "/");
+    summary.textContent = weeklySummary(report);
     if (!report.pets.length && !report.skins.length && !report.mintmarks.length && !report.skills.length) {
         grid.textContent = "本週沒有新增精靈、皮膚、刻印或技能。";
         return;
@@ -162,9 +166,6 @@ export async function renderWeekly(grid, week, lookup) {
         }
     }
     if (report.skills.length) {
-        const heading = document.createElement("h3");
-        heading.textContent = "本週新技能（" + report.skills.length + "）";
-        grid.append(heading);
         renderSkills(grid, report, converters);
     }
 }

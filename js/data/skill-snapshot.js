@@ -7,6 +7,8 @@ export function createSkillSnapshot(read) {
     return {
         refresh() { generation = createGeneration(read, true); },
         manifest: () => generation.manifest(),
+        // Older cached catalog pages still request individual files.
+        shard: id => generation.shard(id),
         catalog: pets => generation.catalog(pets),
         detail: id => generation.detail(id),
         soulmark: id => generation.soulmark(id),
@@ -95,7 +97,7 @@ function createGeneration(read, reload = false) {
         return [record?.desc, record?.analyze_desc, record?.desc_formatting_adjustment]
             .some(text => typeof text === "string" && text.trim()) ? record : null;
     }
-    return { manifest, catalog, detail, soulmark, pet };
+    return { manifest, shard, catalog, detail, soulmark, pet };
 }
 
 export const skillSnapshot = createSkillSnapshot(async (path, reload) => {

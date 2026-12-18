@@ -1,3 +1,5 @@
+import { renderIndex } from '../tools/build-html.mjs';
+import { readFileSync } from 'node:fs';
 import { skillLearningLabel } from "../js/shared/skill-learning.js";
 import { createSkillSnapshot } from "../js/data/skill-snapshot.js";
 import { loadSkill } from "../js/lookup/skill-cache.js";
@@ -123,4 +125,14 @@ test("refresh replaces the skill map without redirecting an in-flight detail to 
     assert.equal((await previous).name, "3.json?v=old");
     assert.equal((await snapshot.detail(1)).name, "4.json?v=new");
     assert.equal(calls.length, 2);
+});
+
+test("skill catalog and snapshot modules have content-versioned URLs in the page import map", () => {
+    const html = renderIndex("effect");
+    const { imports } = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+    for (const name of ["app/effect-lookup", "data/skill-snapshot", "data/pet-catalog-snapshot", "data/weekly-updates", "shared/weekly-badge"]) {
+        const path = "./js/" + name + ".js";
+        const digest = shardId(readFileSync(new URL("../" + path, import.meta.url))).slice(0, 16);
+        assert.equal(imports[path], path + "?v=" + digest);
+    }
 });

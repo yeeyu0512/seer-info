@@ -210,3 +210,9 @@ test('badges drop the previous week at Friday cutoff and retry when the new batc
     t.mock.timers.setTime(+next);
     assert.deepEqual([...(await getWeeklyNewIds()).pets], fresh.pets);
 });
+
+test('weekly summary includes empty categories', async () => {
+    const { weeklySummary } = await import('../js/app/home-weekly.js');
+    assert.equal(weeklySummary({ pets: [1, 2], skins: [3], mintmarks: [], skills: [4, 5] }).replace(/\s/g, ''),
+        '本週更新了2隻精靈、1款皮膚、0個刻印、2個技能。');
+});

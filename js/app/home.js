@@ -43,12 +43,38 @@ export function initHome({ seerLookup, activateTab }) {
     const toggle = news.querySelector(".news-switch");
     const weekly = news.querySelector("#home-weekly-list");
     const week = news.querySelector(".news-week");
+    const info = week.querySelector("button");
+    const summary = week.querySelector("#weekly-summary");
+    const date = week.querySelector("time");
+    const showSummary = open => info.setAttribute("aria-expanded", String(open));
+    let pinned = false;
+    function dismissSummary() {
+        pinned = false;
+        showSummary(false);
+    }
+    info.addEventListener("pointerenter", event => {
+        if (event.pointerType === "mouse") showSummary(true);
+    });
+    info.addEventListener("pointerleave", () => { if (!pinned) showSummary(false); });
+    info.addEventListener("focus", () => { if (info.matches(":focus-visible")) showSummary(true); });
+    info.addEventListener("blur", dismissSummary);
+    info.addEventListener("click", () => {
+        pinned = !pinned;
+        showSummary(pinned);
+    });
+    document.addEventListener("pointerdown", event => {
+        if (!week.contains(event.target)) dismissSummary();
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") dismissSummary();
+    });
     let pending, flipping = false;
     function loadWeekly() {
         if (pending || Date.now() < Number(weekly.dataset.refreshAt)) return;
-        weekly.textContent = "載入本週更新中…";
-        pending = import("./home-weekly.js").then(module => module.renderWeekly(weekly, week, seerLookup))
-            .catch(() => { weekly.textContent = "本週資料暫時無法載入，請切回陸服重試。"; })
+        date.textContent = "";
+        summary.textContent = weekly.textContent = "載入本週更新中…";
+        pending = import("./home-weekly.js").then(module => module.renderWeekly(weekly, summary, seerLookup, date))
+            .catch(() => { summary.textContent = weekly.textContent = "本週資料暫時無法載入，請切回陸服重試。"; })
             .finally(() => { pending = null; });
     }
     const editionKey = "seer.home.news-edition";
@@ -59,6 +85,7 @@ export function initHome({ seerLookup, activateTab }) {
         toggle.setAttribute("aria-label", toggle.title);
         news.querySelector(".home-news-source").hidden = showWeekly;
         news.querySelector("#home-news-list").inert = showWeekly;
+        dismissSummary();
         weekly.hidden = week.hidden = !showWeekly;
     }
     let restoreWeekly = false;

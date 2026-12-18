@@ -67,7 +67,14 @@
         {
             "imports": {
                 "./js/shared/seerapi-health.js": "./js/shared/seerapi-health.js?v=20261212_retry",
-                "./js/app/home.js": "./js/app/home.js?v=20261213_changelog",
+                "./js/app/home.js": "./js/app/home.js?v=421246e4a761c87c",
+                "./js/app/home-weekly.js": "./js/app/home-weekly.js?v=de9290f3bba638cb",
+                "./js/app/effect-lookup.js": "./js/app/effect-lookup.js?v=ee12ba2bca14025b",
+                "./js/lookup/repository.js": "./js/lookup/repository.js?v=ffb4f0c53b8e29cf",
+                "./js/data/skill-snapshot.js": "./js/data/skill-snapshot.js?v=dbba0f499340d3c4",
+                "./js/data/pet-catalog-snapshot.js": "./js/data/pet-catalog-snapshot.js?v=23e1110e13f643f4",
+                "./js/data/weekly-updates.js": "./js/data/weekly-updates.js?v=bee810b7cdf13e02",
+                "./js/shared/weekly-badge.js": "./js/shared/weekly-badge.js?v=7df3ecf616662bfa",
                 "./js/app/pages.js": "./js/app/pages.js?v=20261217_download",
                 "./js/app/home-search.js": "./js/app/home-search.js?v=20261216_mintmark_snapshot",
                 "./js/app/home-search-data.js": "./js/app/home-search-data.js?v=20261216_mintmark_snapshot",
@@ -80,14 +87,13 @@
                 "./js/app/navigation.js": "./js/app/navigation.js?v=20261217_download",
                 "./js/lookup/pet-info-view.js": "./js/lookup/pet-info-view.js?v=20261213_details",
                 "./js/seer-lookup.js": "./js/seer-lookup.js?v=20261217_pet_dialog",
-                "./js/lookup/repository.js": "./js/lookup/repository.js?v=20261213_details",
                 "./js/competitive/view-controller.js": "./js/competitive/view-controller.js?v=20261103_competitive_list",
                 "./js/competitive/votes-view.js": "./js/competitive/votes-view.js?v=20261103_vote_layout",
                 "./js/player-lookup.js": "./js/player-lookup.js?v=20261215_player_loading"
             }
         }
     </script>
-    <link rel="stylesheet" href="./css/home-portal.css?v=20261217_embedded_preview">
+    <link rel="stylesheet" href="./css/home-portal.css?v=20261218_weekly_summary">
     <link rel="stylesheet" href="./css/portal-pages.css?v=20261217_download">
 
 </head>
@@ -359,7 +365,17 @@
                                 <path d="M3 11a9 9 0 0 1 15-5l3 3m0-6v6h-6M21 13a9 9 0 0 1-15 5l-3-3m0 6v-6h6"/>
                             </svg>
                         </button>
-                        <time class="news-week" hidden></time>
+                        <div class="news-week" hidden>
+                            <time></time>
+                            <button type="button" aria-label="本週更新統計" aria-expanded="false" aria-controls="weekly-summary" aria-describedby="weekly-summary">
+                                <svg width="18" height="18" viewBox="1.5 1.5 21 21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="9"/>
+                                    <path d="M12 11v6"/>
+                                    <circle cx="12" cy="7.5" r=".8" fill="currentColor" stroke="none"/>
+                                </svg>
+                            </button>
+                            <span id="weekly-summary" class="header-about-tooltip" role="tooltip"></span>
+                        </div>
                             <a class="home-news-source" href="https://www.61.com.tw/seer_df/news/more" target="_blank"
                                 rel="noopener noreferrer" aria-label="台服官網公告（另開分頁）">
                                 官網公告 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4 10 14M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg>

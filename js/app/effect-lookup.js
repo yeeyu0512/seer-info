@@ -1,7 +1,7 @@
 import { createWeeklyBadgeMarker } from "../shared/weekly-badge.js";
 import { skillLearningLabel } from "../shared/skill-learning.js";
 import { createTermRenderer } from "../lookup/glossary.js";
-import { skillSnapshot } from "../data/skill-snapshot.js";
+import { skillSnapshot as sharedSnapshot } from "../data/skill-snapshot.js";
 import { loadPublishedPetCatalog } from "../data/pet-catalog-snapshot.js";
 import { ASSETS, typeIconUrl } from "../shared/assets.js";
 import { monsterImageUrl } from "../lookup/skin-image.js";
@@ -399,9 +399,16 @@ export function initEffectLookup({ convertToTraditionalChinese: tw = String, con
     setMode(mode);
     input.value = query;
 
+    // A cached HTML shell can predate the snapshot import map.
+    let skillSnapshot = sharedSnapshot;
     async function load(retryOnce = true) {
         status.textContent = "正在載入技能圖鑑…";
         try {
+            if (!skillSnapshot.catalog || !skillSnapshot.refresh) {
+                const url = new URL("../data/skill-snapshot.js", import.meta.url);
+                url.searchParams.set("v", "20261218_catalog");
+                skillSnapshot = (await import(url.href)).skillSnapshot;
+            }
             const [pets] = await Promise.all([loadPublishedPetCatalog(undefined, !retryOnce), skillSnapshot.manifest()]);
             const { effects: effectRows, skills: records } = await skillSnapshot.catalog(pets);
             names = new Map(pets.pets.map(p => [p.id, p.name]));
@@ -413,12 +420,12 @@ export function initEffectLookup({ convertToTraditionalChinese: tw = String, con
             search();
         } catch (error) {
             if (retryOnce) {
-                skillSnapshot.refresh();
+                skillSnapshot.refresh?.();
                 return load(false);
             }
             console.error(error);
             const retry = element("button", "", "圖鑑載入失敗，點此重試");
-            retry.onclick = () => { skillSnapshot.refresh(); load(false); };
+            retry.onclick = () => { skillSnapshot.refresh?.(); load(false); };
             status.replaceChildren(retry);
         }
     }

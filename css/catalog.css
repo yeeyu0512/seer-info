@@ -480,7 +480,8 @@ body:has(#encyclopedia-sub-tabs) #seer-lookup-section[data-pet-presentation="bro
 /* Catalog changes stay clear of names, IDs and type icons. */
 .catalog-new-thumb { position: relative; }
 .seal-card-art { display: grid; flex: 0 0 52px; width: 52px; }
-.catalog-new-badge {
+.catalog-new-badge,
+#seer-lookup-section[data-layout="list"] .seer-lookup-result:has(.catalog-new-badge) .seer-lookup-result-name::after {
     display: inline-grid;
     place-items: center;
     box-sizing: border-box;
@@ -513,7 +514,23 @@ body:has(#encyclopedia-sub-tabs) #seer-lookup-section[data-pet-presentation="bro
         40% { background-color: #d71338; box-shadow: 0 0 0 1px #ff9bbac2, 0 0 3px 2px #ff3859ce; }
     }
 }
-#seer-lookup-section[data-layout="list"] .catalog-new-thumb > .catalog-new-badge,
+#seer-lookup-section[data-layout="list"] .seer-lookup-result:has(.catalog-new-badge) {
+    .catalog-new-thumb > .catalog-new-badge { display: none; }
+    .seer-lookup-result-name {
+        display: inline-flex;
+        max-width: 100%;
+        align-items: center;
+        gap: 6px;
+        &::after {
+            content: "新";
+            flex: none;
+            width: 18px;
+            height: 18px;
+            font-size: 10px;
+            box-shadow: none;
+        }
+    }
+}
 .seal-card-art .catalog-new-badge,
 .catalog-new-badge-leading { width: 16px; height: 16px; font-size: 9px; }
 .catalog-new-badge-leading { margin-inline-end: .35rem; vertical-align: .12em; }
