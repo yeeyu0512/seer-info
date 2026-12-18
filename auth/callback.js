@@ -17,7 +17,40 @@ function showStatus(state, title, message) {
 if (report) status.querySelector("p").textContent = "驗證完成後，這個視窗會自動關閉。";
 const error = query.get("error") || fragment.get("error");
 const code = query.get("code");
-if (error === "access_denied") {
+const pending = sessionStorage.getItem("seer-security");
+if (pending && oauthCallbackUrl(location.origin)) {
+    sessionStorage.removeItem("seer-security");
+    const task = JSON.parse(pending);
+    let outcome = "failure";
+    const reason = query.get("error_code") || fragment.get("error_code");
+    if (["identity_already_exists", "identity_already_linked", "email_exists"].includes(reason)) {
+        outcome = "conflict";
+    } else if (error === "access_denied") outcome = "cancelled";
+    else if (!error && code && query.getAll("code").length === 1 && Date.now() - task.start < 600000) {
+        try {
+            const { securityAuth, supabaseClient } = await import("../js/supabase.js");
+            const { auth } = await securityAuth(null, task.verifier);
+            const { data, error } = await auth.exchangeCodeForSession(code);
+            if (error || !data.session) throw error;
+            const user = data.session.user;
+            const current = (await supabaseClient.auth.getSession()).data.session;
+            if (user.id !== task.id || current?.user.id !== task.id ||
+                !user.identities?.some(row => row.provider === task.provider &&
+                    (task.action === "link" || row.identity_id === task.identity))) {
+                outcome = "account_mismatch";
+            } else {
+                const applied = await supabaseClient.auth.setSession(data.session);
+                if (!applied.error && applied.data.user?.id === task.id) outcome = "success";
+            }
+        } catch { /* Never expose provider errors or credentials. */ }
+    }
+    if (report) report(outcome);
+    else {
+        const { id, action, provider, identity } = task;
+        sessionStorage.setItem("seer-security-result", JSON.stringify({ id, action, provider, identity, outcome }));
+        location.replace("/");
+    }
+} else if (error === "access_denied") {
     showStatus("failure", "未完成登入", "已取消授權或未取得存取權。你仍可繼續瀏覽本站。");
 } else if (error || !code || query.getAll("code").length !== 1 || !oauthCallbackUrl(location.origin)) {
     showStatus("failure", "登入失敗", "登入連結無效，請回首頁重新登入。");

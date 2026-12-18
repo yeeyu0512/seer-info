@@ -1,4 +1,5 @@
 // Account session and administrator-only navigation.
+import { createAccountSecurity } from "../account/account-security.js";
 import { createMemberProfile } from "../account/member-profile.js";
 export function createSessionController({
     document = globalThis.document,
@@ -12,6 +13,7 @@ export function createSessionController({
     const adminTools = document.getElementById("admin-tools");
     const avatar = adminTools.querySelector("summary");
     const profile = createMemberProfile(document, supabaseClient, adminTools, avatar);
+    const security = createAccountSecurity(document, supabaseClient, adminTools, avatar, profile);
     const adminLink = document.getElementById("admin-link");
     const logoutButton = document.getElementById("logout-button");
     const staffLoginTrigger = document.getElementById("staff-login-trigger");
@@ -19,7 +21,7 @@ export function createSessionController({
     let revision = 0;
 
     function renderAccess(allowed, signedIn = false) {
-        if (!signedIn) profile?.reset();
+        if (!signedIn) { profile?.reset(); security?.connect(); }
         if (!signedIn || administrator !== allowed) adminTools.open = false;
         avatar.title = signedIn ? (allowed ? "管理員選單" : "會員選單") : "帳號登入";
         avatar.setAttribute("aria-label", avatar.title);
@@ -45,6 +47,7 @@ export function createSessionController({
             signedIn = Boolean(session);
             if (currentRevision !== revision) return;
             profile?.connect(session?.user);
+            security?.connect(session?.user?.id);
             const allowed = signedIn && (await isAdmin()) === true;
             if (currentRevision === revision) renderAccess(allowed, signedIn);
         } catch {
@@ -88,6 +91,7 @@ export function createSessionController({
             // Query auth/RPC after the Supabase callback releases its auth lock.
             const pending = ++revision;
             profile?.invalidate(session?.user?.id);
+            security?.connect(session?.user?.id);
             renderAccess(false, true);
             defer(() => {
                 if (pending === revision) return checkSession();

@@ -30,6 +30,7 @@ export async function startOAuth(provider, popup = false) {
     if (!redirectTo || !["google", "discord"].includes(provider)) {
         throw new Error("登入來源無效");
     }
+    sessionStorage.removeItem("seer-security");
     const { data, error } = await supabaseClient.auth.signInWithOAuth({
         provider,
         options: { redirectTo, skipBrowserRedirect: popup }

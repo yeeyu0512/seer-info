@@ -2,7 +2,7 @@ import { oauthCallbackUrl } from "./oauth-origin.js";
 
 const marker = "seer-oauth-popup";
 const channelName = id => "seer-login:" + id;
-const outcomes = ["success", "cancelled", "failure"];
+const outcomes = ["success", "cancelled", "failure", "conflict", "account_mismatch"];
 
 export function prefersPopup(win) {
     return !win.matchMedia("(max-width: 760px), (pointer: coarse)").matches &&
@@ -49,7 +49,8 @@ export function openOAuthPopup(win) {
         const timeout = win.setTimeout(() => settle("timeout"), 10 * 60 * 1000);
         return {
             result,
-            navigate(url) {
+            navigate(url, security) {
+                if (security && !closed && !child.closed) child.sessionStorage.setItem("seer-security", JSON.stringify(security));
                 if (!closed && !child.closed) child.location.replace(url);
             },
             cancel: () => settle("closed")

@@ -16,6 +16,7 @@ const { mockProfiles, exerciseProfile } = require('./member-profile-smoke.cjs');
             ['http://localhost:5500', 1024, 'discord'],
             ['http://127.0.0.1:5500', 390, 'google']
         ]) {
+            if (process.env.SECURITY_ONLY && origin === 'https://seerinfo.app') continue;
             const callback = origin + '/auth/callback.html';
             const page = await browser.newPage({ viewport: { width, height: 640 }, serviceWorkers: 'block' });
             page.setDefaultTimeout(5000);
@@ -149,6 +150,12 @@ const { mockProfiles, exerciseProfile } = require('./member-profile-smoke.cjs');
             });
             assert.equal(refreshes, 1);
             if (origin === 'https://seerinfo.app') await exerciseProfile(page, profiles);
+            else {
+                await require('./account-security-smoke.cjs')(page, profiles, memberId, callback);
+                await page.click(avatar);
+                await page.click(providerButton);
+                await page.waitForFunction(() => document.querySelector('#account-role')?.textContent === '一般會員');
+            }
             await page.reload();
             await page.waitForFunction(() => document.querySelector('#account-role')?.textContent === '一般會員');
             await page.click(avatar);

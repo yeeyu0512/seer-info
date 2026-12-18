@@ -11,6 +11,25 @@ if (!window.supabase) {
     });
 }
 
+// Keep candidate sessions out of shared storage and the main auth event channel.
+export async function securityAuth(session, verifier) {
+    const storageKey = crypto.randomUUID();
+    const values = new Map();
+    const storage = {
+        getItem: key => values.get(key) ?? null,
+        setItem: (key, value) => values.set(key, value),
+        removeItem: key => values.delete(key)
+    };
+    const { auth } = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: { flowType: "pkce", detectSessionInUrl: false, autoRefreshToken: false, storageKey, storage }
+    });
+    await auth.getSession();
+    if (session) storage.setItem(storageKey, JSON.stringify(session));
+    const key = storageKey + "-code-verifier";
+    if (verifier) storage.setItem(key, verifier);
+    return { auth, verifier: () => storage.getItem(key) };
+}
+
 export const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_PUBLISHABLE_KEY,

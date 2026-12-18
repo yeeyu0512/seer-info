@@ -921,7 +921,7 @@ body[data-page] .site-header .primary-main-tabs #admin-tools {
             }
         }
         [hidden], #account-role:empty { display: none; }
-        :is(#staff-login-trigger, #profile-settings, #admin-link, #logout-button):not([hidden]) {
+        :is(#staff-login-trigger, #profile-settings, #security-settings, #admin-link, #logout-button):not([hidden]) {
             display: flex;
             align-items: center;
             justify-content: flex-start;
