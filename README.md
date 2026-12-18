@@ -168,6 +168,16 @@ VS Code 檔案總管會把產物收在 `package.json` 下。展開即可開啟�
 
 ## 部署與後台
 
+### 會員帳號
+
+會員可使用 Google 或 Discord 登入。暱稱儲存前會移除首尾空白，須保留 1～20 個字元，且不可含控制字元。
+
+刪除帳號時，請選擇已綁定的第三方帳號，並在重新驗證後五分鐘內確認。若選到未註冊的帳號，Supabase 可能建立新會員。網站會拒絕身分不符的驗證，保留原登入狀態。
+
+部署時須包含 `auth/`。本機可用 `tools/member-auth-smoke.cjs` 模擬登入與刪除流程，請勿用真實會員測試刪除。
+
+### 靜態網站部署
+
 前端可部署於 GitHub Pages 或其他靜態網站服務。GitHub Pages 工作流程會執行 `npm run build:html`，手動部署時請先執行相同指令。發布內容包含根目錄的 HTML、`assets/`、`css/`、`js/`、`data/`，以及 `favicon.ico`、`robots.txt`、`sitemap.xml`。
 
 更換網域或 repository 子路徑時，請同步檢查 canonical、Open Graph／Twitter metadata、JSON-LD、`robots.txt` 與 `sitemap.xml` 中的網址。

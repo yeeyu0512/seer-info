@@ -73,7 +73,7 @@ exports.exerciseProfile = async (page, mock) => {
     assert.equal(mock.writes, 0);
     await open();
     const name = '<b>賽爾😀</b>';
-    await input.fill(name);
+    await input.fill('　' + name + '  ');
     mock.fail = true;
     await save();
     await dialog.getByText(/儲存失敗/).waitFor();

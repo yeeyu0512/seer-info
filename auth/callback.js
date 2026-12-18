@@ -1,6 +1,8 @@
 import { popupReporter } from "../js/account/oauth-popup.js";
 import { oauthCallbackUrl } from "../js/account/oauth-origin.js";
 
+import { consumeSecurityState } from "../js/account/security-state.js";
+
 const query = new URLSearchParams(location.search);
 const fragment = new URLSearchParams(location.hash.slice(1));
 history.replaceState(null, "", location.pathname);
@@ -17,16 +19,16 @@ function showStatus(state, title, message) {
 if (report) status.querySelector("p").textContent = "驗證完成後，這個視窗會自動關閉。";
 const error = query.get("error") || fragment.get("error");
 const code = query.get("code");
-const pending = sessionStorage.getItem("seer-security");
-if (pending && oauthCallbackUrl(location.origin)) {
-    sessionStorage.removeItem("seer-security");
-    const task = JSON.parse(pending);
+const task = consumeSecurityState();
+if (task === null || !oauthCallbackUrl(location.origin)) {
+    showStatus("failure", "登入失敗", "登入連結無效，請回首頁重新登入。");
+} else if (task) {
     let outcome = "failure";
     const reason = query.get("error_code") || fragment.get("error_code");
     if (["identity_already_exists", "identity_already_linked", "email_exists"].includes(reason)) {
         outcome = "conflict";
     } else if (error === "access_denied") outcome = "cancelled";
-    else if (!error && code && query.getAll("code").length === 1 && Date.now() - task.start < 600000) {
+    else if (!error && code && query.getAll("code").length === 1) {
         try {
             const { securityAuth, supabaseClient } = await import("../js/supabase.js");
             const { auth } = await securityAuth(null, task.verifier);
@@ -46,13 +48,13 @@ if (pending && oauthCallbackUrl(location.origin)) {
     }
     if (report) report(outcome);
     else {
-        const { id, action, provider, identity } = task;
-        sessionStorage.setItem("seer-security-result", JSON.stringify({ id, action, provider, identity, outcome }));
+        const { id, action, provider, identity, start } = task;
+        sessionStorage.setItem("seer-security-result", JSON.stringify({ id, action, provider, identity, start, outcome }));
         location.replace("/");
     }
 } else if (error === "access_denied") {
     showStatus("failure", "未完成登入", "已取消授權或未取得存取權。你仍可繼續瀏覽本站。");
-} else if (error || !code || query.getAll("code").length !== 1 || !oauthCallbackUrl(location.origin)) {
+} else if (error || !code || query.getAll("code").length !== 1) {
     showStatus("failure", "登入失敗", "登入連結無效，請回首頁重新登入。");
 } else {
     try {

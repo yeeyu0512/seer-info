@@ -10,7 +10,7 @@ const catalog = () => import("./avatar-catalog.js").then(module => module.avatar
 
 export function validName(name) {
     return typeof name === "string" && /[^\s\p{White_Space}]/u.test(name) &&
-        !/\p{Cc}|\p{Cs}/u.test(name) && [...name].length <= 20;
+        !/\p{Cc}|\p{Cs}/u.test(name) && [...name.trim()].length <= 20;
 }
 
 export function identityAvatar(user, type) {
@@ -264,7 +264,7 @@ function createEditor(avatar, save) {
     choose.onclick = () => pick(draftType);
     input.oninput = () => {
         cancel.textContent = "取消";
-        get("small").textContent = [...input.value].length + " / 20";
+        get("small").textContent = [...input.value.trim()].length + " / 20";
         message(validName(input.value) ? "" : "暱稱需為 1～20 字，不可全空白或含控制字元。");
     };
 
@@ -311,6 +311,7 @@ function createEditor(avatar, save) {
     submit.onclick = async () => {
         const session = getDialogSession(dialog);
         if (busy || !active(session)) return;
+        input.value = input.value.trim();
         if (!validName(input.value)) { input.oninput(); input.focus(); return; }
         const type = source.value;
         const unchanged = type === state.profile.avatar_type && selected === state.profile.avatar_id;

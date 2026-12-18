@@ -3,6 +3,8 @@ import { enableDialogBackdropClose } from "../shared/dialog-backdrop.js";
 import { oauthCallbackUrl } from "./oauth-origin.js";
 import { openOAuthPopup, prefersPopup } from "./oauth-popup.js";
 
+import { consumeSecurityState } from "./security-state.js";
+
 const names = { google: "Google", discord: "Discord" };
 const messages = {
     admin_protected: "管理員無法自行刪除帳號。",
@@ -67,11 +69,8 @@ export function createAccountSecurity(doc, client, menu, avatar, profile) {
         trigger.hidden = !id;
         clear();
         closeDialog(dialog);
-        const saved = sessionStorage.getItem("seer-security-result");
-        sessionStorage.removeItem("seer-security-result");
-        if (!saved) return;
-        const result = JSON.parse(saved);
-        if (id && result.id === id) open(result);
+        const result = consumeSecurityState(true);
+        if (id && result?.id === id) open(result);
     }
 
     function open(result) {
@@ -289,7 +288,7 @@ export function createAccountSecurity(doc, client, menu, avatar, profile) {
                 const { data, error } = await client.functions.invoke("delete-my-account", {
                     body: { confirm: "DELETE_MY_ACCOUNT", expected_user_id: id }
                 });
-                if (error || data?.error || data?.success === false || data?.ok === false) {
+                if (error || data?.error || data?.success === false || data?.ok !== true) {
                     const body = error?.context?.json ? await error.context.json().catch(() => null) : data;
                     throw body?.code || body?.error?.code || body?.error || "delete_failed";
                 }
@@ -298,7 +297,10 @@ export function createAccountSecurity(doc, client, menu, avatar, profile) {
                 try { await client.auth.signOut({ scope: "local" }); }
                 finally {
                     const key = client.auth.storageKey;
-                    if (JSON.parse(localStorage.getItem(key))?.user?.id === id) localStorage.removeItem(key);
+                    try {
+                        const stored = JSON.parse(localStorage.getItem(key));
+                        if (stored?.user?.id === id) localStorage.removeItem(key);
+                    } catch { /* Never remove an unidentified session. */ }
                     location.replace("/");
                 }
             });

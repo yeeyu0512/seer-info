@@ -9,6 +9,7 @@ module.exports = async function exerciseSecurity(page, profiles, id, callback) {
     const [google, discord] = profiles.user.identities.map(row => ({ ...row, user_id: id, identity_id: randomUUID() }));
     const user = { ...profiles.user, id, identities: [google, discord] };
     let scenario = 'cancel', deletes = 0, admin = true;
+    const replies = [null, { success: true }, { ok: 'true' }, { ok: true }];
     const jwt = () => [{ alg: 'HS256' }, { exp: Math.floor(Date.now()/1000)+3600 }, 'mock']
         .map(value => Buffer.from(JSON.stringify(value)).toString('base64url')).join('.');
     const pattern = '**/*.supabase.co/**';
@@ -46,7 +47,7 @@ module.exports = async function exerciseSecurity(page, profiles, id, callback) {
         if (path.endsWith('/delete-my-account')) {
             assert.deepEqual(request.postDataJSON(), { confirm: 'DELETE_MY_ACCOUNT', expected_user_id: id });
             deletes++;
-            return route.fulfill({ json: { success: true } });
+            return route.fulfill({ contentType: 'application/json', body: JSON.stringify(replies[deletes - 1]) });
         }
         return route.fallback();
     };
@@ -116,10 +117,18 @@ module.exports = async function exerciseSecurity(page, profiles, id, callback) {
         user.cancelled = true;
     }
     assert.equal(deletes, 0);
+    while (deletes < replies.length - 1) {
+        await click('確認永久刪除');
+        await see('刪除失敗');
+        await click('返回帳號安全');
+        await click('刪除帳號');
+        await click('Google 重新登入');
+        await see('驗證成功');
+    }
     await Promise.all([page.waitForEvent('load', { timeout: 15000 }), click('確認永久刪除')]);
     assert.equal(new URL(page.url()).pathname, '/');
     assert.equal(await page.evaluate(() => Object.keys(localStorage).some(k => k.endsWith('-auth-token'))), false);
     await page.waitForSelector('#admin-tools summary[aria-haspopup=dialog]');
-    assert.equal(deletes, 1);
+    assert.equal(deletes, replies.length);
     await context.unroute(pattern, handler);
 };
