@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { files, renderIndex } from '../tools/build-html.mjs';
+import { files, moduleRevision, renderIndex } from '../tools/build-html.mjs';
 import { legacyDestination, pageFile, pageForSection, pages } from '../js/app/pages.js';
 
 test('legacy links keep subdirectories, IDs, share state and anchors without routing outside the site', () => {
@@ -13,6 +13,11 @@ test('legacy links keep subdirectories, IDs, share state and anchors without rou
     for (const tab of ['constructor', '__proto__', '//example.net']) {
         assert.equal(legacyDestination('https://example.org/?tab=' + tab), null);
     }
+});
+
+test('module revisions ignore checkout line endings but track code changes', () => {
+    assert.equal(moduleRevision('a\r\nb\r\n'), moduleRevision('a\nb\n'));
+    assert.notEqual(moduleRevision('a\nb\n'), moduleRevision('a\nc\n'));
 });
 
 test('pet search modules get versioned URLs on all three search pages', () => {

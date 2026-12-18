@@ -7,6 +7,11 @@ function source(name) {
     return readFileSync(new URL('../pages/' + name + '.html', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
 }
 
+// Windows checkouts and Linux builds must produce identical import maps.
+export function moduleRevision(sourceText) {
+    return createHash('sha256').update(sourceText.replaceAll('\r\n', '\n')).digest('hex').slice(0, 16);
+}
+
 // Give changed modules distinct cache keys while keeping one shared instance per page.
 function snapshotImports() {
     return [
@@ -15,8 +20,7 @@ function snapshotImports() {
         'data/skill-snapshot', 'data/pet-catalog-snapshot', 'data/weekly-updates', 'shared/weekly-badge'
     ].map(name => {
         const path = './js/' + name + '.js';
-        const file = readFileSync(new URL('../' + path, import.meta.url));
-        const revision = createHash('sha256').update(file).digest('hex').slice(0, 16);
+        const revision = moduleRevision(readFileSync(new URL('../' + path, import.meta.url), 'utf8'));
         return '                "' + path + '": "' + path + '?v=' + revision + '",';
     }).join('\n');
 }
