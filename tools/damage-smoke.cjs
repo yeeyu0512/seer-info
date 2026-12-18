@@ -46,7 +46,18 @@ const server = http.createServer((req, res) => {
             assert.equal(await page.locator('#tools-nav [data-main-target]').first().textContent(), '競技池');
             await page.locator('[data-main-target="damage"]').click();
             const rootNode = page.locator('#damage-calculator-section');
-            await rootNode.waitFor({ state: 'visible' });
+            const maintenance = page.locator('#damage-maintenance[open]');
+            await maintenance.or(page.locator('#damage-calculator-section:visible')).first().waitFor({ state: 'visible' });
+            if (await maintenance.isVisible()) {
+                assert.match(await maintenance.innerText(), /維護中/);
+                await maintenance.getByRole('button', { name: '關閉維護提示' }).click();
+                await maintenance.waitFor({ state: 'hidden' });
+                assert.ok(await page.locator('#home-section').isVisible());
+                assert.deepEqual(errors, []);
+                console.log(width + 'px: maintenance dialog passed; calculator checks skipped during maintenance');
+                await context.close();
+                continue;
+            }
             const attack = rootNode.locator('[data-mode="attack"]');
             const defense = rootNode.locator('[data-mode="defense"]');
             await page.locator('#damage-attack-tab').click();

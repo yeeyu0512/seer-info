@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseCatalogExclusions, normalizeCatalogExclusions, isCatalogExcluded, matchesEditionPetProgress, matchesEditionSkinProgress, matchesEditionSuitProgress } from "../js/shared/catalog-availability.js";
+import { bindEditionProgressToggle, setEditionProgressOnly } from "../js/shared/edition-progress-toggle.js";
 
 test("range input keeps inclusive ranges compact and accepts notes and full-width input", () => {
     const ranges = parseCatalogExclusions("# 合作內容\n４１００１－４１０２０ ＃ 合作 A\n41308\n42000 至 43000\n");
@@ -46,4 +47,22 @@ test("Edition filters combine progress, exclusions, pet 5000 exception and relat
     assert.equal(matchesEditionSkinProgress({id: 200, pet: {id: 20}}, null, null), true);
     settings.excludedRanges.pet.push([5000, 5000]);
     assert.equal(matchesEditionPetProgress({id: 5000}, settings), false);
+});
+
+test("catalog toggles synchronize changes and programmatic route resets without event loops", () => {
+    const inputs = Array.from({length: 3}, () => Object.assign(new EventTarget(), {checked: false}));
+    const changes = inputs.map(() => []);
+    inputs.forEach((input, index) => bindEditionProgressToggle(input, value => changes[index].push(value)));
+    inputs[0].checked = true;
+    inputs[0].dispatchEvent(new Event("change"));
+    assert(inputs.every(input => input.checked));
+    const late = Object.assign(new EventTarget(), {checked: false});
+    bindEditionProgressToggle(late, () => {});
+    assert.equal(late.checked, true);
+    inputs[2].checked = false;
+    inputs[2].dispatchEvent(new Event("change"));
+    assert([...inputs, late].every(input => !input.checked));
+    setEditionProgressOnly(true);
+    setEditionProgressOnly(false);
+    assert.deepEqual(changes, inputs.map(() => [true, false, true, false]));
 });

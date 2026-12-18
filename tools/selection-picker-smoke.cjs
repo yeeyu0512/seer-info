@@ -111,7 +111,13 @@ const server = http.createServer((req, res) => {
             assert.ok(await damage.locator('[data-result-focus] tbody tr').count() > 0);
             await page.evaluate(async () => {
                 const { initTrainingSelectors } = await import('/js/seer-training-selectors.js');
-                window.trainingChoices = initTrainingSelectors(document.body, {
+                // Use the real simulator scope so its responsive picker rules apply.
+                const source = new DOMParser().parseFromString(await (await fetch('/training.html')).text(), 'text/html');
+                const panel = source.querySelector('#training-section');
+                panel.hidden = false;
+                document.body.dataset.page = source.body.dataset.page;
+                document.body.append(panel);
+                window.trainingChoices = initTrainingSelectors(panel, {
                     fetchJson: async () => ({ results: [{ id: 1, name: '測試套裝', bonus: { desc: '測試能力加成' } }], next: null }),
                     traditional: text => text, simplified: text => text, getPet: () => ({ id: 1, name: '測試精靈' }),
                     onSuit: () => {}, onSkin: () => {}, images: new Map()
@@ -126,7 +132,10 @@ const server = http.createServer((req, res) => {
             await choices.locator('.site-picker-trigger').click();
             await page.locator('.site-picker-options:popover-open [data-value="bonus"]').click();
             assert.equal(await choiceSearch.inputValue(), '測試');
-            assert.equal(await choices.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+            await choices.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)));
+            for (const box of [choices, choices.locator('.training-choice-filters')]) {
+                assert.ok(await box.evaluate(node => node.scrollWidth <= node.clientWidth), 'suit controls fit at ' + width);
+            }
             await page.screenshot({ path: path.join(process.env.TEMP || root, `training-choice-picker-${width}.png`) });
             await page.keyboard.press('Escape');
             await page.evaluate(() => trainingChoices.open('skin'));
@@ -134,6 +143,8 @@ const server = http.createServer((req, res) => {
             assert.ok((await choiceSearch.boundingBox()).width >= 180, 'hidden suit filter must release search width in skin mode');
             await page.keyboard.press('Escape');
             await page.evaluate(async () => {
+                document.querySelector('#training-section').remove();
+                delete document.body.dataset.page;
                 const source = new DOMParser().parseFromString(await (await fetch('/admin.html')).text(), 'text/html');
                 const audit = document.createElement('section'); audit.id = 'compact-picker-check';
                 audit.style.cssText = 'width:calc(100% - 40px);max-width:480px;margin:auto';

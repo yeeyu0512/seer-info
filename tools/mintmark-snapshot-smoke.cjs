@@ -8,7 +8,7 @@ const generalFull = JSON.parse(fs.readFileSync(path.join('tmp/mintmarks', manife
 const exportSample = generalFull.find(record => !record.is_hidden && record.extra_attr_value) || generalFull.find(record => !record.is_hidden);
 const exclusive = JSON.parse(fs.readFileSync(path.join('tmp/mintmarks', manifest.categories.exclusive.full.file)));
 const sample = exclusive.records.find(record => !record.is_hidden);
-const section = fs.readFileSync('index.html', 'utf8').match(/<section id="seal-encyclopedia-section"[\s\S]*?<\/section>/)[0].replace(' hidden', '');
+const section = fs.readFileSync('mintmark.html', 'utf8').match(/<section id="seal-encyclopedia-section"[\s\S]*?<\/section>/)[0].replace(' hidden', '');
 const server = http.createServer((req, res) => {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     const file = path.resolve(root, !goLive && pathname.startsWith('/data/mintmarks/') ? './tmp/mintmarks/' + path.basename(pathname) : '.' + pathname);

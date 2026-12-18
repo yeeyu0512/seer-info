@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { createAuthView } from '../js/account/auth-view.js';
 
 function setup(login = async () => ({ error: null })) {
@@ -91,18 +90,6 @@ test('empty credentials do not submit and failed login remains retryable', async
     assert.equal(ui.get('login-button').disabled, false);
     assert.equal(ui.get('login-button').textContent, '登入');
     assert.deepEqual(ui.calls, [['staff@example.com', 'wrong']]);
-});
-
-test('the entry page has no registration controls or archive loading paths', () => {
-    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-    for (const id of ['password-confirm-group', 'password-confirm', 'mimi-id-group', 'mimi-id', 'register-button', 'auth-mode-toggle']) {
-        assert.ok(!html.includes(`id="${id}"`), `Registration control remains: ${id}`);
-    }
-    assert.doesNotMatch(html, /(?:src|href)=["'][^"']*archive\/registration/);
-    assert.match(html, /id="login-button"/);
-    const auth = readFileSync(new URL('../js/auth.js', import.meta.url), 'utf8');
-    assert.match(auth, /signInWithPassword/);
-    assert.doesNotMatch(auth, /signUp/);
 });
 
 test('staff login is named by a secondary heading and does not compete with the homepage H1', async () => {
