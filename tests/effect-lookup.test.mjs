@@ -3,7 +3,7 @@ import { createSkillSnapshot } from "../js/data/skill-snapshot.js";
 import { loadSkill } from "../js/lookup/skill-cache.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildSkillCatalog, packRows } from "../tools/prepare-effect-lookup.mjs";
+import { buildSkillCatalog, packRows, shardId } from "../tools/prepare-effect-lookup.mjs";
 import { decodeSkill, matchSkill, groupPets } from "../js/app/effect-lookup.js";
 
 test("same-name skills remain distinct even without effects or known owners", () => {
@@ -74,4 +74,53 @@ test("non-level learning methods override source levels", () => {
     assert.equal(skillLearningLabel({ special: true, level: 72 }), "特殊習得");
     assert.equal(skillLearningLabel({ special: true, item: 123, level: 72 }), "道具習得");
     assert.equal(skillLearningLabel({ level: 25 }), "25 級習得");
+});
+
+test("content-addressed shards and a new generation recover stale indexes and invalid responses", async () => {
+    const row = [10, "skill", 1, 2, 3, 0, false, [], []];
+    const id = shardId(JSON.stringify([row]));
+    assert.notEqual(id, shardId(JSON.stringify([[...row, 1]])));
+    const effects = shardId("[]");
+    let attempt = 0, reads = 0;
+    const snapshot = createSkillSnapshot(async (path, reload) => {
+        if (path === "index.json") {
+            assert.equal(reload, attempt > 0);
+            return { sourceCommit: ++attempt === 1 ? "old" : "new", count: 1,
+                catalog: [{ id }], effects: [{ id: effects }] };
+        }
+        if (path === effects + ".json") return [];
+        assert.equal(path, id + ".json");
+        reads++;
+        if (attempt === 2) return [];
+        if (attempt === 3) return [[1, "effect", true]];
+        if (attempt === 4) throw new DOMException("timeout", "TimeoutError");
+        return [row];
+    });
+    const pets = { sourceCommit: "new" };
+    await assert.rejects(snapshot.catalog(pets), /revision mismatch/);
+    assert.equal(reads, 0);
+    for (const failure of [/Incomplete skill catalog/, /Invalid skill shard/, /timeout/]) {
+        snapshot.refresh();
+        await assert.rejects(snapshot.catalog(pets), failure);
+    }
+    snapshot.refresh();
+    assert.deepEqual((await snapshot.catalog(pets)).skills, [row]);
+    await snapshot.catalog(pets);
+    assert.equal(reads, 4);
+    assert.equal(attempt, 5);
+});
+
+test("refresh replaces the skill map without redirecting an in-flight detail to a new shard", async () => {
+    const calls = [];
+    const snapshot = createSkillSnapshot(async (path, reload) => {
+        if (path === "index.json") return { sourceCommit: reload ? "new" : "old",
+            details: [{ skills: [1], id: reload ? 4 : 3 }] };
+        calls.push(path);
+        return [[1, 1, 1, "", [], path]];
+    });
+    const previous = snapshot.detail(1);
+    snapshot.refresh();
+    assert.equal((await previous).name, "3.json?v=old");
+    assert.equal((await snapshot.detail(1)).name, "4.json?v=new");
+    assert.equal(calls.length, 2);
 });

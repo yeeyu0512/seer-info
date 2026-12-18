@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { weekStart, validateWeeklyUpdates } from '../js/data/weekly-updates.js';
+import { weekStart, validateWeeklyUpdates, readWeeklyReport } from '../js/data/weekly-updates.js';
 import { buildWeeklyUpdates, prepareWeeklyReport } from '../tools/prepare-weekly-updates.mjs';
 import { preparePublishedMintmarks } from '../tools/prepare-mintmarks.mjs';
 
@@ -160,4 +160,53 @@ test('badge reader loads only on demand, shares one request and ignores stale da
     assert.equal(request.mock.callCount(), 1);
     assert.equal(a, b);
     assert.ok(Object.values(a).every(set => set instanceof Set && !set.size));
+});
+
+test('local preview prefers a newer published badge batch and hides last week when offline', async t => {
+    const old = await buildWeeklyUpdates(catalog, { now, read: source() });
+    const fresh = await buildWeeklyUpdates(nextCatalog, { now: next, read: source({ runAt: next }) });
+    let online = true;
+    const local = new URL('http://127.0.0.1:5500/data/');
+    const request = t.mock.method(globalThis, 'fetch', async url => {
+        if (url.href === liveUrl && !online) throw Error('offline');
+        return { ok: true, json: async () => url.href === liveUrl ? fresh : old };
+    });
+    assert.equal(await readWeeklyReport(next, local), fresh);
+    online = false;
+    assert.equal(await readWeeklyReport(next, local), undefined);
+    await readWeeklyReport(next, new URL('https://seerinfo.app/data/'));
+    assert.equal(request.mock.callCount(), 5);
+});
+
+test('home weekly tiles group pets, skins and mintmarks without skills or lost IDs', async () => {
+    const { weeklyItems } = await import('../js/app/home-weekly.js');
+    const report = { pets: [4978, 4975], skins: [899], skills: [1], mintmarks: [2] };
+    const items = weeklyItems(report, { pets: [{ id: 4978 }], skins: [{ id: 899 }] }, [{ id: 2 }]);
+    assert.deepEqual(items.map(item => [item.label, item.id, item.row?.id]), [
+        ['精靈', 4978, 4978], ['精靈', 4975, undefined], ['皮膚', 899, 899], ['刻印', 2, 2]
+    ]);
+});
+
+test('weekly skin fallback uses the matching skin name, never an unrelated owner portrait', async () => {
+    const { weeklySkinFallback } = await import('../js/app/home-weekly.js');
+    const skin = { id: 899, name: '圣光灵皇', pet: { id: 3311 } };
+    const pets = [{ id: 3311, name: '圣光灵神' }, { id: 2873, name: '圣光灵皇' }];
+    assert.match(weeklySkinFallback(skin, pets), /head\/2873\.png$/);
+    assert.equal(weeklySkinFallback(skin, pets.slice(0, 1)), null);
+});
+
+test('badges drop the previous week at Friday cutoff and retry when the new batch arrives', async t => {
+    const old = await buildWeeklyUpdates(catalog, { now, read: source() });
+    const fresh = await buildWeeklyUpdates(nextCatalog, { now: next, read: source({ runAt: next }) });
+    const cutoff = Date.parse('2026-12-18T02:00:00Z');
+    t.mock.timers.enable({ apis: ['Date'], now: cutoff - 1 });
+    let report = old;
+    t.mock.method(globalThis, 'fetch', async () => ({ ok: true, json: async () => report }));
+    const { getWeeklyNewIds } = await import('../js/data/weekly-updates.js?cutoff');
+    assert.ok((await getWeeklyNewIds()).pets.size);
+    t.mock.timers.tick(1);
+    assert.ok(Object.values(await getWeeklyNewIds()).every(ids => !ids.size));
+    report = fresh;
+    t.mock.timers.setTime(+next);
+    assert.deepEqual([...(await getWeeklyNewIds()).pets], fresh.pets);
 });

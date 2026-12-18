@@ -1,3 +1,4 @@
+import { officialNewsTitle } from "../data/official-news-title.js";
 import { fetchChangelog } from "../data/changelog.js";
 import { openDialog, closeDialog } from "../shared/dialog-motion.js";
 import { initHomeCarousel } from "./home-carousel.js";
@@ -38,6 +39,54 @@ export function initHome({ seerLookup, activateTab }) {
     const home = document.getElementById("home-section");
     initHomeCarousel(home);
     loadOfficialNews(home);
+    const news = home.querySelector(".home-official-news");
+    const toggle = news.querySelector(".news-switch");
+    const weekly = news.querySelector("#home-weekly-list");
+    const week = news.querySelector(".news-week");
+    let pending, flipping = false;
+    function loadWeekly() {
+        if (pending || Date.now() < Number(weekly.dataset.refreshAt)) return;
+        weekly.textContent = "載入本週更新中…";
+        pending = import("./home-weekly.js").then(module => module.renderWeekly(weekly, week, seerLookup))
+            .catch(() => { weekly.textContent = "本週資料暫時無法載入，請切回陸服重試。"; })
+            .finally(() => { pending = null; });
+    }
+    const editionKey = "seer.home.news-edition";
+    function showNews(showWeekly) {
+        news.classList.toggle("show-weekly", showWeekly);
+        news.querySelector("#home-news-title span").textContent = showWeekly ? "陸服本週更新" : "台服更新情報";
+        toggle.title = showWeekly ? "切換至台服更新情報" : "切換至陸服本週更新";
+        toggle.setAttribute("aria-label", toggle.title);
+        news.querySelector(".home-news-source").hidden = showWeekly;
+        news.querySelector("#home-news-list").inert = showWeekly;
+        weekly.hidden = week.hidden = !showWeekly;
+    }
+    let restoreWeekly = false;
+    try { restoreWeekly = localStorage.getItem(editionKey) === "weekly"; } catch { /* Storage is optional. */ }
+    if (restoreWeekly) {
+        showNews(true);
+        loadWeekly();
+    }
+    toggle.addEventListener("click", async () => {
+        if (flipping) return;
+        const showWeekly = weekly.hidden;
+        try { localStorage.setItem(editionKey, showWeekly ? "weekly" : "official"); } catch { /* Keep switching in memory. */ }
+        if (showWeekly) loadWeekly();
+        const motion = news.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const angle = showWeekly ? 90 : -90;
+        const turn = (from, to, easing) => news.animate(
+            [from, to].map(deg => ({ transform: `perspective(1100px) rotateY(${deg}deg)` })),
+            { duration: 230, easing }
+        ).finished.catch(() => {});
+        flipping = true;
+        try {
+            if (motion) await turn(0, angle, "ease-in");
+            showNews(showWeekly);
+            if (motion) await turn(-angle, 0, "ease-out");
+        } finally {
+            flipping = false;
+        }
+    });
     loadChangelog(home);
     const botGuide = document.getElementById("bot-guide");
     const botGuideOpener = document.getElementById("open-bot-guide");
@@ -127,7 +176,9 @@ async function loadOfficialNews(home) {
         list.replaceChildren(...entries.map(item => {
             const row = document.createElement("li"), date = document.createElement("time"), link = document.createElement("a");
             date.textContent = item.date.replace("/", " / ");
-            link.textContent = item.title.replace(/^(\d{1,2}月\d{1,2}日)\s*活動更新公告$/, "$1維護與活動更新公告");
+            link.textContent = officialNewsTitle(item.title) ?? item.title;
+            link.title = item.title;
+            link.setAttribute("aria-label", item.title);
             link.href = item.url; link.target = "_blank"; link.rel = "noopener noreferrer";
             row.append(date, link); return row;
         }));

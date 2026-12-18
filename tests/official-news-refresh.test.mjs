@@ -1,10 +1,11 @@
+import { officialNewsTitle } from '../js/data/official-news-title.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { prepareOfficialNews, validateOfficialNews } from '../tools/fetch-official-news.mjs';
+import { readOfficialNews, prepareOfficialNews, validateOfficialNews } from '../tools/fetch-official-news.mjs';
 
 const source = 'https://www.61.com.tw/seer_df/news/more';
 const log = { warn() {}, info() {} };
@@ -65,4 +66,18 @@ test('valid source refresh retains newer items available only in last published 
     const result = await prepareOfficialNews({ target, log, fetcher: async url => url === source ? okHtml(html) : okJson(saved) });
     assert.deepEqual(result.items.map(item => item.date), ['12/16', '12/15', '12/12']);
     assert.deepEqual(await fromDisk(target), result);
+});
+
+test('maintenance variants retain original titles and event dates with short homepage labels', async () => {
+    const titles = ['12月16日例行維護調整與活動更新公告', '12月14日臨時維護暨本週更新時程調整公告',
+        '周年珍藏館調整公告', '12月14日防詐騙提醒', '12月14日商城調整公告'];
+    const html = titles.map((title, i) =>
+        `<a href="/seer_df/news/page/${i}"><h1>${title}</h1><h4>發佈時間：2026-12-${15-i} 15:44:24</h4></a>`).join('');
+    const { items } = await readOfficialNews({ fetcher: async () => okHtml(html) });
+    assert.deepEqual(items.map(item => item.title), titles.slice(0, 2));
+    assert.equal(items[0].date, '12/15');
+    assert.deepEqual(items.map(item => officialNewsTitle(item.title)),
+        ['12月16日維護調整與活動更新', '12月14日臨時維護與時程調整']);
+    assert.equal(officialNewsTitle('12月9日 活動更新公告'), '12月9日活動更新');
+    assert.equal(officialNewsTitle('12月9日維護與活動更新公告'), '12月9日維護與活動更新');
 });

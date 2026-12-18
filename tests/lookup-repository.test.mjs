@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createSkillSnapshot } from "../js/data/skill-snapshot.js";
 import { createLookupRepository } from "../js/lookup/repository.js";
 
 const repository = fetchSeerJson => createLookupRepository({
@@ -324,4 +325,53 @@ test("pet catalog refuses to combine mismatched compact-index revisions", async 
     await assert.rejects(repo.fetchSeerPetCatalog(), /索引不完整或已變動/);
     coherent = true;
     assert.equal((await repo.fetchSeerPetCatalog()).length, 201);
+});
+
+test("404 recovery requires a known pet and a matching refreshed snapshot", async () => {
+    const pet = { id: 4978, name: "new", type: { id: 1 }, skill: [], soulmark: [],
+        base_stats: { hp: 1, atk: 1, def: 1, sp_atk: 1, sp_def: 1, spd: 1, total: 6 } };
+    let revision = "old", indexes = 0, requests = 0;
+    const snapshot = createSkillSnapshot(async path => {
+        if (path === "index.json") {
+            indexes++;
+            return { sourceCommit: revision, pets: [{ first: 4978, last: 4978, id: 1 }] };
+        }
+        return [pet];
+    });
+    const repo = createLookupRepository({
+        snapshot, loadPetCatalogSnapshot: async () => ({ sourceCommit: "new", pets: [pet] }),
+        fetchSeerJson: async (_, options) => {
+            assert.equal(options.cache, "no-cache");
+            requests++;
+            throw Object.assign(Error("missing"), { status: 404 });
+        }
+    });
+    await repo.fetchSeerPetCatalog();
+    await assert.rejects(repo.fetchSeerPetDetails(9999), { status: 404 });
+    assert.equal(indexes, 0);
+    await assert.rejects(repo.fetchSeerPetInfo(4978), { status: 404 });
+    revision = "new";
+    const records = await Promise.all([repo.fetchSeerPetDetails(4978), repo.fetchSeerPetDetails(4978)]);
+    assert.deepEqual(records, [pet, pet]);
+    assert.equal(requests, 3);
+    assert.equal(await repo.fetchSeerPetInfo(4978), pet);
+});
+
+test("a stale detail index is renewed before contacting the API for a published pet", async () => {
+    const pet = { id: 4975, name: "new", type: { id: 1 }, skill: [], soulmark: [],
+        base_stats: { hp: 1, atk: 1, def: 1, sp_atk: 1, sp_def: 1, spd: 1, total: 6 } };
+    const calls = [];
+    const snapshot = createSkillSnapshot(async (path, reload) => {
+        calls.push(path);
+        if (path === "index.json") return { sourceCommit: reload ? "new" : "old",
+            pets: [{ first: 4975, last: 4975, id: 3 }] };
+        return [pet];
+    });
+    const repo = createLookupRepository({
+        snapshot, loadPetCatalogSnapshot: async () => ({ sourceCommit: "new", pets: [pet] }),
+        fetchSeerJson: () => assert.fail("no API fallback needed")
+    });
+    await repo.fetchSeerPetCatalog();
+    assert.equal(await repo.fetchSeerPetInfo(4975), pet);
+    assert.deepEqual(calls, ["index.json", "index.json", "3.json?v=new"]);
 });

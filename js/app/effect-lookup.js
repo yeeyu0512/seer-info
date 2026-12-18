@@ -2,7 +2,7 @@ import { createWeeklyBadgeMarker } from "../shared/weekly-badge.js";
 import { skillLearningLabel } from "../shared/skill-learning.js";
 import { createTermRenderer } from "../lookup/glossary.js";
 import { skillSnapshot } from "../data/skill-snapshot.js";
-import { previewPetData } from "../data/pet-catalog-snapshot.js";
+import { loadPublishedPetCatalog } from "../data/pet-catalog-snapshot.js";
 import { ASSETS, typeIconUrl } from "../shared/assets.js";
 import { monsterImageUrl } from "../lookup/skin-image.js";
 
@@ -11,12 +11,6 @@ function element(tag, className, text = "") {
     node.className = className;
     node.textContent = text;
     return node;
-}
-
-async function json(path) {
-    const response = await fetch("./data/" + path);
-    if (!response.ok) throw Error("HTTP " + response.status);
-    return response.json();
 }
 
 export function groupPets(skills) {
@@ -63,7 +57,7 @@ export function initEffectLookup({ convertToTraditionalChinese: tw = String, con
     const results = get("effect-results"), status = get("effect-status"), more = get("effect-more");
     const skillTab = get("by-skill"), petTab = get("by-pet");
     const params = new URLSearchParams(location.search);
-    let byPet = params.get("view") === "pets", manifest, names;
+    let byPet = params.get("view") === "pets", names;
     let skills = [], rows = [], shown = 0;
     const markNewSkill = createWeeklyBadgeMarker("skills");
 
@@ -405,28 +399,26 @@ export function initEffectLookup({ convertToTraditionalChinese: tw = String, con
     setMode(mode);
     input.value = query;
 
-    async function load() {
+    async function load(retryOnce = true) {
         status.textContent = "正在載入技能圖鑑…";
         try {
-            manifest = await skillSnapshot.manifest();
-            const [pets, effectRows, skillRows] = await Promise.all([
-                (await previewPetData())?.catalog ?? json("pet-catalog.json?v=" + manifest.sourceCommit),
-                Promise.all(manifest.effects.map(f => skillSnapshot.shard(f.id))),
-                Promise.all(manifest.catalog.map(f => skillSnapshot.shard(f.id)))
-            ]);
+            const [pets] = await Promise.all([loadPublishedPetCatalog(undefined, !retryOnce), skillSnapshot.manifest()]);
+            const { effects: effectRows, skills: records } = await skillSnapshot.catalog(pets);
             names = new Map(pets.pets.map(p => [p.id, p.name]));
             for (const [id, name] of names) petNames.set(id, tw(name));
-            for (const [id, description, pve] of effectRows.flat()) effects.set(id, { description, pve, key: normalize(description) });
-            const records = skillRows.flat();
-            if (records.length !== manifest.count) throw Error("Incomplete skill catalog");
+            for (const [id, description, pve] of effectRows) effects.set(id, { description, pve, key: normalize(description) });
             catalog = records.map(decodeSkill);
             const types = new Set(catalog.map(s => s.type));
             for (const type of pets.types) if (types.has(type.id)) form.elements.type.add(new Option(tw(type.name), type.id));
             search();
         } catch (error) {
+            if (retryOnce) {
+                skillSnapshot.refresh();
+                return load(false);
+            }
             console.error(error);
             const retry = element("button", "", "圖鑑載入失敗，點此重試");
-            retry.onclick = load;
+            retry.onclick = () => { skillSnapshot.refresh(); load(false); };
             status.replaceChildren(retry);
         }
     }

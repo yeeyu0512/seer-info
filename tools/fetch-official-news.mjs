@@ -1,3 +1,4 @@
+import { officialNewsTitle } from '../js/data/official-news-title.js';
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
@@ -6,7 +7,6 @@ const origin = new URL(source).origin;
 const published = 'https://seerinfo.app/data/official-news.json';
 const file = new URL('../data/official-news.json', import.meta.url);
 const clean = text => text.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').trim();
-const validTitle = title => typeof title === 'string' && /^\d{1,2}月\d{1,2}日(?:維護與)?活動更新公告$/.test(title.replace(/\s+/g, ''));
 const validTimestamp = timestamp => typeof timestamp === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/.test(timestamp) && Number.isFinite(Date.parse(timestamp));
 const sortNewest = (a, b) => b.publishedAt.localeCompare(a.publishedAt);
 
@@ -22,7 +22,7 @@ export function validateOfficialNews(value) {
         || !Array.isArray(value.items) || !value.items.length || value.items.length > 12) throw Error('Invalid official news snapshot');
     const seen = new Set();
     for (const item of value.items) {
-        if (!validTitle(item?.title) || !validTimestamp(item.publishedAt)
+        if (!officialNewsTitle(item?.title) || !validTimestamp(item.publishedAt)
             || item.date !== item.publishedAt.slice(5, 10).replace('-', '/')
             || typeof item.url !== 'string' || item.url !== announcementUrl(item.url)
             || seen.has(item.url)) throw Error('Invalid official news announcement');
@@ -49,7 +49,7 @@ export async function readOfficialNews({ fetcher = fetch, now = new Date() } = {
         if (!rows.length) throw Error('Official list layout changed');
         for (const row of rows) {
             const title = clean(row[2]);
-            if (!validTitle(title)) continue;
+            if (!officialNewsTitle(title)) continue;
             const url = announcementUrl(row[1], page);
             const issuedAt = clean(row[3]).match(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/)?.[0];
             if (!issuedAt) throw Error('Invalid announcement date');

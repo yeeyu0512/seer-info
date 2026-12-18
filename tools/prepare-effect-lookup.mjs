@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readdir, unlink, readFile, mkdir, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { readShardIndex, readAllShards } from "./prepare-pet-catalog.mjs";
@@ -68,6 +69,10 @@ export function advanceForPet(pet, advances) {
     return { id: record.id, base_stats: record.base_stats };
 }
 
+export function shardId(file) {
+    return createHash("sha256").update(file).digest("hex");
+}
+
 export async function hasEffectLookup(dir, sourceCommit) {
     try {
         const index = JSON.parse(await readFile(new URL("index.json", dir)));
@@ -102,12 +107,17 @@ export async function prepareEffectLookup(directory = new URL("../data/", import
     const data = buildSkillCatalog(pets, await rows("skill"), await rows("skill_effect_type"));
     await mkdir(dir, { recursive: true });
     data.details = clusterDetails(data);
-    const files = [];
+    const files = new Map();
+    function addFile(file) {
+        const id = shardId(file);
+        files.set(id, file);
+        return id;
+    }
     const index = { schema: 3, advanceStats: true, sourceCommit, count: data.catalog.length };
     for (const [key, records] of Object.entries(data)) {
         index[key] = packRows(records, key === "details" ? 120_000 : 1_000_000).map(file => {
             const rows = JSON.parse(file);
-            const id = files.push(file) - 1;
+            const id = addFile(file);
             return key === "details" ? { id, skills: rows.map(row => row[0]) } : { id };
         });
     }
@@ -122,7 +132,7 @@ export async function prepareEffectLookup(directory = new URL("../data/", import
         if (!records.length) throw Error("Empty detail snapshot");
         return packRows(records, 120_000).map(file => {
             const batch = JSON.parse(file);
-            return { id: files.push(file) - 1, first: batch[0].id, last: batch.at(-1).id };
+            return { id: addFile(file), first: batch[0].id, last: batch.at(-1).id };
         });
     }
     index.soulmarks = packById(soulmarks);
@@ -138,13 +148,13 @@ export async function prepareEffectLookup(directory = new URL("../data/", import
     })));
     const manifest = JSON.stringify(index) + "\n";
     if (Buffer.byteLength(manifest) > 1_000_000) throw Error("Oversized skill manifest");
-    for (const [i, file] of files.entries()) await writeFile(new URL(i + ".json", dir), file);
+    for (const [i, file] of files) await writeFile(new URL(i + ".json", dir), file);
     await writeFile(new URL("index.json", dir), manifest);
     for (const name of await readdir(dir)) {
-        if (/^\d+\.json$/.test(name) && parseInt(name, 10) >= files.length) await unlink(new URL(name, dir));
+        if (/^(?:\d+|[a-f0-9]{64})\.json$/.test(name) && !files.has(name.slice(0, -5))) await unlink(new URL(name, dir));
     }
-    console.log(index.count + " skills, " + files.length + " shards, largest " +
-        Math.max(...files.map(s => Buffer.byteLength(s))) + " bytes");
+    console.log(index.count + " skills, " + files.size + " shards, largest " +
+        Math.max(...[...files.values()].map(s => Buffer.byteLength(s))) + " bytes");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

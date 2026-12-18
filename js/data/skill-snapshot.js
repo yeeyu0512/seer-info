@@ -3,10 +3,29 @@ import { previewPetData } from "./pet-catalog-snapshot.js";
 // Shared by the catalog and pet dialogs. Opening a pet only needs the manifest
 // and the detail shards that contain its skills, never the full search index.
 export function createSkillSnapshot(read) {
+    let generation = createGeneration(read);
+    return {
+        refresh() { generation = createGeneration(read, true); },
+        manifest: () => generation.manifest(),
+        catalog: pets => generation.catalog(pets),
+        detail: id => generation.detail(id),
+        soulmark: id => generation.soulmark(id),
+        async pet(id, commit) {
+            const current = generation;
+            if (commit && (await current.manifest()).sourceCommit !== commit && current === generation) {
+                generation = createGeneration(read, true);
+            }
+            return generation.pet(id, commit);
+        }
+    };
+}
+
+// In-flight requests keep their own index, detail map and shard promises.
+function createGeneration(read, reload = false) {
     const pending = new Map();
     function cached(path) {
         if (!pending.has(path)) {
-            pending.set(path, read(path).catch(error => {
+            pending.set(path, read(path, reload).catch(error => {
                 pending.delete(path);
                 throw error;
             }));
@@ -16,7 +35,22 @@ export function createSkillSnapshot(read) {
     const manifest = () => cached("index.json");
     async function shard(id) {
         const index = await manifest();
+        if (typeof id === "string" && /^[a-f0-9]{64}$/.test(id)) return cached(id + ".json");
+        if (!Number.isSafeInteger(id)) throw Error("Invalid shard ID");
         return cached(id + ".json?v=" + index.sourceCommit);
+    }
+    async function catalog(pets) {
+        const index = await manifest();
+        if (index.sourceCommit !== pets.sourceCommit) throw Error("Snapshot revision mismatch");
+        const [effects, skills] = await Promise.all([index.effects, index.catalog].map(
+            files => Promise.all(files.map(file => shard(file.id))).then(parts => parts.flat())
+        ));
+        if (skills.length !== index.count) throw Error("Incomplete skill catalog");
+        if (!skills.every(row => Array.isArray(row) && Array.isArray(row[7]) && Array.isArray(row[8]))
+            || !effects.every(row => Array.isArray(row) && row.length === 3 && typeof row[1] === "string")) {
+            throw Error("Invalid skill shard");
+        }
+        return { effects, skills };
     }
     let bySkill;
     async function detail(id) {
@@ -49,7 +83,8 @@ export function createSkillSnapshot(read) {
         if (!file) return null;
         return (await shard(file.id)).find(row => row.id === Number(id));
     }
-    async function pet(id) {
+    async function pet(id, commit) {
+        if (commit && (await manifest()).sourceCommit !== commit) return null;
         const record = await byId("pets", id);
         if (!record?.name || !record.type?.id || !Array.isArray(record.skill) || !Array.isArray(record.soulmark)) return null;
         return ["hp", "atk", "def", "sp_atk", "sp_def", "spd", "total"]
@@ -60,14 +95,25 @@ export function createSkillSnapshot(read) {
         return [record?.desc, record?.analyze_desc, record?.desc_formatting_adjustment]
             .some(text => typeof text === "string" && text.trim()) ? record : null;
     }
-    return { manifest, shard, detail, soulmark, pet };
+    return { manifest, catalog, detail, soulmark, pet };
 }
 
-export const skillSnapshot = createSkillSnapshot(async path => {
+export const skillSnapshot = createSkillSnapshot(async (path, reload) => {
     const source = await previewPetData()?.catch(() => null);
-    if (path === "index.json" && source?.index) return source.index;
+    if (!reload && path === "index.json" && source?.index) return source.index;
     const url = new URL("effect-lookup/" + path, source?.base ?? new URL("../../data/", import.meta.url));
-    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    const immutable = /^[a-f0-9]{64}\.json$/.test(path);
+    const response = await fetch(url, {
+        cache: reload ? "reload" : immutable ? "default" : "no-cache",
+        signal: AbortSignal.timeout(15000)
+    });
     if (!response.ok) throw Error("Skill snapshot HTTP " + response.status);
+    if (immutable && globalThis.crypto?.subtle) {
+        const bytes = await response.arrayBuffer();
+        const digest = await crypto.subtle.digest("SHA-256", bytes);
+        const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+        if (hash + ".json" !== path) throw Error("Skill shard checksum mismatch");
+        return JSON.parse(new TextDecoder().decode(bytes));
+    }
     return response.json();
 });

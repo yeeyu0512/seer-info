@@ -351,7 +351,15 @@
                 <div class="home-community home-panel">
                     <section class="home-official-news" aria-labelledby="home-news-title">
                         <div class="home-news-heading">
-                            <h2 id="home-news-title" class="home-shark-title"><img src="./assets/icons/shark.png" alt="" aria-hidden="true" class="home-shark-icon">台服更新情報</h2>
+                            <h2 id="home-news-title" class="home-shark-title"><img src="./assets/icons/shark.png" alt="" aria-hidden="true" class="home-shark-icon"><span>台服更新情報</span></h2>
+                        <button type="button" class="news-switch" aria-controls="home-news-list home-weekly-list"
+                            aria-label="切換至陸服本週更新" title="切換至陸服本週更新">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 11a9 9 0 0 1 15-5l3 3m0-6v6h-6M21 13a9 9 0 0 1-15 5l-3-3m0 6v-6h6"/>
+                            </svg>
+                        </button>
+                        <time class="news-week" hidden></time>
                             <a class="home-news-source" href="https://www.61.com.tw/seer_df/news/more" target="_blank"
                                 rel="noopener noreferrer" aria-label="台服官網公告（另開分頁）">
                                 官網公告 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4 10 14M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg>
@@ -360,6 +368,7 @@
                         <ul id="home-news-list">
                             <li>公告載入中…</li>
                         </ul>
+                        <div id="home-weekly-list" aria-live="polite" hidden></div>
                     </section>
                     <section class="home-recommendations" aria-labelledby="home-recommendations-title">
                         <h2 id="home-recommendations-title" class="home-shark-title"><img src="./assets/icons/shark.png" alt="" aria-hidden="true" class="home-shark-icon">站長推薦</h2>

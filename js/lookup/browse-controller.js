@@ -51,6 +51,7 @@ export function createLookupBrowseController({
 
     async function startLatestSeerBrowse(requestId) {
             if (requestId !== getLookupRequestId() || (getLookupMode() !== "skin" && seerLookupIdInput.value.trim())) return;
+            if (getLookupMode() === "pet") return startSeerPetTypeFilter(requestId);
             resetSeerPetInfo();
             const isSkinResource = getLookupMode() === "skin" && ["skin", "category"].includes(getSkinSearchMode());
             const resource = isSkinResource ? "pet_skin" : "pet";

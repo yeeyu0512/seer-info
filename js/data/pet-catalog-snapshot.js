@@ -1,3 +1,5 @@
+import { weekStart } from './weekly-updates.js';
+
 export const PET_CATALOG_SNAPSHOT_URL = new URL("../../data/pet-catalog.json", import.meta.url).href;
 
 const validId = value => Number.isSafeInteger(value) && value > 0;
@@ -58,8 +60,8 @@ function previewTimeout(ms) {
     return controller.signal;
 }
 
-async function readCatalog(base, signal) {
-    const response = await fetch(new URL('pet-catalog.json', base).href, { signal, cache: 'no-cache' });
+async function readCatalog(base, signal, cache = 'no-cache') {
+    const response = await fetch(new URL('pet-catalog.json', base).href, { signal, cache });
     if (!response.ok) throw new Error(`精靈圖鑑快照載入失敗（${response.status}）。`);
     return { base, catalog: validatePetCatalogSnapshot(await response.json()),
         managed: response.headers?.get('X-Pet-Data') === 'managed' };
@@ -89,7 +91,12 @@ async function readLocalGeneration() {
 
 async function selectPreview() {
     const local = await readCatalog(localBase, previewTimeout(4000)).catch(() => null);
-    if (local?.managed) return local;
+    if (local?.managed) {
+        if (Date.parse(local.catalog.sourceUpdatedAt) >= Date.parse(weekStart())) return local;
+        const live = await readGeneration(publishedBase).catch(() => null);
+        return live && Date.parse(live.catalog.sourceUpdatedAt) > Date.parse(local.catalog.sourceUpdatedAt)
+            ? live : local;
+    }
     const [saved, published] = await Promise.all([
         readLocalGeneration().catch(() => null), readGeneration(publishedBase).catch(() => null)
     ]);
@@ -105,7 +112,8 @@ export function previewPetData() {
     return pending ??= selectPreview().catch(error => { pending = null; throw error; });
 }
 
-export async function loadPublishedPetCatalog(signal) {
+export async function loadPublishedPetCatalog(signal, reload = false) {
+    if (preview && reload) pending = undefined;
     if (preview) return (await previewPetData()).catalog;
-    return (await readCatalog(localBase, signal ?? AbortSignal.timeout(8000))).catalog;
+    return (await readCatalog(localBase, signal ?? AbortSignal.timeout(8000), reload ? 'reload' : 'no-cache')).catalog;
 }

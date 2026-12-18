@@ -33,22 +33,39 @@ export function validateWeeklyUpdates(value, now = new Date()) {
     return value;
 }
 
+// Preview servers often serve the checked-in report even after syncing pet data.
+export async function readWeeklyReport(now, base = new URL('../../data/', import.meta.url)) {
+    async function read(root) {
+        try {
+            const response = await fetch(new URL('weekly-updates.json', root), {
+                cache: 'no-cache', signal: AbortSignal.timeout(5000)
+            });
+            if (response.ok) return validateWeeklyUpdates(await response.json(), now);
+        } catch { /* Optional badges must not block a catalog. */ }
+    }
+    const reports = [read(base)];
+    if (/^(localhost|127(?:\.\d{1,3}){3}|\[::1\])$/.test(base.hostname)) {
+        reports.push(read('https://seerinfo.app/data/'));
+    }
+    return (await Promise.all(reports)).filter(report => report?.start === weekStart(now))
+        .sort((a, b) => Date.parse(b.through) - Date.parse(a.through))[0];
+}
+
 let cached;
+export function nextBadgeRefresh() {
+    return Math.min(cached?.expires ?? Infinity, Date.parse(cached?.start ?? weekStart()) + 7 * day);
+}
+
 export function getWeeklyNewIds() {
     const now = new Date();
     const start = weekStart(now);
     if (cached?.start === start && +now < cached.expires) return cached.pending;
     const entry = { start, expires: Infinity };
     entry.pending = (async () => {
-        let report;
-        try {
-            const response = await fetch(new URL('../../data/weekly-updates.json', import.meta.url), {
-                cache: 'no-cache', signal: AbortSignal.timeout(5000)
-            });
-            if (response.ok) report = validateWeeklyUpdates(await response.json(), now);
-        } catch { /* Optional badges must not block a catalog. */ }
+        const report = await readWeeklyReport(now);
+        if (weekStart() !== start) return getWeeklyNewIds();
         // Permit retry while waiting for a verified batch or after a transient error.
-        if (report?.start !== start) entry.expires = +now + 60000;
+        if (!report) entry.expires = Date.now() + 60000;
         return Object.fromEntries(weeklyKeys.map(key => [key, new Set(report?.[key] ?? [])]));
     })();
     cached = entry;

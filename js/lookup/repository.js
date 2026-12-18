@@ -11,7 +11,7 @@ export function getSharedLookupRepository(dependencies) {
 }
 
 // Data caches belong to this instance; no UI or DOM dependency.
-export function createLookupRepository({ fetchSeerJson, convertToTraditionalChinese, convertToSimplifiedChinese, loadPetCatalogSnapshot }) {
+export function createLookupRepository({ fetchSeerJson, convertToTraditionalChinese, convertToSimplifiedChinese, loadPetCatalogSnapshot, snapshot = skillSnapshot }) {
     const elementTypeDetailsCache = new Map();
     const seerPetDetailsCache = new Map();
     const seerSkillDetailsCache = new Map();
@@ -339,7 +339,18 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
         const key = String(petId);
         let petPromise = seerPetDetailsCache.get(key);
         if (!petPromise) {
-            petPromise = fetchSeerJson(`https://api.seerapi.com/v1/pet/${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(20000) })
+            petPromise = fetchSeerJson(`https://api.seerapi.com/v1/pet/${encodeURIComponent(key)}`, { cache: "no-cache", signal: AbortSignal.timeout(20000) })
+                .catch(async error => {
+                    if (error.status === 404 || error.status >= 500) {
+                        const catalog = await getPetCatalogSnapshot();
+                        if (catalog?.sourceCommit && catalog.pets.some(pet => pet.id === Number(key))) {
+                            snapshot.refresh();
+                            const record = await snapshot.pet(key, catalog.sourceCommit).catch(() => null);
+                            if (record) return record;
+                        }
+                    }
+                    throw error;
+                })
                 .catch((error) => {
                     seerPetDetailsCache.delete(key);
                     throw error;
@@ -391,8 +402,9 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
     }
 
     async function fetchSeerPetInfo(petId) {
-        const snapshot = await skillSnapshot.pet(petId).catch(() => null);
-        return snapshot ?? fetchSeerPetDetails(petId);
+        const catalog = await petCatalogSnapshotPromise;
+        const record = await snapshot.pet(petId, catalog?.sourceCommit).catch(() => null);
+        return record ?? fetchSeerPetDetails(petId);
     }
 
     async function fetchPetFormPreview(petId) {
@@ -427,9 +439,9 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
                     }
                     const request = () => runRelatedRequest(() => fetchSeerJson(parsedUrl.href, { signal: AbortSignal.timeout(20000) }));
                     const load = () => {
-                        if (resource === "skill") return loadSkill(id, request);
+                        if (resource === "skill") return loadSkill(id, request, snapshot);
                         if (resource === "soulmark") {
-                            return skillSnapshot.soulmark(id).catch(() => null).then(record => record ?? request());
+                            return snapshot.soulmark(id).catch(() => null).then(record => record ?? request());
                         }
                         return request();
                     };

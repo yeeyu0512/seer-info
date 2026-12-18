@@ -547,7 +547,7 @@ const server = http.createServer((req, res) => {
                         const img = document.querySelector('#pet-detail-image');
                         return img.src.endsWith('/monster/body/26.png') && img.naturalWidth > 0 && !img.hidden;
                     }, null, { timeout: 5000 });
-                    assert.equal(await cold.locator('#pet-art-status').textContent(), '');
+                    await cold.locator('#pet-art-status').waitFor({ state: 'hidden' });
                     assert.ok(!requests().some(url => url.pathname === '/v1/pet' && url.searchParams.has('name')));
                     assert.match(await badge.getAttribute('src'), /skin-categories\/\d+\.png/);
                     assert.match(await controls.locator('.pet-art-name').textContent(), /測試皮膚/);
