@@ -11,6 +11,7 @@ function source(name) {
 function snapshotImports() {
     return [
         'app/home', 'app/home-weekly', 'app/effect-lookup', 'lookup/repository',
+        'seer-lookup', 'lookup/pet-filters', 'shared/pet-search', 'training/pet-search', 'training/pet-picker',
         'data/skill-snapshot', 'data/pet-catalog-snapshot', 'data/weekly-updates', 'shared/weekly-badge'
     ].map(name => {
         const path = './js/' + name + '.js';

@@ -151,6 +151,18 @@ export function initSeerLookup(dependencies) {
 
     let isSeerLookupComposing = false;
     let seerLookupMode = "pet";
+    const petSearchHint = seerLookupIdInput?.placeholder;
+    function updatePetSearchHint() {
+        if (seerLookupMode !== "pet") return;
+        const style = getComputedStyle(seerLookupIdInput);
+        const width = seerLookupIdInput.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const capacity = Math.floor(width / parseFloat(style.fontSize));
+        seerLookupIdInput.placeholder = [petSearchHint, "名稱或編號（部分支援別名）", "搜尋（含部分別名）"]
+            .find(hint => hint.length <= capacity) ?? "搜尋（含別名）";
+    }
+    if (seerLookupIdInput && window.ResizeObserver) {
+        new ResizeObserver(updatePetSearchHint).observe(seerLookupIdInput);
+    }
     let seerSkinSearchMode = "skin";
     let seerPetTypeCategory = "all";
     let selectedSeerPetTypeId = null;
@@ -269,7 +281,7 @@ export function initSeerLookup(dependencies) {
         if (!isSkinMode) {
             seerLookupDescription.textContent = "輸入精靈 ID、名稱或別名，即可瀏覽相關結果。";
             seerLookupInputLabel.textContent = "精靈 ID／名稱";
-            seerLookupIdInput.placeholder = "搜尋精靈名稱、別名或編號";
+            updatePetSearchHint();
         }
         seerLookupResults.setAttribute("aria-label", isSkinMode ? "皮膚搜尋結果" : "精靈搜尋結果");
         seerLookupIllustrationTitle.textContent = isSkinMode ? "皮膚立繪預覽" : "立繪預覽";

@@ -15,6 +15,17 @@ test('legacy links keep subdirectories, IDs, share state and anchors without rou
     }
 });
 
+test('pet search modules get versioned URLs on all three search pages', () => {
+    for (const page of ['home', 'pet', 'training']) {
+        const { imports } = JSON.parse(renderIndex(page).match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+        for (const name of ['seer-lookup', 'lookup/pet-filters', 'shared/pet-search', 'training/pet-search', 'training/pet-picker', 'data/pet-catalog-snapshot']) {
+            const path = './js/' + name + '.js';
+            assert.ok(imports[path]?.startsWith(path + '?v='), page + ': ' + path);
+            assert.match(imports[path], /\?v=[a-f0-9]{16}$/);
+        }
+    }
+});
+
 for (const [file, page] of files) {
     test(file + ' matches the preview and contains only its own feature', () => {
         const html = renderIndex(page);
