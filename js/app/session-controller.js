@@ -1,4 +1,5 @@
 // Account session and administrator-only navigation.
+import { createMemberProfile } from "../account/member-profile.js";
 export function createSessionController({
     document = globalThis.document,
     getSession,
@@ -10,6 +11,7 @@ export function createSessionController({
 }) {
     const adminTools = document.getElementById("admin-tools");
     const avatar = adminTools.querySelector("summary");
+    const profile = createMemberProfile(document, supabaseClient, adminTools, avatar);
     const adminLink = document.getElementById("admin-link");
     const logoutButton = document.getElementById("logout-button");
     const staffLoginTrigger = document.getElementById("staff-login-trigger");
@@ -17,6 +19,7 @@ export function createSessionController({
     let revision = 0;
 
     function renderAccess(allowed, signedIn = false) {
+        if (!signedIn) profile?.reset();
         if (!signedIn || administrator !== allowed) adminTools.open = false;
         avatar.title = signedIn ? (allowed ? "管理員選單" : "會員選單") : "帳號登入";
         avatar.setAttribute("aria-label", avatar.title);
@@ -38,8 +41,10 @@ export function createSessionController({
         const currentRevision = ++revision;
         let signedIn = false;
         try {
-            signedIn = Boolean(await getSession());
+            const session = await getSession();
+            signedIn = Boolean(session);
             if (currentRevision !== revision) return;
+            profile?.connect(session?.user);
             const allowed = signedIn && (await isAdmin()) === true;
             if (currentRevision === revision) renderAccess(allowed, signedIn);
         } catch {
@@ -75,13 +80,14 @@ export function createSessionController({
         avatar.focus?.();
     });
 
-    supabaseClient.auth.onAuthStateChange(event => {
+    supabaseClient.auth.onAuthStateChange((event, session) => {
         if (event === "SIGNED_OUT") {
             revision += 1;
             renderAccess(false);
         } else if (["SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) {
             // Query auth/RPC after the Supabase callback releases its auth lock.
             const pending = ++revision;
+            profile?.invalidate(session?.user?.id);
             renderAccess(false, true);
             defer(() => {
                 if (pending === revision) return checkSession();

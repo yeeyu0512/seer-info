@@ -817,6 +817,7 @@ body[data-page="competitive"] #competitive-pool-section {
         .character-id { grid-row: 1; color: var(--text-secondary); }
     }
 }
+#member-profile > .site-picker-options,
 body[data-page="competitive"] > .site-picker-options {
     color-scheme: var(--site-scheme, light);
     background: var(--night-panel, white);
@@ -920,7 +921,7 @@ body[data-page] .site-header .primary-main-tabs #admin-tools {
             }
         }
         [hidden], #account-role:empty { display: none; }
-        :is(#staff-login-trigger, #admin-link, #logout-button):not([hidden]) {
+        :is(#staff-login-trigger, #profile-settings, #admin-link, #logout-button):not([hidden]) {
             display: flex;
             align-items: center;
             justify-content: flex-start;
@@ -945,46 +946,6 @@ body[data-page] .site-header .primary-main-tabs #admin-tools {
     }
 }
 
-/* Public dialogs shared by the portal and its subpages. */
-:is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #damage-maintenance),
-#seer-external-link-modal .admin-confirm-dialog {
-    --text: var(--night-ink, #193852);
-    --text-secondary: var(--night-muted, #506d83);
-    --border: var(--night-edge, #dce8ef);
-    color-scheme: var(--site-scheme, light);
-    color: var(--text);
-    background: var(--night-panel, white);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    box-shadow: 0 18px 60px #102c4933;
-    &, * { scrollbar-color: #b4cbd9 transparent; scrollbar-width: thin; }
-    :focus-visible { outline: 2px solid #007b8d; outline-offset: 2px; }
-}
-:is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #damage-maintenance)::backdrop,
-#seer-external-link-modal {
-    background: #102c4966;
-    backdrop-filter: blur(5px);
-}
-body[data-page] :is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #seer-external-link-modal)
-:is(#close-bot-guide, #home-search-close, #seerapi-status-dismiss, #seer-external-link-close) {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 36px;
-    min-width: 36px;
-    height: 36px;
-    min-height: 36px;
-    padding: 0;
-    margin: 0;
-    border-radius: 10px;
-    font: 24px/1 Arial, sans-serif;
-    color: var(--night-danger, #bf253b);
-    background: var(--night-danger-bg, #ffedef);
-    border-color: transparent;
-    box-shadow: none;
-    &:hover { background: #bf253b; color: white; }
-    &:focus-visible { outline: 2px solid #bf253b; outline-offset: 2px; }
-}
 #home-search-dialog {
     #home-search-scope-trigger { font-size: 13px; gap: 4px; }
     #home-search-scope-options button { padding-inline: 8px; }
@@ -1036,25 +997,6 @@ body[data-page] :is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #se
     .seerapi-status-label { display: inline-block; padding: 4px 10px; border-radius: 8px; background: var(--night-warning-bg, #fff4d9); }
     .seerapi-status-actions { display: flex; }
 }
-#seer-external-link-modal .admin-confirm-actions > *,
-#seerapi-status-dialog .seerapi-status-actions button {
-    width: auto;
-    min-height: 42px;
-    padding: 0 16px;
-    color: white;
-    background: #007b8d;
-    border: 1px solid transparent;
-    border-radius: 10px;
-    box-shadow: none;
-    &:hover { background: #006675; }
-    &:is(#seer-external-link-cancel, #seerapi-status-close) {
-        color: var(--night-secondary, #38576e);
-        background: var(--night-field, #f3f8fb);
-        border-color: var(--border);
-        &:hover { background: var(--night-field, #e5eff5); }
-    }
-}
-
 #damage-maintenance {
     width: min(360px, calc(100vw - 32px));
     box-sizing: border-box;

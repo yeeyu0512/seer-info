@@ -577,7 +577,7 @@ body.has-admin-confirm-modal {
     margin-top: 15px;
 }
 
-#login-modal #login-section input {
+#member-profile :is(input, .site-picker-trigger), #login-modal #login-section input {
     margin-top: 6px;
     padding: 11px 13px;
     background: var(--night-page, #f5f8fb);
@@ -734,6 +734,6 @@ body.has-admin-confirm-modal {
 
     #login-modal .auth-modal-topbar { margin-bottom: 18px; padding-block: 13px; }
     #login-modal .field-label { margin-top: 11px; }
-    #login-modal #login-section input { padding: 9px 12px; }
+    #member-profile :is(input, .site-picker-trigger), #login-modal #login-section input { padding: 9px 12px; }
     #login-modal #login-section #login-button { min-height: 44px; margin-top: 12px; }
 }

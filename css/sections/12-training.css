@@ -570,8 +570,8 @@ body[data-page="training"] {
     to { background-position: 135% 0; }
 }
 
-/* Simulator only: the pet and skin pickers share the same scan-friendly rows. */
-body[data-page="training"] #training-section.training-panel {
+/* Shared pet and skin choices in training and member settings. */
+#profile-avatar-picker, body[data-page="training"] #training-section.training-panel {
     .training-choice-dialog:not([data-choice-kind="skin"]) .training-picker-searchbox { display: contents; }
     .training-choice-dialog:not([data-choice-kind="skin"]) .training-picker-search-icon { display: none; }
     :is(.training-pet-dialog, .training-choice-dialog[data-choice-kind="skin"]) {

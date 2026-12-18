@@ -63,6 +63,8 @@ export function createSearchCatalog(load = loadSearchCatalog) {
     });
 }
 
+export const getSearchCatalog = createSearchCatalog();
+
 export function createSearchMintmarkCatalog({ fetchImpl = fetch, baseUrl } = {}) {
     let pending;
     return () => pending ??= withSearchDeadline(async signal => {

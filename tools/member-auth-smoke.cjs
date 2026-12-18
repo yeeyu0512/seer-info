@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const path = require('node:path');
 const avatar = '#admin-tools > summary';
+const { mockProfiles, exerciseProfile } = require('./member-profile-smoke.cjs');
 
 (async () => {
     const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
@@ -21,6 +22,7 @@ const avatar = '#admin-tools > summary';
             let scenario = 'success', requests = 0;
             let admin = false, challenge, exchanges = 0, refreshes = 0;
             const memberId = randomUUID();
+            const profiles = mockProfiles(memberId);
             const errors = [];
             const states = [];
             await page.context().exposeFunction('reportState', state => states.push(state));
@@ -39,6 +41,7 @@ const avatar = '#admin-tools > summary';
             await page.context().route('**/*', async route => {
                 const request = route.request();
                 const url = new URL(request.url());
+                if (profiles.handles(url)) return profiles.respond(route, url);
                 if (url.origin === origin) {
                     const file = path.resolve('.' + (url.pathname === '/' ? '/index.html' : url.pathname));
                     if (!file.startsWith(process.cwd() + path.sep)) return route.abort();
@@ -74,7 +77,7 @@ const avatar = '#admin-tools > summary';
                     }
                     return route.fulfill({ json: {
                         access_token: randomUUID(), refresh_token: randomUUID(), expires_in: 3600,
-                        token_type: 'bearer', user: { id: admin ? randomUUID() : memberId, user_metadata: { admin: true, name: '<img onerror=alert(1)>' } }
+                        token_type: 'bearer', user: { ...(admin ? {} : profiles.user), id: admin ? randomUUID() : memberId, user_metadata: { admin: true, name: '<img onerror=alert(1)>' } }
                     } });
                 }
                 if (url.pathname.endsWith('/rpc/is_admin')) return route.fulfill({ json: admin });
@@ -145,6 +148,7 @@ const avatar = '#admin-tools > summary';
                 if (error) throw new Error('refresh failed');
             });
             assert.equal(refreshes, 1);
+            if (origin === 'https://seerinfo.app') await exerciseProfile(page, profiles);
             await page.reload();
             await page.waitForFunction(() => document.querySelector('#account-role')?.textContent === '一般會員');
             await page.click(avatar);
@@ -197,6 +201,11 @@ const avatar = '#admin-tools > summary';
             await page.click(avatar);
             await page.click('#admin-link');
             await page.waitForSelector('#admin-workspace');
+            await page.click(avatar);
+            await page.click('#profile-settings');
+            await page.waitForSelector('#member-profile input[name=nickname]');
+            assert.equal(await page.inputValue('#member-profile input[name=nickname]'), '新手賽爾');
+            await page.keyboard.press('Escape');
             for (const [query, message] of [['#error=access_denied', '取消'], ['?error=server_error&error_description=unsafe', '無效'], ['?code=expired', '失敗']]) {
                 if (query.includes('expired')) await page.route('**/auth/v1/token*', route => route.fulfill({ status: 400, json: { error: 'invalid_grant' } }));
                 await page.goto(callback + query);

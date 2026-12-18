@@ -1,5 +1,5 @@
 import { pageFile } from "./pages.js";
-import { createSearchCatalog, createSearchMintmarkCatalog, saveSearchPreview, takeSearchPreview, withSearchDeadline } from "./home-search-data.js";
+import { getSearchCatalog as getCatalog, createSearchMintmarkCatalog, saveSearchPreview, takeSearchPreview, withSearchDeadline } from "./home-search-data.js";
 import { openDialog, closeDialog } from "../shared/dialog-motion.js";
 import { enableDialogBackdropClose } from "../shared/dialog-backdrop.js";
 import { loadChineseConverters } from "../shared/chinese.js";
@@ -102,7 +102,6 @@ export function initHomeSearch() {
     let controller;
     let generation = 0;
     let handoff;
-    const getCatalog = createSearchCatalog();
     const getMintmarkCatalog = createSearchMintmarkCatalog();
     async function findSkinThumbnailFallback(skin, isCurrent) {
         if (!isCurrent()) return null;

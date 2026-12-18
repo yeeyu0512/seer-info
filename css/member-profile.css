@@ -1,0 +1,90 @@
+#account-name {
+    display: block;
+    padding: 10px 11px 0;
+    color: var(--night-ink, #193852);
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+#account-name[hidden], #profile-settings[hidden], #member-profile [hidden],
+#admin-tools > summary:has(img:not([hidden])) svg { display: none !important; }
+#admin-tools > summary img, .profile-photo img {
+    width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+}
+#admin-tools > summary:has(img) { padding: 0; overflow: hidden; }
+#member-profile {
+    --gutter: 20px;
+    width: min(460px, calc(100vw - 28px));
+    max-height: min(90dvh, 780px);
+    font-size: 14px;
+    line-height: 1.55;
+    .changelog-dialog-header { padding: 14px var(--gutter); border-color: var(--border); }
+    h2 { color: var(--text); }
+    .changelog-dialog-body { padding: 0 var(--gutter); overscroll-behavior: contain; }
+    fieldset { min-width: 0; margin: 0; padding: 18px 0; border: 0; }
+    .profile-intro { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+    .profile-photo {
+        flex: none; display: grid; place-items: center;
+        width: 68px; height: 68px; border-radius: 50%;
+        background: var(--night-accent-bg, #dcf5f6); color: var(--night-accent, #006675);
+        svg { width: 50%; height: 50%; }
+        &:has(img:not([hidden])) svg { display: none; }
+        img { grid-area: 1 / 1; }
+    }
+    label { display: block; flex: 1; min-width: 0; color: var(--text); font-weight: 700; }
+    small { float: right; color: var(--text-secondary); font-weight: 500; }
+    input, .site-picker-trigger {
+        display: flex; width: 100%; min-width: 0; box-sizing: border-box;
+        min-height: 44px; margin-bottom: 0; font-family: inherit; font-weight: 500;
+    }
+    .site-picker-trigger svg { color: var(--text-secondary); }
+    dl { margin: 18px 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr);
+        border: 1px solid var(--border); border-radius: 10px; }
+    dt, dd { margin: 0; padding: 9px 11px; font-size: 13px; }
+    dt { color: var(--night-accent, #007588); font-weight: 700; padding-right: 0; }
+    dd { text-align: right; overflow-wrap: anywhere; color: var(--text); }
+    dt:not(:first-of-type), dd:not(:first-of-type) { border-top: 1px solid var(--border); }
+    footer {
+        display: flex; align-items: center; justify-content: end; gap: 10px;
+        flex-wrap: wrap; padding: 14px var(--gutter); border-top: 1px solid var(--border);
+        button { margin: 0; font-size: 14px; font-weight: 700; cursor: pointer; }
+        button:disabled { opacity: .55; cursor: wait; }
+    }
+    p { flex: 1 1 140px; margin: 0; color: var(--night-accent, #006675); overflow-wrap: anywhere; }
+    p:empty { display: none; }
+    #profile-choose {
+        width: 100%; min-height: 44px; margin: 10px 0 0; padding: 8px 12px;
+        border-radius: 10px; border: 1px solid var(--night-edge, #b5dee4);
+        background: var(--night-accent-bg, #e3f6f8); color: var(--night-accent, #006675);
+        font-size: 14px; box-shadow: none; cursor: pointer;
+    }
+    @media (max-width: 520px) {
+        --gutter: 14px;
+        .profile-intro { gap: 12px; }
+        .profile-photo { width: 56px; height: 56px; }
+        footer button { flex: 1; }
+        p { flex-basis: 100%; }
+    }
+}
+#admin-tools .admin-nav-menu:has(#profile-settings) { width: 172px; }
+#admin-tools #profile-settings { color: var(--night-accent, #006675); min-height: 44px; cursor: pointer; }
+#profile-avatar-picker .training-choice-dialog {
+    --text: var(--night-ink, #193852);
+    --border: var(--night-edge, #dce8ef);
+    --surface-light: var(--night-field, #f3f8fb);
+    color-scheme: var(--site-scheme, light);
+    margin: auto;
+    overflow: auto;
+    .training-dialog-heading h3, .training-choice-card strong { color: var(--text); }
+    .training-dialog-heading button { flex: none; margin: 0; padding: 0; border-radius: 10px; font-size: 24px; }
+    .training-choice-card { color: var(--text); }
+    .training-choice-card:hover { border-color: var(--picker-accent); }
+    .training-dialog-pagination { flex: none; gap: 10px; }
+    .training-dialog-pagination button { padding-inline: 10px; }
+    .training-choice-grid { grid-auto-rows: max-content; }
+    @media (max-width: 520px) {
+        max-height: 92dvh; gap: 10px; padding: 14px;
+        .training-dialog-heading p { display: none; }
+    }
+}
+#member-profile [role="status"] img { margin-right: 6px; vertical-align: middle; }
+#profile-avatar-picker .training-picker-skin-thumb svg { width: 24px; height: 24px; }

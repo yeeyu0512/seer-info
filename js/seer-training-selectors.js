@@ -1,4 +1,5 @@
 import { openDialog, closeDialog } from "./shared/dialog-motion.js";
+import { enableDialogBackdropClose } from "./shared/dialog-backdrop.js";
 import { petSkinOwnerId } from "./lookup/pet-forms.js";
 const API = "https://api.seerapi.com/v1/";
 import { COMMON_SUIT_IDS as COMMON_SUITS } from "./data/suit-catalog.js";
@@ -24,10 +25,15 @@ export async function fetchTrainingChoices(resource, fetchJson) {
     return [...records.values()];
 }
 
-export function initTrainingSelectors(root,{fetchJson,fetchSkins,traditional,simplified,getPet,getSkin,onSuit,onSkin,images}) {
+export function initTrainingSelectors(root,{fetchJson,fetchSkins,traditional,simplified,getPet,getSkin,onSuit,onSkin,images,avatar}) {
     const dialog = document.createElement("dialog"); dialog.className = "training-mint-dialog training-choice-dialog";
     dialog.setAttribute("aria-labelledby","training-choice-title");
     dialog.innerHTML = `<div class="training-dialog-heading"><div><h3 id="training-choice-title"></h3><p data-choice-caption></p></div><button type="button" class="seer-pet-info-close" data-choice-close aria-label="關閉選擇視窗">×</button></div><div class="training-choice-filters"><div class="training-picker-searchbox"><svg class="training-picker-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.25"/><path d="m15.2 15.2 4.2 4.2"/></svg><input type="search" aria-label="搜尋選項" placeholder="名稱或 ID…" autocomplete="off"><button type="button" class="training-picker-clear" aria-label="清除搜尋" hidden>×</button></div><select aria-label="套裝類型"><option value="all">全部套裝</option><option value="common">常用套裝</option><option value="bonus">能力套裝</option><option value="appearance">炫酷套裝</option></select></div><p data-choice-status role="status"></p><button type="button" data-choice-retry hidden>重新載入</button><div class="training-choice-grid"></div><nav class="training-dialog-pagination" aria-label="選擇分頁"><button type="button" data-choice-prev>上一頁</button><span></span><button type="button" data-choice-next>下一頁</button></nav>`;
+    if (avatar) {
+        dialog.querySelector("h3").id = "avatar-choice-title";
+        dialog.setAttribute("aria-labelledby", "avatar-choice-title");
+        enableDialogBackdropClose(dialog);
+    }
     root.append(dialog);
     const query = selector => dialog.querySelector(selector), search = query("input"), type = query("select"), grid = query(".training-choice-grid");
     const catalogs = new Map(), loaded = new Map();
@@ -44,7 +50,7 @@ export function initTrainingSelectors(root,{fetchJson,fetchSkins,traditional,sim
         button.append(marker);
     }
     function clearGrid() {
-        for (const image of grid.querySelectorAll("img")) images.clear(image);
+        for (const image of grid.querySelectorAll("img")) (avatar ?? images).clear(image);
         grid.replaceChildren();
     }
     function render(records) {
@@ -54,15 +60,20 @@ export function initTrainingSelectors(root,{fetchJson,fetchSkins,traditional,sim
             .filter(record => !term || String(record.id).includes(term) || record.name.toLocaleLowerCase().includes(term))
             .filter(record => kind !== "suit" || type.value === "all" || (type.value === "common" ? COMMON_SUITS.has(record.id) : type.value === "bonus" ? !!record.bonus : !record.bonus))
             .sort((a,b) => b.id-a.id);
+        renderPage(filtered, term);
+    }
+    function renderPage(filtered, term) {
         const pages = Math.max(1,Math.ceil(filtered.length/8)); page = Math.min(page,pages);
-        if (kind === "skin") {
+        if (avatar) {
+            setStatus(filtered.length ? "共 " + filtered.length.toLocaleString("zh-Hant") + " 筆結果" : "查無結果，請試試其他名稱或編號。", filtered.length ? "results" : "empty");
+        } else if (kind === "skin") {
             setStatus(filtered.length ? `${filtered.length} 款${term ? "符合的皮膚" : "關聯皮膚"}`
                 : term ? "沒有符合的皮膚，請試試其他關鍵字。" : "這隻精靈目前沒有關聯皮膚。",
                 filtered.length ? "results" : "empty");
         } else setStatus(`${filtered.length} 套套裝 · 按編號由新到舊`);
         clearGrid();
         grid.scrollTop = 0;
-        if (kind === "skin" && page === 1) {
+        if (!avatar && kind === "skin" && page === 1) {
             const original = document.createElement("button");
             original.type = "button";
             original.className = "training-choice-card training-original-skin";
@@ -88,7 +99,8 @@ export function initTrainingSelectors(root,{fetchJson,fetchSkins,traditional,sim
             button.append(info);
             if (kind === "skin" && Number(getSkin?.()?.id) === record.id) markCurrent(button);
             grid.append(button);
-            if (kind === "skin") images.set(button.querySelector("img"), {id:skinImageId(record), skin:record});
+            if (avatar) avatar.thumbnail(button.querySelector("img"), record);
+            else if (kind === "skin") images.set(button.querySelector("img"), {id:skinImageId(record), skin:record});
             button.addEventListener("click",() => { if (kind === "suit") onSuit(record); else onSkin(record); closeDialog(dialog); });
         }
         pagination.hidden = kind === "skin" && pages === 1;
@@ -98,6 +110,7 @@ export function initTrainingSelectors(root,{fetchJson,fetchSkins,traditional,sim
     async function load() {
         const request = ++version, resource = kind === "skin" ? "pet_skin" : "suit";
         query("[data-choice-retry]").hidden = true;
+        if (avatar) { renderPage(avatar.search(search.value)); return; }
         if (kind === "skin" && loaded.has(resource)) { render(loaded.get(resource)); return; }
         if (kind === "skin") pagination.hidden = true;
         setStatus(kind === "skin" ? "正在載入皮膚…" : "正在載入選項…", "loading");
@@ -133,14 +146,22 @@ export function initTrainingSelectors(root,{fetchJson,fetchSkins,traditional,sim
     clear.addEventListener("click",() => { search.value = ""; search.focus(); searchChanged(); });
     type.addEventListener("change",() => { page = 1; load(); });
     query("[data-choice-prev]").addEventListener("click",() => { page--; load(); }); query("[data-choice-next]").addEventListener("click",() => { page++; load(); }); query("[data-choice-retry]").addEventListener("click",load);
-    return { open(nextKind,button) {
-        if (nextKind === "skin" && !getPet()) return;
-        kind = nextKind; dialog.dataset.choiceKind = kind; invoker = button; page = 1;
+    return { dialog, open(nextKind,button) {
+        if (!avatar && nextKind === "skin" && !getPet()) return;
+        kind = avatar ? "skin" : nextKind; dialog.dataset.choiceKind = kind; invoker = button; page = 1;
         search.value = ""; type.hidden = kind !== "suit"; syncSearch();
         search.setAttribute("aria-label", kind === "skin" ? "皮膚名稱或編號" : "搜尋選項");
         search.placeholder = kind === "skin" ? "搜尋皮膚名稱或編號" : "名稱或 ID…";
-        query("#training-choice-title").textContent = kind === "skin" ? "選擇皮膚" : "選擇套裝";
-        query("[data-choice-caption]").textContent = kind === "skin" ? `${traditional(getPet().name)}：更換外觀不會影響培養設定。` : "選擇套裝，查看效果並套用能力加成。";
+        if (avatar) {
+            const label = nextKind === "pet" ? "精靈" : "皮膚";
+            search.placeholder = "搜尋" + label + "名稱、別名或編號";
+            search.setAttribute("aria-label", search.placeholder);
+            query("h3").textContent = "選擇" + label + "頭像";
+            query("[data-choice-caption]").textContent = "選擇後可在個人設定預覽，儲存後生效。";
+        } else {
+            query("#training-choice-title").textContent = kind === "skin" ? "選擇皮膚" : "選擇套裝";
+            query("[data-choice-caption]").textContent = kind === "skin" ? `${traditional(getPet().name)}：更換外觀不會影響培養設定。` : "選擇套裝，查看效果並套用能力加成。";
+        }
         clearGrid(); openDialog(dialog);
         if (kind !== "skin" || !matchMedia("(pointer: coarse)").matches) search.focus();
         load();

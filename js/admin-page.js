@@ -1,3 +1,4 @@
+import { createMemberProfile } from "./account/member-profile.js";
 import { supabaseClient } from "./supabase.js";
 import { createAdminDialogs } from "./admin/confirm-dialog.js";
 import { initHeader } from "./app/header.js";
@@ -115,6 +116,8 @@ initializeTimeSelects();
 initializeDateTimePickers();
 preloadSeerIcons();
 // Discard privileged data when another tab signs out or switches accounts.
+const accountMenu = document.getElementById("admin-tools");
+const profile = createMemberProfile(document, supabaseClient, accountMenu, accountMenu.querySelector("summary"));
 let activeUser;
 supabaseClient.auth.onAuthStateChange((event, session) => {
     if (!document.getElementById("admin-workspace").hidden &&
@@ -122,5 +125,9 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
         location.replace("./index.html");
     }
     activeUser = session?.user.id;
+    profile.invalidate(activeUser);
+    if (activeUser) setTimeout(() => {
+        if (activeUser === session.user.id) profile.connect(session.user);
+    }, 0);
 });
 loadAdminPage();
