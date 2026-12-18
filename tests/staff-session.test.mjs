@@ -34,10 +34,9 @@ test('management remains hidden for guests and regular users, visible only to co
         const state = setup({ signedIn, admin });
         await state.checkSession();
         assert.equal(state.getIsAdministrator(), visible);
-        for (const id of ['admin-link', 'logout-button']) {
-            assert.equal(state.nodes.get(id).hidden, !visible);
-        }
-        assert.equal(state.nodes.get('staff-login-trigger').hidden, visible);
+        assert.equal(state.nodes.get('logout-button').hidden, !signedIn);
+        assert.equal(state.nodes.get('admin-link').hidden, !visible);
+        assert.equal(state.nodes.get('staff-login-trigger').hidden, signedIn);
         assert.equal(state.nodes.get('admin-tools').hidden, false);
         const avatar = state.nodes.get('admin-tools').querySelector('summary');
         assert.equal(avatar['aria-haspopup'], signedIn ? undefined : 'dialog');
@@ -73,13 +72,26 @@ test('an admin check completing after sign-out cannot restore the management men
 });
 
 test('failed admin verification keeps management hidden', async () => {
-    const previousError = console.error;
-    console.error = () => {};
-    try {
-        const state = setup({ signedIn: true, admin: () => { throw new Error('offline'); } });
-        await state.checkSession();
-        assert.equal(state.getIsAdministrator(), false);
-        assert.equal(state.nodes.get('admin-link').hidden, true);
-        assert.equal(state.nodes.get('staff-login-trigger').hidden, false);
-    } finally { console.error = previousError; }
+    const state = setup({ signedIn: true, admin: () => { throw new Error('offline'); } });
+    await state.checkSession();
+    assert.equal(state.getIsAdministrator(), false);
+    assert.equal(state.nodes.get('admin-link').hidden, true);
+    assert.equal(state.nodes.get('logout-button').hidden, false);
+});
+
+test('refresh rechecks privileges and deferred verification cannot undo logout', async () => {
+    let allowed = true;
+    const state = setup({ signedIn: true, admin: () => allowed });
+    await state.checkSession();
+    allowed = false;
+    state.events.auth('TOKEN_REFRESHED');
+    await state.events.deferred();
+    assert.equal(state.getIsAdministrator(), false);
+    assert.equal(state.nodes.get('account-role').textContent, '一般會員');
+    allowed = true;
+    state.events.auth('SIGNED_IN');
+    state.events.auth('SIGNED_OUT');
+    await state.events.deferred();
+    assert.equal(state.nodes.get('logout-button').hidden, true);
+    assert.equal(state.getIsAdministrator(), false);
 });

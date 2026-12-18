@@ -391,7 +391,9 @@ async function checkMintmarkSearch(page, base) {
                 const controls = page.locator('.primary-main-tabs > :is(details,button):visible');
                 assert.equal(await controls.count(), 4);
                 const tops = await controls.evaluateAll(items => items.map(el => el.getBoundingClientRect().top + el.offsetHeight / 2));
-                assert(Math.max(...tops) - Math.min(...tops) < 2, 'navigation fits one row');
+                assert(Math.abs(tops[0] - tops[1]) < 2, 'catalog and tools share the navigation row');
+                assert(Math.abs(tops[2] - tops[3]) < 2, 'theme and account share the action row');
+                assert(tops[2] < tops[0], 'actions appear above navigation');
                 for (const menu of ['encyclopedia-nav', 'tools-nav']) {
                     await page.locator(`#${menu} > summary`).click();
                     const menuBox = await page.locator(`#${menu} .admin-nav-menu`).boundingBox();

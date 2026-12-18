@@ -1,3 +1,4 @@
+import { supabaseClient } from "./supabase.js";
 import { createAdminDialogs } from "./admin/confirm-dialog.js";
 import { initHeader } from "./app/header.js";
 initHeader();
@@ -113,4 +114,13 @@ const { loadAdminPage, showAdminWorkspace } = createAdminSession({
 initializeTimeSelects();
 initializeDateTimePickers();
 preloadSeerIcons();
+// Discard privileged data when another tab signs out or switches accounts.
+let activeUser;
+supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (!document.getElementById("admin-workspace").hidden &&
+        (event === "SIGNED_OUT" || (activeUser && session?.user.id !== activeUser))) {
+        location.replace("./index.html");
+    }
+    activeUser = session?.user.id;
+});
 loadAdminPage();

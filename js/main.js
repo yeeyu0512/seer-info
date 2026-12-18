@@ -166,14 +166,16 @@ async function startPage() {
     restoreRouteFromUrl({ initial: true });
     queueMicrotask(() => initSelectionPickers());
 
+    let authView;
     const sessionReady = Promise.all([import("./auth.js"), import("./admin.js"), import("./supabase.js")])
         .then(([auth, { isAdmin }, { supabaseClient }]) => {
-            const session = createSessionController({ ...auth, isAdmin, supabaseClient, activateTab });
+            const session = createSessionController({ ...auth, isAdmin, supabaseClient, onSignedIn: () => authView?.finishOAuth() });
             void session.checkSession();
             return session;
         });
-    sessionReady.catch(error => console.warn("Staff session unavailable:", error));
-    createAuthView({
+    sessionReady.catch(() => console.warn("登入服務暫時無法使用"));
+    authView = createAuthView({
+        startOAuth: async (...args) => (await import("./auth.js")).startOAuth(...args),
         login: async (...args) => (await import("./auth.js")).login(...args),
         onAuthenticated: async () => (await sessionReady).checkSession(),
     });

@@ -1,11 +1,11 @@
-// Staff session and administrator-only navigation.
+// Account session and administrator-only navigation.
 export function createSessionController({
     document = globalThis.document,
     getSession,
     isAdmin,
     logout,
     supabaseClient,
-    activateTab,
+    onSignedIn,
     defer = callback => setTimeout(callback, 0)
 }) {
     const adminTools = document.getElementById("admin-tools");
@@ -18,7 +18,7 @@ export function createSessionController({
 
     function renderAccess(allowed, signedIn = false) {
         if (!signedIn || administrator !== allowed) adminTools.open = false;
-        avatar.title = signedIn ? "站務選單" : "站務登入";
+        avatar.title = signedIn ? (allowed ? "管理員選單" : "會員選單") : "帳號登入";
         avatar.setAttribute("aria-label", avatar.title);
         if (signedIn) {
             avatar.removeAttribute("aria-haspopup");
@@ -29,26 +29,33 @@ export function createSessionController({
         }
         administrator = allowed;
         adminLink.hidden = !allowed;
-        logoutButton.hidden = !allowed;
-        if (staffLoginTrigger) staffLoginTrigger.hidden = allowed;
+        logoutButton.hidden = !signedIn;
+        document.getElementById("account-role").textContent = allowed ? "管理員" : signedIn ? "一般會員" : "";
+        if (staffLoginTrigger) staffLoginTrigger.hidden = signedIn;
     }
 
     async function checkSession() {
         const currentRevision = ++revision;
+        let signedIn = false;
         try {
-            const session = await getSession();
-            const allowed = session ? (await isAdmin()) === true : false;
-            if (currentRevision === revision) renderAccess(allowed, Boolean(session));
-        } catch (error) {
-            if (currentRevision === revision) renderAccess(false);
-            console.error("Staff session error:", error);
+            signedIn = Boolean(await getSession());
+            if (currentRevision !== revision) return;
+            const allowed = signedIn && (await isAdmin()) === true;
+            if (currentRevision === revision) renderAccess(allowed, signedIn);
+        } catch {
+            // Keep logout available when only the role lookup fails.
+            if (currentRevision === revision) renderAccess(false, signedIn);
         }
+        if (currentRevision === revision && signedIn) onSignedIn?.();
+        return currentRevision === revision && signedIn;
     }
 
     logoutButton.addEventListener("click", async () => {
-        const { error } = await logout();
-        if (error) {
-            console.error("Logout error:", error);
+        try {
+            const { error } = await logout();
+            if (error) throw error;
+        } catch {
+            globalThis.alert("登出失敗，請檢查連線後重試。");
             return;
         }
         revision += 1;
@@ -65,7 +72,7 @@ export function createSessionController({
         document.getElementById("email").value = "";
         document.getElementById("password").value = "";
         document.getElementById("login-message").textContent = "";
-        activateTab("home-section");
+        avatar.focus?.();
     });
 
     supabaseClient.auth.onAuthStateChange(event => {
@@ -74,7 +81,11 @@ export function createSessionController({
             renderAccess(false);
         } else if (["SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) {
             // Query auth/RPC after the Supabase callback releases its auth lock.
-            defer(() => { void checkSession(); });
+            const pending = ++revision;
+            renderAccess(false, true);
+            defer(() => {
+                if (pending === revision) return checkSession();
+            });
         }
     });
 

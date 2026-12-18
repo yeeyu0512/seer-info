@@ -292,7 +292,7 @@ body[data-page="types"] #type-calc-modal.is-stone-picker {
     }
 }
 
-/* Keep the native details close immediate, and leave the staff capsule's motion alone. */
+/* Keep the native details close immediate, for the catalog and tools menus. */
 @keyframes header-menu-in {
     from { opacity: 0; transform: translateY(-8px) scale(.96); }
     to { opacity: 1; transform: none; }
@@ -848,8 +848,6 @@ body[data-page] .primary-main-tabs > #admin-tools > summary {
 body[data-page] .site-header .primary-main-tabs #admin-tools {
     align-self: center;
     --staff-size: 34px;
-    --staff-menu-extra: 36px;
-    &:has(#admin-link:not([hidden])) { --staff-menu-extra: 68px; }
     @media (max-width: 380px) { --staff-size: 30px; }
     &[open] > summary {
         background: var(--night-accent-bg, #d5f2f4);
@@ -861,20 +859,19 @@ body[data-page] .site-header .primary-main-tabs #admin-tools {
             transition: content-visibility 180ms allow-discrete;
         }
         .admin-nav-menu {
-            overflow: clip;
-            max-height: var(--staff-size);
+            transform-origin: top right;
             opacity: 0;
+            transform: translateY(-6px) scale(.97);
             pointer-events: none;
-            transition: max-height 180ms ease-in, opacity 80ms 100ms;
+            transition: opacity 150ms ease, transform 180ms ease;
         }
         &[open] .admin-nav-menu {
-            max-height: calc(var(--staff-size) + var(--staff-menu-extra));
             opacity: 1;
+            transform: none;
             pointer-events: auto;
-            transition: max-height 260ms cubic-bezier(.2,.7,.3,1), opacity 100ms;
             @starting-style {
-                max-height: var(--staff-size);
                 opacity: 0;
+                transform: translateY(-6px) scale(.97);
             }
         }
     }
@@ -890,27 +887,52 @@ body[data-page] .site-header .primary-main-tabs #admin-tools {
     }
     .admin-nav-menu {
         display: grid;
-        grid-auto-rows: 32px;
-        justify-items: center;
-        gap: 1px;
-        top: 0;
+        position: absolute;
+        top: calc(100% + 10px);
         right: 0;
-        width: var(--staff-size);
-        padding: calc(var(--staff-size) - 1px) 0 2px;
-        border: 1px solid var(--night-edge, #79c4c9);
-        border-radius: 999px;
-        background: var(--night-panel, #f5fdfd);
-        box-shadow: 0 10px 28px #12335026;
+        width: 172px;
+        box-sizing: border-box;
+        padding: 6px;
+        gap: 2px;
+        max-height: calc(100dvh - 88px);
+        overflow-y: auto;
+        border: 1px solid var(--night-edge, #dce7ee);
+        border-radius: 15px;
+        background: var(--night-panel, white);
+        box-shadow: 0 12px 32px #102c4933;
+        #account-role {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 0 6px 3px;
+            padding: 8px 5px 12px;
+            border-bottom: 1px solid var(--night-edge, #e1ebf0);
+            color: var(--night-ink, #193852);
+            font: 700 15px/1.5 Inter, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+            &::before {
+                content: "";
+                width: 8px;
+                height: 8px;
+                margin: 0 5px;
+                border-radius: 50%;
+                background: var(--night-accent, #008797);
+                box-shadow: 0 0 0 4px var(--night-accent-bg, #dcf5f6);
+            }
+        }
+        [hidden], #account-role:empty { display: none; }
         :is(#staff-login-trigger, #admin-link, #logout-button):not([hidden]) {
             display: flex;
             align-items: center;
-            justify-content: center;
-            height: 32px;
-            padding: 0;
+            justify-content: flex-start;
+            min-height: 44px;
+            width: 100%;
+            gap: 9px;
+            font-size: 14px;
+            padding: 0 11px;
             margin: 0;
             border: 0;
-            border-radius: 50%;
-            svg { width: 17px; height: 17px; }
+            border-radius: 10px;
+            svg { width: 18px; height: 18px; }
             color: var(--night-accent, #006675);
             background: transparent;
             &:is(:hover, :focus-visible) { background: var(--night-accent-bg, #c9f0f3); }

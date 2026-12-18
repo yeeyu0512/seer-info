@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src https://fytveoihtxudmqxqjbqf.supabase.co; base-uri 'none'; form-action 'none'">
+    <title>帳號登入｜賽爾號資訊站</title>
+    <link rel="icon" href="../assets/site/favicon-32.png">
+    <script src="../js/theme.js"></script>
+    <link rel="stylesheet" href="../css/theme.css">
+    <link rel="stylesheet" href="./callback.css">
+    <script type="module" src="./callback.js"></script>
+</head>
+<body>
+    <main data-state="pending">
+        <div class="emblem" aria-hidden="true">
+            <img src="../assets/site/site-icon.png?v=20261104" width="64" height="64" alt="">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path class="check" d="m5 12 5 5 9-10"/>
+                <path class="warning" d="M12 5v9m0 4v.5"/>
+            </svg>
+        </div>
+        <p class="brand">賽爾號資訊站</p>
+        <div role="status" aria-live="polite" aria-atomic="true">
+            <h1>正在驗證登入</h1>
+            <p>驗證完成後將自動返回首頁。</p>
+        </div>
+        <a href="/" hidden>返回首頁</a>
+    </main>
+</body>
+</html>

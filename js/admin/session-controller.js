@@ -22,7 +22,6 @@ export function createAdminSession({
     logoutButton.addEventListener("click", async () => {
         const { error } = await logout();
         if (error) {
-            console.error("Logout error:", error);
             showAdminNotification(`登出失敗：${getAdminErrorMessage(error)}`, "error");
             return;
         }
@@ -55,7 +54,6 @@ export function createAdminSession({
             accessDenied.hidden = true;
             await showAdminWorkspace();
         } catch (error) {
-            console.error("Admin login error:", error);
             adminLoginMessage.textContent = `登入失敗：${getAdminErrorMessage(error)}`;
         } finally {
             adminLoginButton.disabled = false;
@@ -74,7 +72,6 @@ export function createAdminSession({
             adminLoginMessage.textContent = "";
             adminLoginEmailInput.focus();
         } catch (error) {
-            console.error("Admin account switch error:", error);
             showAdminNotification(`切換帳號失敗：${getAdminErrorMessage(error)}`, "error");
         } finally {
             adminSwitchAccountButton.disabled = false;
@@ -95,7 +92,6 @@ export function createAdminSession({
             }
             await showAdminWorkspace();
         } catch (error) {
-            console.error("Load admin page error:", error);
             if (adminWorkspace.hidden) {
                 adminLoginPanel.hidden = false;
                 document.body.classList.add("admin-login-active");

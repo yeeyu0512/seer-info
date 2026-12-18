@@ -2,7 +2,7 @@
             <div class="privacy-heading">
                 <h1 id="privacy-title">隱私權政策</h1>
                 <p class="privacy-lead">關於本站如何處理帳號、玩家查詢與服務相關資訊，以及你可以如何聯絡站長。</p>
-                <p class="privacy-updated">最後更新：<time datetime="2026-11-04">2026 年 11 月 4 日</time></p>
+                <p class="privacy-updated">最後更新：<time datetime="2026-12-18">2026 年 12 月 18 日</time></p>
             </div>
 
             <div class="privacy-grid">
@@ -12,7 +12,7 @@
                         <li><a href="#scope">適用範圍</a></li>
                         <li><a href="#collection">蒐集及使用的資訊</a></li>
                         <li><a href="#storage">Cookie 與瀏覽器儲存</a></li>
-                        <li><a href="#providers">第三方服務</a></li>
+                        <li><a href="#providers">第三方服務與跨境處理</a></li>
                         <li><a href="#retention">保存及安全</a></li>
                         <li><a href="#rights">使用者權利</a></li>
                         <li><a href="#updates">政策更新</a></li>
@@ -23,22 +23,32 @@
                 <article class="privacy-document" aria-label="賽爾號資訊站隱私權政策">
                     <div class="privacy-intro">
                         <p>賽爾號資訊站（以下簡稱「本站」）為個人開發、維護的非官方《賽爾號》玩家資訊工具，網站網址為 <a href="https://seerinfo.app/">https://seerinfo.app/</a>。</p>
-                        <p>本站重視資料透明度。以下依照網站目前提供的功能，說明可能處理的資訊及其用途；各項功能實際處理的資料會依使用情況而有所不同。</p>
+                        <p>不登入也能使用本站的公開功能。若你選擇登入，請先閱讀下方的帳號資料說明。你也可以直接查看<a href="#rights">如何登出、撤銷授權或申請刪除帳號</a>。</p>
                     </div>
 
                     <section id="scope" class="privacy-section" aria-labelledby="privacy-scope-title">
                         <h2 id="privacy-scope-title"><span>01</span> 適用範圍</h2>
-                        <p>本政策適用於本站的圖鑑、屬性克制、模擬培養、傷害計算、競技池與票選資訊、管理員帳號及台服與陸服玩家資料查詢等功能。</p>
+                        <p>本政策適用於本站的圖鑑、屬性克制、模擬培養、傷害計算、競技池、會員登入、站務管理，以及台服與陸服玩家資料查詢等功能。</p>
                         <p>經由本站連結至第三方網站或平台時，對方可能另有其資料處理方式與隱私權政策。</p>
                     </section>
 
                     <section id="collection" class="privacy-section" aria-labelledby="privacy-collection-title">
                         <h2 id="privacy-collection-title"><span>02</span> 蒐集及使用的資訊</h2>
                         <h3>一般瀏覽、圖鑑與計算工具</h3>
-                        <p>瀏覽圖鑑、競技池與票選資訊、查詢屬性克制及使用模擬培養、傷害計算功能，原則上不需要註冊帳號或主動提供姓名、電子郵件等個人身分資料。模擬培養的分享網址可能包含使用者自行設定的配置內容；取得連結的人可以查看該配置，分享前請確認內容適合公開。</p>
+                        <p>瀏覽圖鑑、競技池、查詢屬性克制及使用模擬培養、傷害計算功能，不需要註冊帳號或主動提供姓名、電子郵件等個人身分資料。模擬培養的分享網址可能包含使用者自行設定的配置內容；取得連結的人可以查看該配置，分享前請確認內容適合公開。</p>
 
-                        <h3>管理員帳號與後台功能</h3>
-                        <p>本站使用 Supabase 提供管理員帳號驗證及資料庫服務。一般訪客無須註冊或登入；管理員使用後台時，可能處理電子郵件地址、帳號識別碼、登入狀態及維護權限所需的操作資料，用於身分驗證與服務維護。</p>
+                        <h3>使用 Google 或 Discord 登入</h3>
+                        <p>你可以自行選擇登入服務。本站透過 Supabase Auth 向你選擇的服務請求基本身分與電子郵件權限。你可以在授權畫面確認要求的權限，也可以取消並繼續使用公開功能。</p>
+                        <ul>
+                            <li><strong>Google：</strong>用於確認身分、讀取電子郵件與基本個人資料。Google 可能提供帳號識別碼、電子郵件地址及驗證狀態、姓名或顯示名稱與頭像網址。本站不要求讀取 Gmail 郵件、聯絡人、雲端硬碟或日曆。</li>
+                            <li><strong>Discord：</strong>請求基本身分（identify）與電子郵件（email）權限。Discord 可能提供使用者識別碼、使用者名稱或暱稱、頭像資訊、電子郵件地址及驗證狀態。本站不要求讀取私人訊息或伺服器成員名單。</li>
+                        </ul>
+                        <p>實際收到的欄位取決於服務提供者及你的帳號設定。你在 Google 或 Discord 完成驗證，本站不會取得這些服務的密碼。</p>
+
+                        <h3>帳號建立、連結與權限</h3>
+                        <p>Supabase Auth 代本站建立及管理帳號，保存本站帳號識別碼、登入方式、第三方回傳的身分資料和登入紀錄。本站使用識別碼與電子郵件辨識帳號、驗證登入及連結身分。姓名、暱稱與頭像網址可能隨基本資料一併保存。帳號選單使用預設頭像，顯示一般會員或管理員身分，不公開第三方姓名、電子郵件或頭像。</p>
+                        <p>若不同登入方式使用相同的電子郵件，Supabase Auth 可能依電子郵件驗證狀態等條件，自動將這些身分連結至同一個本站帳號。連結後，各登入方式可能存取同一帳號並沿用其既有權限，包括原有的站務權限。</p>
+                        <p>站務人員也可使用電子郵件及密碼登入，由 Supabase Auth 驗證。本站依帳號識別碼及管理員名單檢查權限，並處理維護競技池和伺服器設定所需的操作資料。</p>
 
                         <h3>台服與陸服玩家資料查詢</h3>
                         <p>使用者選擇伺服器並輸入米米號後，本站會將查詢送至部署於 Microsoft Azure 的後端服務，由後端向對應的遊戲伺服器請求資料，並依伺服器及回傳內容顯示玩家暱稱、在線狀態、最後登入時間、部分競技統計及出戰／待戰精靈與皮膚等遊戲資訊。使用本功能不需要提供被查詢玩家的遊戲密碼。</p>
@@ -51,47 +61,58 @@
 
                     <section id="storage" class="privacy-section" aria-labelledby="privacy-storage-title">
                         <h2 id="privacy-storage-title"><span>03</span> Cookie 與瀏覽器儲存</h2>
-                        <p>本站部分功能使用瀏覽器 Local Storage 或其他必要儲存技術。例如，傷害計算會在本機保存攻擊與防禦試算的輸入設定，方便下次開啟時還原；管理員登入驗證服務也可能在瀏覽器保存工作階段資訊。</p>
+                        <p>本站使用瀏覽器本機儲存空間（localStorage）記住明暗主題、傷害試算設定等偏好。Google、Discord 等服務也可能在自己的網站使用 Cookie，以辨識登入狀態及完成授權。</p>
+                        <p>登入時，瀏覽器會暫存完成授權所需的驗證資料。Supabase Auth 也會在本機保存工作階段資料，包括帳號資訊、存取權杖（Access Token）與更新權杖（Refresh Token）。前者用來驗證請求身分，後者用來更新登入狀態，因此重新整理或再次開啟網站後可能仍保持登入。第三方服務核發的權杖也可能包含在工作階段中。</p>
                         <p>玩家查詢前端不會將輸入的米米號或查詢結果寫入 Local Storage 作為查詢歷史。圖鑑、圖片及程式資源可能由瀏覽器快取，以減少重複下載；這與後端服務可能產生的技術性日誌不同。</p>
                         <p>你可透過瀏覽器設定管理或清除儲存資料，但清除後可能需要重新登入，或重新設定部分功能。</p>
                     </section>
 
                     <section id="providers" class="privacy-section" aria-labelledby="privacy-providers-title">
-                        <h2 id="privacy-providers-title"><span>04</span> 第三方服務</h2>
+                        <h2 id="privacy-providers-title"><span>04</span> 第三方服務與跨境處理</h2>
                         <p>本站依功能使用或載入以下第三方服務與內容：</p>
                         <ul>
                             <li><strong>GitHub Pages：</strong>網站靜態內容託管。</li>
-                            <li><strong>Supabase：</strong>管理員帳號驗證、競技池與台服設定資料庫。</li>
+                            <li><strong>Google、Discord：</strong>依你選擇的服務進行登入驗證與授權，可在該服務的帳號設定管理授權。</li>
+                            <li><strong>Supabase：</strong>帳號驗證、身分資料與工作階段管理，以及競技池與伺服器設定資料庫。</li>
                             <li><strong>Microsoft Azure：</strong>台服與陸服玩家查詢後端服務，以及台服查詢所需的驗證流程。</li>
                             <li><strong>SeerAPI、遊戲官方、嗶哩嗶哩遊戲 Wiki 及相關資料來源：</strong>圖鑑、遊戲資訊、精靈與皮膚圖片或其他資源。部分內容由瀏覽器直接請求，點選百科連結則會前往對應的第三方網站。</li>
                             <li><strong>第三方 CDN：</strong>提供本站所需的部分程式函式庫。</li>
                         </ul>
-                        <p>當瀏覽器連線至上述第三方服務時，可能直接向該服務傳送網路請求及相關技術性資訊。實際資料處理地點可能依服務商的設定與基礎設施而異。</p>
-                        <p>本站不會以販售使用者個人資料為目的而主動提供資料予第三方；為提供功能而使用的服務商，則依各自政策及相關約定處理必要資料。</p>
+                        <p>就 Google 或 Discord 登入資料而言，本站透過 Supabase 處理上述驗證、帳號管理及存取控制。瀏覽器向 Supabase 請求資料時，可能附帶本站的存取權杖。本站不將第三方登入資料提供給遊戲資料來源作玩家查詢，也不將這些資料用於廣告投放。本站不以販售為目的向第三方提供使用者個人資料。</p>
+                        <p>瀏覽器直接連線至上述服務時，服務商可能收到 IP 位址等連線資訊。依服務商的機房、系統設定及維運安排，資料可能在你所在地以外的國家或地區傳輸、處理或保存，當地資料保護規定可能有所不同。各服務商依適用的服務條款及隱私權政策處理相關資料。</p>
                     </section>
 
                     <section id="retention" class="privacy-section" aria-labelledby="privacy-retention-title">
                         <h2 id="privacy-retention-title"><span>05</span> 資料保存及安全</h2>
-                        <p>管理員帳號及服務運作所需資料的保存期間，取決於功能是否仍需使用、系統設定、必要的維運需求及適用法令。第三方基礎設施所產生的技術性日誌亦可能依其設定保留一段期間。</p>
-                        <p>本站會採取合理的權限控管及安全措施，降低未經授權的存取風險；但任何網路服務都無法保證絕對安全。</p>
+                        <p>為讓你再次登入時能使用同一帳號，本站在帳號存續期間透過 Supabase Auth 保存帳號及連結的第三方身分資料，包括上述 Google 或 Discord 資料。登出或撤銷授權後，這些資料仍可能保留。申請刪除時，站長會依身分確認結果、必要的安全維護需求及適用法令評估可刪除的範圍。</p>
+                        <p>瀏覽器內的登入資料可能持續保存至登出、工作階段失效或清除網站資料。其他本機偏好可能保留至你變更或清除為止。服務商的技術日誌及備份另依各自的設定、維運需求與法令保存，未必與帳號資料同時移除。</p>
+                        <p>正式網站使用 HTTPS 傳輸資料，並透過登入驗證、管理員權限檢查及資料庫存取限制降低未經授權存取的風險。網路服務仍有安全風險，使用共用裝置時請在使用完畢後登出並關閉瀏覽器。</p>
                         <p>若想了解特定資料是否仍保存，或申請刪除本站實際持有的資料，請透過下方聯絡方式提出請求。</p>
                     </section>
 
                     <section id="rights" class="privacy-section" aria-labelledby="privacy-rights-title">
                         <h2 id="privacy-rights-title"><span>06</span> 使用者權利與資料請求</h2>
+                        <h3>登出、撤銷授權與刪除帳號</h3>
+                        <ul>
+                            <li><strong>登出本站：</strong>從帳號選單選擇「登出帳號」，結束目前瀏覽器的登入工作階段。其他裝置可能仍保持登入，本站帳號與第三方授權也會保留。</li>
+                            <li><strong>撤銷第三方授權：</strong>前往 <a href="https://myaccount.google.com/connections">Google 帳戶的第三方連結</a>或 Discord 使用者設定中的「已授權的應用程式」，移除本站授權。這不會自動刪除本站已保存的資料，也不一定會立即結束本站的登入狀態。</li>
+                            <li><strong>申請刪除本站帳號：</strong>請依下方方式聯絡站長。本站目前沒有自助刪除功能。若有多個登入方式連結同一帳號，刪除該帳號會影響所有連結身分在本站的使用，不會刪除你的 Google 或 Discord 帳號。</li>
+                        </ul>
+                        <h3>如何提出資料請求</h3>
+                        <p>請透過<a href="#contact">聯絡方式</a>私訊站長，說明希望查詢、更正或刪除的資料、相關功能與登入方式。若要刪除整個本站帳號，請在訊息中明確註明。若要更改第三方帳號本身的資料，請向該服務提出。</p>
                         <p>如對本站所持有的個人資料有疑問，可依適用法令提出查詢、閱覽、複製、更正、停止利用或刪除等請求。為避免他人冒名申請，本站可能需要合理確認申請人的身分或資料關聯性。</p>
                         <p>如認為台服或陸服玩家資料查詢功能涉及隱私問題，也可聯絡站長說明情況。本站將依實際可控制的資料範圍及適用法令評估處理；本站無法直接修改或刪除遊戲官方伺服器保存的資料。</p>
-                        <p>提出資料請求時，請勿傳送密碼、完整登入憑證或其他不必要的敏感資訊。</p>
+                        <p>提出資料請求時，請勿傳送密碼、權杖、授權碼、登入回呼網址或其他不必要的敏感資訊。</p>
                     </section>
 
                     <section id="updates" class="privacy-section" aria-labelledby="privacy-updates-title">
                         <h2 id="privacy-updates-title"><span>07</span> 政策更新</h2>
-                        <p>本站可能因功能、第三方服務、資料處理方式或法規變更而修訂本政策。更新後會公布於本頁，並標示最新更新日期。</p>
+                        <p>本站可能因功能、第三方服務、資料處理方式或法規變更而修訂本政策。修訂內容會公布於本頁並標示更新日期。如日後需要將 Google 使用者資料用於原先未揭露的目的，本站須先通知你並取得同意，才可依新用途處理資料。</p>
                     </section>
 
                     <section id="contact" class="privacy-section" aria-labelledby="privacy-contact-title">
                         <h2 id="privacy-contact-title"><span>08</span> 聯絡方式</h2>
-                        <p>若有隱私、資料刪除或其他相關問題，可透過 Discord 私訊站長 <strong>@zerof0512</strong>，也可前往「<a class="privacy-contact-link" href="./about.html">關於本站</a>」頁面查看聯絡方式。</p>
+                        <p>若有隱私、資料刪除或其他相關問題，請前往「<a class="privacy-contact-link" href="./about.html">關於本站</a>」頁面，選擇「聯絡站長」分頁，透過 Discord 私訊提出。</p>
                         <p>透過 Discord 傳送的訊息同時受 Discord 自身的隱私權政策規範。</p>
                     </section>
                 </article>

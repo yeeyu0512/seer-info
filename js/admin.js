@@ -7,5 +7,5 @@ export async function isAdmin() {
         throw error;
     }
 
-    return data;
+    return data === true;
 }
