@@ -33,6 +33,7 @@ export const messages = {
     conflict: "其他裝置已更新此配置。\n請重新讀取或另存新配置。",
     missing: "配置已不存在或無法存取。\n已保留編輯內容。",
     expired: "登入已失效，請重新登入。",
+    validation: "配置未通過伺服器驗證，尚未儲存。請檢查配置內容或稍後再試。",
     invalidConfig: "配置格式無效，請檢查後重試。",
     invalid: "名稱需為 1～30 字。\n備註最多 200 字。",
     unconfirmed: "無法確認儲存結果。\n請重新讀取清單核對。"

@@ -48,20 +48,26 @@ async function loadPortrait(url) {
 
 // Draw a standalone card so controls and page scroll positions do not affect export.
 export async function createTrainingImage(data) {
-    const [background, logo, portrait, art, ...marks] = await Promise.all([
+    const skills = data.loadout ? [...data.loadout.slots, data.loadout.fifth] : [];
+    const [background, logo, portrait, art, icons, ...marks] = await Promise.all([
         loadExportBackground(data.background),
         loadExportLogo(),
         loadPortrait(data.portrait),
         data.art ? loadPortrait(data.art).catch(() => null) : null,
+        Promise.all(skills.map(slot => slot?.icon ? loadImage(slot.icon).catch(() => null) : null)),
         ...data.mintmarks.map(async mark => {
             if (!mark.id) return null;
-            const url=mark.image || await getMintmarkImage(mark.id);
-            if (!url) throw new Error(`刻印「${mark.name}」圖片暫時無法取得，請稍後重試。`);
-            return loadImage(url);
+            try {
+                const url=mark.image || await getMintmarkImage(mark.id);
+                return url ? await loadImage(url) : null;
+            } catch {
+                // The name and ID still identify an equipped mark without its icon.
+                return null;
+            }
         })
     ]);
     const canvas = document.createElement("canvas");
-    drawTrainingExport(canvas,data,{portrait,art,marks,background,logo});
+    drawTrainingExport(canvas,data,{portrait,art,marks,icons,background,logo});
     const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
     if (!blob) throw new Error("圖片產生失敗");
     return blob;

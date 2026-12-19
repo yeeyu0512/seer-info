@@ -64,3 +64,21 @@ function snapshot(file, validate) {
 export const loadNatures = snapshot("training-natures.json", validateNatures);
 export const loadEquipment = snapshot("training-equipment.json", validateEquipment);
 export const loadSuits = snapshot("training-suits.json", validateSuits);
+
+export function validateStones(data) {
+    const rows = data?.stones;
+    if (data?.schema !== 1 || !/^[a-f0-9]{40}$/.test(data.sourceCommit)
+        || !Array.isArray(rows) || !rows.length || rows.length !== data.counts?.stones
+        || new Set(rows.map(row => row.id)).size !== rows.length
+        || new Set(rows.map(row => row.type.id)).size !== data.counts.types
+        || new Set(rows.map(row => [row.type.id,row.rank].join("/"))).size !== rows.length
+        || !rows.every(row => named(row) && row.id && positiveId(row.type.id)
+            && row.name.startsWith("DCBAS"[row.rank - 1] + "级") && row.name.endsWith("系技能石")
+            && positiveId(row.rank) && row.rank <= 5 && [row.power,row.max_pp,row.accuracy].every(Number.isFinite)
+            && Array.isArray(row.effects) && new Set(row.effects.map(e => e.id)).size === row.effects.length
+            && row.effects.every(e => positiveId(e.id) && typeof e.info === "string" && e.info.trim())))
+        throw Error("技能石快照不完整");
+    return data;
+}
+
+export const loadStones = snapshot("training-stones.json", validateStones);

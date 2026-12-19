@@ -127,3 +127,152 @@ test("direct routes, reload, history and tab switches coordinate build restorati
         assert.equal(new URL(location.href).searchParams.has("pet"),false);
     } finally {globalThis.window=previousWindow;globalThis.document=previousDocument;}
 });
+
+test("v2 preserves sparse slot order and accepts only four unique IDs or nulls", () => {
+    const build = {...config(), v:2, skills:[99999999,null,1,null]};
+    assert.deepEqual(decodeShareConfig(encodeShareConfig(build)), build);
+    for (const skills of [null, {}, [], Array(4), [1,2,3], [1,2,3,4,5], [1,null,1,null],
+        ...[0,-1,1.5,100000000,"1",{},true,undefined].map(id => [null,id,null,null])])
+        assert.throws(() => encodeShareConfig({...build, skills}));
+    assert.throws(() => encodeShareConfig({...build,v:1}));
+    assert.throws(() => encodeShareConfig({...build,fifth:2}));
+});
+
+test("v1 and empty v2 compare equally without changing the stored config", async () => {
+    const { fingerprint } = await import("../js/account/training-builds.js");
+    const original = config(), empty = {...original,v:2,skills:Array(4).fill(null)};
+    assert.equal(fingerprint(original),fingerprint(empty));
+    assert.deepEqual(original,config());
+    const equipped = {...empty,skills:[1,null,null,null]};
+    assert.notEqual(fingerprint(original),fingerprint(equipped));
+    assert.notEqual(fingerprint(equipped),fingerprint({...equipped,skills:[null,1,null,null]}));
+    assert.deepEqual((await resolveShareConfig(original,dependencies(records()))).skills.slots,empty.skills);
+});
+
+test("restore validates special, awakened and fifth references before applying any edit", async () => {
+    const data = records(), pet = data["pet/1"];
+    pet.skill = [
+        {skill:{id:1},is_special:true}, {skill:{id:2},is_advanced:true},
+        {skill:{id:3},is_fifth:true}, {skill:{id:4},is_fifth:true,is_advanced:true}
+    ];
+    const repository = {
+        fetchSeerPetInfo: async () => pet,
+        getPetCatalogSnapshot: async () => ({skins:[data["pet_skin/2"]]}),
+        fetchSeerPetRelatedRecords: async refs => refs.map(({skill}) => ({record:{...skill,name:"技能"}}))
+    };
+    const build = {...config(),v:2,skills:[2,null,1,null]};
+    const resolve = value => resolveShareConfig(value,{...dependencies(data),repository});
+    const {skills} = await resolve(build);
+    assert.deepEqual(skills.slots.map(row => row?.id ?? null),build.skills);
+    assert.deepEqual([...skills.fifth.keys()],[3,4]);
+    const base = {...build,awakened:false};
+    assert.deepEqual([...(await resolve({...base,skills:[null,null,1,null]})).skills.fifth.keys()],[3]);
+    await assert.rejects(resolve(base));
+    for (const id of [3,4,99]) await assert.rejects(resolve({...build,skills:[id,null,null,null]}));
+    repository.fetchSeerPetRelatedRecords = async () => [];
+    let applied = false;
+    const restorer = createShareRestorer({resolve,apply:()=>{ applied=true; },onStatus:()=>{}});
+    assert.equal(await restorer.restore(build),"error");
+    assert.equal(applied,false);
+    assert.deepEqual(build.skills,[2,null,1,null]);
+});
+
+test("v3 requires an explicit fifth choice and preserves auto, none and selected IDs", async () => {
+    const { fingerprint } = await import("../js/account/training-builds.js");
+    const old = {...config(), v:2, skills:[7,null,null,null]};
+    const build = {...old, v:3, fifthSkill:"auto"};
+    assert.equal(fingerprint(old),fingerprint(build));
+    assert.notEqual(fingerprint(build),fingerprint({...build,fifthSkill:null}));
+    assert.notEqual(fingerprint(build),fingerprint({...build,fifthSkill:1}));
+    for (const fifthSkill of ["auto",null,1,99999999]) {
+        const value = {...build,fifthSkill};
+        assert.deepEqual(decodeShareConfig(encodeShareConfig(value)),value);
+    }
+    for (const fifthSkill of [undefined,"","1","none",false,{},[],7,0,-1,2.1,100000000])
+        assert.throws(() => encodeShareConfig({...build,fifthSkill}));
+    assert.throws(() => encodeShareConfig({...old,v:3}));
+    assert.throws(() => encodeShareConfig({...build,v:2}));
+});
+
+test("v3 restores only an eligible fifth skill and batches its lookup with ordinary skills",async () => {
+    const data = records(), pet = data["pet/1"];
+    pet.skill = [{skill:{id:7}}, {skill:{id:8},is_fifth:true}, {skill:{id:9},is_advanced:true,is_fifth:true}];
+    const calls = [];
+    const repository = {
+        fetchSeerPetInfo: async () => pet,
+        getPetCatalogSnapshot: async () => ({skins:[data["pet_skin/2"]]}),
+        fetchSeerPetRelatedRecords: async refs => {
+            calls.push(refs.map(r => r.skill.id));
+            return refs.map(({skill}) => ({record:{...skill,name:"技能"}}));
+        }
+    };
+    const build = {...config(),v:3,skills:[7,null,null,null],fifthSkill:9};
+    const resolve = value => resolveShareConfig(value,{...dependencies(data),repository});
+    assert.equal((await resolve(build)).skills.selectedFifth.id,9);
+    assert.deepEqual(calls,[[7,9]]);
+    assert.equal((await resolve({...build,fifthSkill:null})).skills.choice,null);
+    assert.deepEqual(calls[1],[7]);
+    await assert.rejects(resolve({...build,awakened:false}));
+    await assert.rejects(resolve({...build,fifthSkill:123}));
+    await assert.rejects(resolve({...build,skills:[null,null,null,null],fifthSkill:7}));
+    repository.fetchSeerPetRelatedRecords = async () => [{record:{id:7,name:"技能"}}];
+    await assert.rejects(resolve(build));
+});
+
+test("v4 requires one nullable stone, disjoint slots and independent ID namespaces", async () => {
+    const { fingerprint } = await import("../js/account/training-builds.js");
+    const old = {...config(),v:3,skills:[5,null,null,null],fifthSkill:6};
+    const stone = {slot:3,id:5,attackType:"physical",effectId:1};
+    const build = {...old,v:4,skillStone:stone};
+    assert.equal(fingerprint(old),fingerprint({...build,skillStone:null}));
+    for (const skillStone of [null,stone,{...stone,slot:1,attackType:"special",effectId:null}]) {
+        const value = {...build,skillStone};
+        assert.deepEqual(decodeShareConfig(encodeShareConfig(value)),value);
+    }
+    for (const patch of [{slot:2},{effectId:null},{attackType:"special"},{id:6}])
+        assert.notEqual(fingerprint(build),fingerprint({...build,skillStone:{...stone,...patch}}));
+    for (const patch of [{slot:0},{slot:-1},{slot:4},{slot:2.5},{id:0},{id:100000000},{attackType:"other"},
+        {effectId:0},{effectId:1.1},{effectId:"1"},{effectId:100000000},{extra:true}])
+        assert.throws(() => encodeShareConfig({...build,skillStone:{...stone,...patch}}));
+    for (const skillStone of [false,[],{},undefined,{slot:3,id:5,attackType:"physical"}])
+        assert.throws(() => encodeShareConfig({...build,skillStone}));
+    assert.throws(() => encodeShareConfig({...old,v:4}));
+    assert.throws(() => encodeShareConfig({...build,fifthSkill:5}));
+    for (const v of [1,2,3]) assert.throws(() => encodeShareConfig({...build,v,skillStone:null}));
+});
+
+test("v4 resolves the stone's own option and retains explicit fifth choices", async t => {
+    const {readFile} = await import("node:fs/promises");
+    const {validateStones} = await import("../js/data/training-snapshot.js");
+    const {stoneRecord} = await import("../js/training/skill-loadout.js");
+    const snapshot = validateStones(JSON.parse(await readFile(new URL("../data/training-stones.json",import.meta.url))));
+    const {getSkillStoneTypes} = await import("../js/types/core.js");
+    assert.deepEqual(new Set(snapshot.stones.map(row => row.type.id)),new Set(getSkillStoneTypes().map(type => type.id)));
+    assert.throws(() => validateStones({...snapshot,stones:snapshot.stones.slice(1)}));
+    t.mock.method(globalThis,"fetch",async () => Response.json(snapshot));
+    const data = records();
+    data["pet/1"].skill = [{skill:{id:5},is_fifth:true}];
+    const repository = {
+        fetchSeerPetInfo:async () => data["pet/1"],
+        getPetCatalogSnapshot:async () => ({skins:[data["pet_skin/2"]]}),
+        fetchSeerPetRelatedRecords:async () => [{record:{id:5,name:"第五技能"}}]
+    };
+    const stone = {slot:1,id:5,attackType:"special",effectId:1};
+    const resolve = (skillStone,fifthSkill=5) => resolveShareConfig({...config(),v:4,
+        skills:[null,null,null,null],fifthSkill,skillStone},{...dependencies(data),repository});
+    const {skills} = await resolve(stone);
+    assert.equal(skills.selectedFifth.id,5);
+    assert.equal(skills.slots[1].name,"草石之力-S");
+    assert.equal(skills.slots[1].category.id,2);
+    assert.match(skills.slots[1].info,/中毒/);
+    assert.equal((await resolve(stone,null)).skills.choice,null);
+    await assert.rejects(resolve({...stone,id:99999999}));
+    await assert.rejects(resolve({...stone,effectId:99999999}));
+    for (const row of snapshot.stones) {
+        const record = stoneRecord(row,{attackType:"physical",effectId:null});
+        assert.match(record.name,/^[^级系]+石之力-[SABCD]$/);
+        assert.equal(record.info,"無額外效果");
+        for (const effect of row.effects)
+            assert.equal(stoneRecord(row,{...stone,effectId:effect.id}).info,effect.info);
+    }
+});

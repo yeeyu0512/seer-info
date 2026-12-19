@@ -7,7 +7,8 @@ function classify(error) {
     const message = error.message || "";
     if (error.code === "40001" || message.includes("training_build_revision_conflict")) return "conflict";
     if (error.code === "P0002" || message.includes("training_build_not_found")) return "missing";
-    if (error.code === "23514" || message.includes("training_build_limit_reached")) return "limit";
+    if (message.includes("training_build_limit_reached")) return "limit";
+    if (error.code === "23514") return "validation";
     if (error.status === 401 || ["PGRST301","PGRST303","28000"].includes(error.code)
         || /jwt expired|not_authenticated|session_invalid|invalid_session|auth_required/i.test(message)) return "expired";
     return "network";
@@ -15,6 +16,9 @@ function classify(error) {
 
 // JSONB may reorder keys, including the two stat vectors.
 export function fingerprint(config) {
+    if (config?.v === 1 && !Object.hasOwn(config, "skills")) config = {...config, v:2, skills:[null,null,null,null]};
+    if (config?.v === 2 && !Object.hasOwn(config, "fifthSkill")) config = {...config, v:3, fifthSkill:"auto"};
+    if (config?.v === 3 && !Object.hasOwn(config, "skillStone")) config = {...config, v:4, skillStone:null};
     return JSON.stringify(config, (_, value) => value && typeof value === "object" && !Array.isArray(value)
         ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
 }
@@ -108,7 +112,14 @@ export function createTrainingBuilds() {
             const owner = state;
             const { validateShareConfig } = await import("../training/share-config.js");
             if (owner !== state) return;
-            try { validateShareConfig(config); } catch { throw failure("invalidConfig"); }
+            try {
+                validateShareConfig(config);
+                if (config.skillStone) {
+                    const { resolveStone } = await import("../training/skill-loadout.js");
+                    await resolveStone(config.skillStone);
+                }
+            } catch { throw failure("invalidConfig"); }
+            if (owner !== state) return;
             if (!current) return client.from(table).insert({ name, note, config }).select().single();
             return client.rpc("update_training_build", {
                 p_id: current.id, p_expected_revision: current.revision,
@@ -118,7 +129,7 @@ export function createTrainingBuilds() {
             const row = Array.isArray(data) && data.length === 1 ? data[0] : data;
             if (!uuid.test(row?.id) || row.user_id !== state.user || (current && row.id !== current.id)
                 || row.revision !== (current?.revision ?? 0) + 1 || row.name !== name
-                || (row.note ?? "") !== note || fingerprint(row.config) !== fingerprint(config)) {
+                || (row.note ?? "") !== note || row.config?.v !== config.v || fingerprint(row.config) !== fingerprint(config)) {
                 throw failure("unconfirmed");
             }
             state.rows = [row, ...state.rows.filter(item => item.id !== row.id)];

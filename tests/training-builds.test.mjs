@@ -50,7 +50,8 @@ test("lazy list, same-pet copies, full v1 save and revision update", async () =>
 test("RPC requires one confirmed record, matching UUID, content, owner and next revision",async () => {
     const {store,responses} = fixture();
     for (const data of [null,[],[updated,updated],first,{...updated,id:crypto.randomUUID()},
-        {...updated,user_id:"other"},{...updated,revision:3},{...updated,config:{...config,iv:30}}]) {
+        {...updated,user_id:"other"},{...updated,revision:3},{...updated,config:{...config,v:2,skills:[null,null,null,null]}},
+        {...updated,config:{...config,iv:30}}]) {
         responses.push({data});
         await assert.rejects(store.save(input,first),{kind:"unconfirmed"});
         assert.deepEqual(store.state.rows,[]);
@@ -67,7 +68,9 @@ test("invalid inputs never write, recoverable failures retain baseline and permi
     assert.equal(calls.length,0);
     responses.push({data:[first]});
     await store.load();
-    for (const [code,kind] of [["23514","limit"],["40001","conflict"],["P0002","missing"],["fetch","network"]]) {
+    responses.push({error:{code:"23514",message:"training_build_limit_reached"}});
+    await assert.rejects(store.save(input),{kind:"limit"});
+    for (const [code,kind] of [["23514","validation"],["40001","conflict"],["P0002","missing"],["fetch","network"]]) {
         responses.push({error:{code}});
         await assert.rejects(store.save(input,first),{kind});
         assert.deepEqual(store.state.rows,[first]);

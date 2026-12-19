@@ -1,14 +1,17 @@
 import { openDialog, closeDialog } from "../shared/dialog-motion.js";
 import {createTrainingImage, copyTrainingImage, downloadTrainingImage} from '../seer-training-export.js';
 
-export function initTrainingExportPreview(root) {
+export function initTrainingExportPreview(root, exportLoadout) {
     const dialog=document.createElement('dialog');
     dialog.className='training-mint-dialog training-export-dialog';
     dialog.setAttribute('aria-labelledby','training-export-title');
-    dialog.innerHTML=`<div class="training-dialog-heading"><div><h3 id="training-export-title">匯出圖片</h3><p>預覽培養配置，複製或下載後即可分享。</p></div><button type="button" class="seer-pet-info-close" data-export-close aria-label="關閉匯出預覽">×</button></div><label class="training-export-background">圖片背景<select data-export-background><option value="none">默認</option><option value="original">時光之墟</option><option value="cafe">星緣咖啡館</option></select></label><div class="training-export-preview"><img alt="精靈培養配置圖片預覽" hidden></div><p class="training-hint" data-export-preview-status role="status"></p><div class="training-export-actions"><button type="button" class="secondary-button" data-export-preview-retry hidden>重新產生</button><button type="button" data-export-copy disabled>複製圖片</button><button type="button" data-export-download disabled>下載圖片</button></div>`;
+    dialog.innerHTML=`<div class="training-dialog-heading"><div><h3 id="training-export-title">匯出圖片</h3></div><button type="button" class="seer-pet-info-close" data-export-close aria-label="關閉匯出預覽">×</button></div><div class="training-export-options"><label class="training-export-background">圖片背景<select data-export-background><option value="none">默認</option><option value="original">時光之墟</option><option value="cafe">星緣咖啡館</option></select></label>
+        <label class="seer-edition-progress-filter"><input type="checkbox" role="switch" data-export-skills checked>包含技能配置</label></div><div class="training-export-preview"><img alt="精靈培養配置圖片預覽" hidden></div><p class="training-hint" data-export-preview-status role="status"></p><div class="training-export-actions"><button type="button" class="secondary-button" data-export-preview-retry hidden>重新產生</button><button type="button" data-export-copy disabled>複製圖片</button><button type="button" data-export-download disabled>下載圖片</button></div>`;
     root.append(dialog);
     const image=dialog.querySelector('img'),status=dialog.querySelector('[data-export-preview-status]');
     const copy=dialog.querySelector('[data-export-copy]'),download=dialog.querySelector('[data-export-download]'),retry=dialog.querySelector('[data-export-preview-retry]'),background=dialog.querySelector('[data-export-background]');
+    const skills=dialog.querySelector("[data-export-skills]");
+    skills.addEventListener("change",generate);
     let data,blob,url,version=0;
     const setDisabled=value=>{copy.disabled=value;download.disabled=value;};
     function release() {
@@ -20,7 +23,9 @@ export function initTrainingExportPreview(root) {
         const request=++version;
         release();setDisabled(true);retry.hidden=true;status.textContent='正在產生圖片…';
         try {
-            const result=await createTrainingImage(data);
+            const loadout=skills.checked ? await exportLoadout() : null;
+            if(request!==version || !dialog.open) return;
+            const result=await createTrainingImage({...data,loadout});
             if(request!==version || !dialog.open) return;
             blob=result;url=URL.createObjectURL(blob);image.src=url;image.hidden=false;
             image.alt=`${data.petName} · ${data.mode} 培養配置圖片預覽`;

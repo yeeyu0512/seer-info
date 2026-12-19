@@ -59,6 +59,9 @@ jobs:
       - name: Prepare training titles, eyewear and suits
         run: node tools/prepare-training-equipment.mjs
 
+      - name: Refresh training skill stones
+        run: node tools/prepare-training-stones.mjs
+
       # Refresh mintmarks early only when a verified game batch needs missing entries.
       # Otherwise retain the regular Friday 18:00 UTC+8 and manual refresh rules.
       - name: Prepare mintmark data and weekly catalog additions together

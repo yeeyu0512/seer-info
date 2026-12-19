@@ -480,7 +480,7 @@
     border-radius: 20px;
     background: var(--night-field, #eff5f9);
 }
-#seer-pet-info .seer-skill-mode button {
+:is(#seer-pet-info, .training-skill-dialog) .seer-skill-mode button {
     margin: 0;
     min-height: 34px;
     padding: 4px 13px;
@@ -503,10 +503,10 @@
     pointer-events: none;
 }
 .seer-skill-mode:has(button:last-child[aria-pressed="true"])::before { transform: translateX(100%); }
-#seer-pet-info .seer-skill-mode button[aria-pressed="true"] { color: white; }
+:is(#seer-pet-info, .training-skill-dialog) .seer-skill-mode button[aria-pressed="true"] { color: white; }
 @media (prefers-reduced-motion: no-preference) {
     .seer-skill-mode::before { transition: transform 240ms cubic-bezier(.22, .9, .3, 1); }
-    #seer-pet-info .seer-skill-mode button { transition: color 160ms ease; }
+    :is(#seer-pet-info, .training-skill-dialog) .seer-skill-mode button { transition: color 160ms ease; }
 }
 .seer-pet-skill-effects[hidden], .seer-pet-skill-effects li[hidden] { display: none; }
 
@@ -736,7 +736,7 @@
     font-weight: 700;
     white-space: nowrap;
 }
-:is(#seer-pet-info, #effect-lookup-section) button.seer-glossary-term[type="button"] {
+:is(#seer-pet-info, #effect-lookup-section, .training-skill-dialog) button.seer-glossary-term[type="button"] {
     display: inline;
     margin: 0;
     padding: 0;
@@ -754,7 +754,7 @@
     transform: none;
     cursor: help;
 }
-:is(#seer-pet-info, #effect-lookup-section) button.seer-glossary-term:is(:hover, :focus-visible, [aria-expanded="true"]) {
+:is(#seer-pet-info, #effect-lookup-section, .training-skill-dialog) button.seer-glossary-term:is(:hover, :focus-visible, [aria-expanded="true"]) {
     background: var(--night-accent-bg, #def4f6);
 }
 .seer-glossary-popup {
@@ -1743,45 +1743,6 @@
             }
         }
     }
-    .seer-pet-skill {
-        background: var(--night-panel, #fff); border-color: var(--border); border-radius: 14px;
-        padding: 13px 14px; overflow-wrap: anywhere;
-        .seer-pet-skill-heading { font-size: 16px; }
-        > p { margin: 6px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.7; }
-        .seer-pet-skill-badge { background: var(--night-warning-bg, #fff0cd); color: var(--night-warning, #895000); font-size: 11px; }
-        .seer-skill-no-effect:not([hidden]) {
-            display: flex;
-            font-weight: 700;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-            margin-top: 10px;
-            padding: 7px;
-            border-radius: 8px;
-            color: var(--night-muted, #526c80);
-            background: var(--night-field, #f3f7fb);
-            &::before {
-                content: "";
-                width: 11px;
-                height: 11px;
-                border: 1px solid currentColor;
-                border-radius: 50%;
-                background: linear-gradient(135deg, transparent 44%, currentColor 46% 54%, transparent 56%);
-            }
-        }
-        .seer-pet-skill-activation-item {
-            margin-top: 10px;
-            padding: 6px 10px;
-            border-radius: 8px;
-            background: var(--night-warning-bg, #fff5df);
-            color: var(--night-warning, #805000);
-            font-weight: 600;
-        }
-        .seer-pet-skill-effects, .seer-pet-skill-description {
-            margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--border);
-            font-size: 13px; line-height: 1.75; color: var(--night-secondary, #304f66);
-        }
-    }
     @media (max-width: 740px) {
         .seer-pet-info-modal-header { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
         .seer-pet-info-identity { padding-right: 38px; gap: 10px; align-items: flex-start; }
@@ -1836,5 +1797,47 @@
         .seer-related-skin-thumbnail { width: 46px; height: 46px; }
         .seer-related-skins-header .seer-pet-info-message { text-wrap: pretty; font-size: 12px; }
         .seer-related-skins-results { grid-template-columns: minmax(0,1fr); padding: 12px; gap: 8px; }
+    }
+}
+
+:is(#seer-pet-info-modal, .training-skill-dialog) {
+    .seer-pet-skill {
+        background: var(--night-panel, #fff); border-color: var(--border); border-radius: 14px;
+        padding: 13px 14px; overflow-wrap: anywhere;
+        .seer-pet-skill-heading { font-size: 16px; }
+        > p { margin: 6px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.7; }
+        .seer-pet-skill-badge { background: var(--night-warning-bg, #fff0cd); color: var(--night-warning, #895000); font-size: 11px; }
+        .seer-skill-no-effect:not([hidden]) {
+            display: flex;
+            font-weight: 700;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 10px;
+            padding: 7px;
+            border-radius: 8px;
+            color: var(--night-muted, #526c80);
+            background: var(--night-field, #f3f7fb);
+            &::before {
+                content: "";
+                width: 11px;
+                height: 11px;
+                border: 1px solid currentColor;
+                border-radius: 50%;
+                background: linear-gradient(135deg, transparent 44%, currentColor 46% 54%, transparent 56%);
+            }
+        }
+        .seer-pet-skill-activation-item {
+            margin-top: 10px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: var(--night-warning-bg, #fff5df);
+            color: var(--night-warning, #805000);
+            font-weight: 600;
+        }
+        .seer-pet-skill-effects, .seer-pet-skill-description {
+            margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--border);
+            font-size: 13px; line-height: 1.75; color: var(--night-secondary, #304f66);
+        }
     }
 }

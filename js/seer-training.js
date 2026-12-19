@@ -1,3 +1,4 @@
+import { createSkillEditor } from "./training/skill-editor.js";
 import { trainingResources } from "./training/resources.js";
 import { buildDialogs, initBuildDialogs } from "./training/build-dialogs.js";
 import { hasAdvanceStats } from "./data/pet-advance.js";
@@ -56,6 +57,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     const switches = root.querySelectorAll(".training-switch button");
     for (const button of switches) {
         button.addEventListener("click", () => {
+            if (button.getAttribute("aria-controls") === "training-skills") skillEditor.load();
             for (const option of switches) {
                 option.setAttribute("aria-pressed", String(option === button));
                 query("#" + option.getAttribute("aria-controls")).hidden = option !== button;
@@ -115,7 +117,9 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
             }
         }
     }
+    const skillEditor = createSkillEditor(root, repository, traditional, () => builds?.refresh());
     function renderRace(newPet = false) {
+        skillEditor.sync(selected.get("pet"), query("[data-race-mode]").value === "advance");
         applyTeamDefaults(newPet);
         const pet = selected.get("pet"), race = activeRace();
         query(".training-race-stats").replaceChildren();
@@ -237,7 +241,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         if (input.matches("[data-hp-training]") && input.value !== "") input.value = Math.max(0,Math.min(20,Math.trunc(Number(input.value))));
         recalculate();
     });
-    const exportPreview = initTrainingExportPreview(root);
+    const exportPreview = initTrainingExportPreview(root, skillEditor.exportLoadout);
     query("[data-export-image]").addEventListener("click", () => {
         const feedback = query("[data-export-status]");
         recalculate();
@@ -316,6 +320,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         query("[data-year-bonus]").checked = config.year;
         query("[data-nature]").value = config.nature; query("[data-nature]").dispatchEvent(new Event("change"));
         query("[data-race-mode]").value = config.awakened ? "advance" : "normal";
+        skillEditor.restore(records.pet, config, records.skills);
         renderRace(); query(`[data-result-mode="${config.mode}"]`).click();
         calculate();
         if (validate && query("[data-error]").textContent) throw new Error(query("[data-error]").textContent);
@@ -330,6 +335,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
                 for (const dialog of root.querySelectorAll("dialog[open]")) closeDialog(dialog);
                 const previous = capture(), offense = autoOffense, eye = eyeState;
                 const recordsBefore = {
+                    skills:skillEditor.current(),
                     pet: selected.get("pet"), skin: selectedSkin, advance: { base_stats: advancedStats },
                     suit: selected.get("suit"), title: selected.get("title"), eye: selected.get("eye"),
                     includedEye: eyeState === "included", mint: [0,1,2].map(i => selected.get("mint" + i))
@@ -361,7 +367,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     function capture() {
         const id = kind => selected.get(kind)?.id ?? null;
         return {
-            v: 1, pet: id("pet"), skin: selectedSkin?.id ?? null,
+            v: 4, ...skillEditor.capture(), pet: id("pet"), skin: selectedSkin?.id ?? null,
             nature: Number(query("[data-nature]").value), iv: query("[data-iv]").valueAsNumber,
             ev: vector(query("[data-ev]")), team: vector(query("[data-extra]")),
             hp: query("[data-hp-training]").valueAsNumber, year: query("[data-year-bonus]").checked,
