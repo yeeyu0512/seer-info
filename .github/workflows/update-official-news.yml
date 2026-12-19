@@ -56,6 +56,8 @@ jobs:
 
       - name: Prepare complete pet catalog
         run: node tools/prepare-pet-catalog.mjs
+      - name: Prepare training titles, eyewear and suits
+        run: node tools/prepare-training-equipment.mjs
 
       # Refresh mintmarks early only when a verified game batch needs missing entries.
       # Otherwise retain the regular Friday 18:00 UTC+8 and manual refresh rules.

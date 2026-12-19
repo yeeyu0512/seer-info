@@ -139,6 +139,10 @@ export function createSuitImageService(fetchJson) {
         const result = [];
         for (const ref of record.equips || []) {
             if (!Number.isSafeInteger(ref.id) || ref.id <= 0) throw new Error("部件資料無效");
+            if (ref.name && Number.isSafeInteger(ref.part_type?.id)) {
+                result.push(ref);
+                continue;
+            }
             if (!equipCache.has(ref.id)) {
                 const promise = fetchJson(`https://api.seerapi.com/v1/equip/${ref.id}?expand=true`, { signal: AbortSignal.timeout(15000) });
                 boundedSet(equipCache, ref.id, promise, 256);
@@ -164,7 +168,9 @@ export function createSuitImageService(fetchJson) {
             if (Date.now() < retryAt) return null;
             try {
                 report({ completed: 0, total: null, label: "讀取部件資料…" });
-                const pieces = await equips(record);
+                // Training snapshots embed the part slots. Copy before adding default pieces.
+                const pieces = record.equips?.every(part => Number.isSafeInteger(part.part_type?.id))
+                    ? [...record.equips] : await equips(record);
                 if (!pieces.length || pieces.some(piece => !SUIT_PARTS[piece.part_type?.id])) throw new Error("此套裝尚不支援組裝預覽");
                 // Missing defaults are loaded only for a suit that actually needs them.
                 if (!pieces.some(piece => piece.part_type.id === 4)) pieces.push({ id: 100003, part_type: { id: 4 } });

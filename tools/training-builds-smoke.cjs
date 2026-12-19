@@ -7,7 +7,8 @@ const path = require("node:path");
     const page = await browser.newPage({ viewport: { width: 1440, height: 850 }, reducedMotion: "reduce", serviceWorkers: "block" });
     page.setDefaultTimeout(6000);
     const user = crypto.randomUUID(), rows = [], errors = [];
-    let calls = 0, partial = false, expired = false, details = 0, offline = false;
+    const api = [], slowSuit = Promise.withResolvers();
+    let suitDownloads = 0, calls = 0, partial = false, expired = false, details = 0, offline = false;
     page.on("pageerror", error => { errors.push(error.message); console.error(error); });
     try {
         await page.addInitScript(id => {
@@ -18,6 +19,14 @@ const path = require("node:path");
         }, user);
         await page.route("**/*", route => {
             const request = route.request(), url = new URL(request.url()), file = path.basename(url.pathname);
+            if (file === "training-natures.json") {
+                details++;
+                if (offline) return route.abort();
+            }
+            if (file === "training-suits.json" && url.hostname === "localhost") {
+                suitDownloads++;
+                return slowSuit.promise.then(() => route.fulfill({path:"data/training-suits.json"}));
+            }
             if (url.hostname === "localhost") return route.fulfill({ path: "." + url.pathname }).catch(() => route.abort());
             if (file === "supabase.js") return route.fulfill({ path: process.env.SUPABASE_SDK_PATH });
             if (["newseer.61.com","wsrv.nl"].includes(url.hostname)) return file === "9999999.png" ? route.abort() : route.fulfill({
@@ -27,9 +36,7 @@ const path = require("node:path");
                 contentType: "text/javascript", body: "export const Converter = () => value => value;"
             });
             if (url.hostname === "api.seerapi.com") {
-                if (file === "nature") details++;
-                if (offline && file === "nature") return route.abort();
-                if (file === "nature") return route.fulfill({ json: {results:[{id:1,name:"固執",des:"攻擊",attributes:{}}]} });
+                api.push(url.pathname);
                 if (file === "1") return route.fulfill({ json: {id:1,name:"測試精靈",base_stats:{atk:100,def:100,sp_atk:100,sp_def:100,spd:100,hp:100}} });
                 return route.fulfill({ json: {count:0,results:[]} });
             }
@@ -241,6 +248,26 @@ const path = require("node:path");
         assert.equal(await loader.locator("nav").isVisible(),false);
         await click("[data-build-load] [data-dismiss]");
         rows.splice(1);
+        // Close a pending restore and reuse the in-flight suit request on the next attempt.
+        assert.deepEqual(api,[]);
+        rows[0].config.suit = 447;
+        await click("[data-load-build]");
+        assert.equal(suitDownloads,0);
+        const started = page.waitForRequest("**/data/training-suits.json");
+        await results.first().click();
+        await started;
+        await page.keyboard.press("Escape");
+        await page.waitForSelector("[data-load-build]:enabled",{timeout:1500});
+        await click("[data-load-build]");
+        await results.first().click();
+        await visible("[data-build-load] small:has-text('還原中')");
+        slowSuit.resolve();
+        await closed("[data-build-load]");
+        assert.equal(suitDownloads,1);
+        assert.deepEqual(api,[]);
+        assert.match(await page.textContent("[data-suit-select]"),/#447/);
+        rows[0].config.eye = 1301040;
+        rows[0].config.title = 300;
         const original = rows[0];
         original.name = "Z方案" + "測".repeat(27);
         original.note = "";
@@ -304,6 +331,7 @@ const path = require("node:path");
         await visible(".build-preview output >> nth=0");
         const stats = await page.locator(".build-preview output").allTextContents();
         assert.equal(stats.length,6);
+        assert.deepEqual(api,[]);
         assert.equal(await page.locator("#build-dialog .build-note").count(), 0);
         for (const width of [1440, 1024, 390, 320]) {
             await page.setViewportSize({width,height:850});
@@ -370,6 +398,7 @@ const path = require("node:path");
         const revision = original.revision;
         await action("載入模擬培養");
         await visible("[data-build-status]:has-text('改名')");
+        assert.deepEqual(api,[]);
         assert.ok(!page.url().includes(original.id));
         assert.deepEqual(await page.locator("[data-result]").allTextContents(),stats);
         await iv.fill("17");

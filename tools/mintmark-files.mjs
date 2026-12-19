@@ -51,6 +51,7 @@ export function buildMintmarkFiles(snapshot) {
             const hash = sha256(body), file = `${category}-${kind}.${hash}.json`;
             files.set(file, body);
             categories[category][kind] = { file, sha256: hash, count: records.length };
+            if (kind === "full") categories[category].full.ids = records.map(item => item.id);
         }
     }
     const series = [...snapshot.general.series].sort((a, b) => a.id - b.id);
@@ -62,6 +63,7 @@ export function checkMintmarkFile(body, category, kind, entry) {
     if (sha256(body) !== entry.sha256) throw new Error('刻印檔案校驗失敗');
     const data = JSON.parse(body);
     const rows = kind === 'list' ? decodeMintmarkList(data, category) : validateMintmarkFull(data, category);
+    if (entry.ids && rows.some((row,i) => row.id !== entry.ids[i])) throw Error("刻印索引不符");
     if (rows.length !== entry.count || new Set(rows.map(item => item.id)).size !== rows.length) throw new Error('刻印檔案筆數無效');
 }
 

@@ -1,3 +1,4 @@
+import { loadSuits } from "./data/training-snapshot.js";
 import { ASSETS } from "./shared/assets.js";
 import { suitBattleModes, selectSuits, fetchSuitCatalog } from "./data/suit-catalog.js";
 export { suitBattleModes, selectSuits, fetchSuitCatalog } from "./data/suit-catalog.js";
@@ -117,7 +118,7 @@ export function initSeerSuits(root, { fetchSeerJson, convertToTraditionalChinese
             info.insertBefore(stats, partInfo);
         }
         if (record.transform) paragraph("變形", record.tran_speed ? `可變形 · 移動速度 ${record.tran_speed}` : "可變形");
-        if (record.bonus?.effective_pets?.length) paragraph("適用精靈", record.bonus.effective_pets.map(pet => traditional(pet.name || `#${pet.id}`)).join("、"));
+        if (record.bonus?.effective_pets?.length) paragraph("適用精靈", record.bonus.effective_pets.map(pet => traditional(pet.name || `#${pet.id ?? pet}`)).join("、"));
         function disclosure(label) {
             const details = document.createElement("details"), summary = document.createElement("summary"), heading = document.createElement("h4");
             details.className = "suit-disclosure"; heading.textContent = label; summary.append(heading); details.append(summary); partInfo.append(details);
@@ -188,7 +189,10 @@ export function initSeerSuits(root, { fetchSeerJson, convertToTraditionalChinese
         retry.hidden = true; content.setAttribute("aria-busy", "true"); status.textContent = "正在載入套裝資料…";
         pending = (async () => {
             try {
-                const catalog = await fetchSuitCatalog(fetchSeerJson, (count, total) => { status.textContent = `正在載入套裝… ${count} / ${total}`; });
+                const snapshot = await loadSuits().catch(() => null);
+                const catalog = snapshot?.suit ?? await fetchSuitCatalog(fetchSeerJson, (count, total) => {
+                    status.textContent = `正在載入套裝… ${count} / ${total}`;
+                });
                 records = catalog.map(record => ({ ...record, searchName: record.name, name: traditional(record.name) })); loaded = true;
                 if (editionOnly.checked) await updateEditionFilter(); else render();
             } catch (error) { console.error("Suit catalog error", error); status.textContent = "套裝資料載入失敗，請稍後重試。"; retry.hidden = false; }

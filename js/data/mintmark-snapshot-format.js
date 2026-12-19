@@ -8,6 +8,8 @@ export function validateMintmarkManifest(data) {
         || !data.series.every(item => Number.isSafeInteger(item.id) && typeof item.name === 'string')) throw new Error('刻印版本資訊無效');
     for (const category of MINTMARK_CATEGORIES) for (const kind of ['list', 'full']) {
         const entry = data.categories?.[category]?.[kind];
+        if (entry?.ids !== undefined && (!Array.isArray(entry.ids) || entry.ids.length !== entry.count
+            || !entry.ids.every(Number.isSafeInteger) || new Set(entry.ids).size !== entry.count)) throw Error("刻印索引無效");
         if (!entry || !Number.isSafeInteger(entry.count) || entry.count < 0
             || !/^[a-f0-9]{64}$/.test(entry.sha256)
             || entry.file !== `${category}-${kind}.${entry.sha256}.json`) throw new Error('刻印檔案資訊無效');

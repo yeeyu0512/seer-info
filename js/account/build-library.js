@@ -5,7 +5,7 @@ import { element as el, button, actions, confirmActions, showActionDialog } from
 import { appendSummary, countNote, appearance, date, modeName } from "../training/build-summary.js";
 import { messages } from "../training/build-dialogs.js";
 import { trainingResources } from "../training/resources.js";
-import { resolveShareConfig, createShareUrl } from "../training/share-config.js";
+import { resolveShareConfig, waitForRestore, createShareUrl } from "../training/share-config.js";
 import { observeMintmarkImage, unobserveMintmarkImages } from "../seer-mintmark-images.js";
 import { createSuitImageService } from "../seer-suit-images.js";
 import { TRAINING_STATS } from "../seer-training-core.js";
@@ -104,9 +104,10 @@ export function initLibrary(options) {
     async function load() {
         const owner = session;
         try {
+            const snapshot = repository.getPetCatalogSnapshot().catch(() => null);
             if (!await store.load() || owner !== session) return;
             if (!session.rows.length || pets.size) return render();
-            const catalog = await repository.getPetCatalogSnapshot().catch(() => null);
+            const catalog = await snapshot;
             if (owner !== session) return;
             if (!catalog) return render();
             pets = new Map(catalog.pets.map(pet => [pet.id,name(pet)]));
@@ -202,11 +203,9 @@ export function initLibrary(options) {
         if (row.note) body.append(el("p", row.note, "build-note"));
         body.append(times);
         try {
-            const nature = await fetchCached("https://api.seerapi.com/v1/nature?limit=200&expand=true");
-            if (!body.isConnected) return;
-            if (!nature.results?.some(item => item.id === config.nature)) throw new Error("個性資料缺失");
-            const data = await resolveShareConfig(config,{...resources,natures:nature.results});
-            if (!body.isConnected) return;
+            const owner = session;
+            const data = await waitForRestore(resolveShareConfig(config,resources));
+            if (owner !== session || !content.isConnected) return;
             renderPreview(content, config, data);
         } catch {
             content.textContent = "配置或圖鑑資料不完整，暫時無法預覽。仍可編輯名稱及備註或刪除。";

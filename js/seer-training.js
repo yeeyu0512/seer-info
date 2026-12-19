@@ -65,8 +65,9 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     const vector = element => Object.fromEntries([...element.querySelectorAll("[data-stat]")].map(input => [input.dataset.stat, input.value === "" ? NaN : Number(input.value)]));
     const name = record => traditional(record.name);
     const source = (record, kind) => trainingSource(record, kind, name);
-    const {repository, images, fetchCached, suitHasEye} = trainingResources({fetchSeerJson, convertToTraditionalChinese:traditional, convertToSimplifiedChinese:simplified});
+    const resources = trainingResources({fetchSeerJson, convertToTraditionalChinese:traditional, convertToSimplifiedChinese:simplified});
     let eyeState = "free", suitEyeVersion = 0, restoring = false;
+    const {repository, images, fetchCached, suitHasEye} = resources;
     async function updateSuitEye(suit) {
         const request = ++suitEyeVersion; eyeState = "pending";
         equipmentPickers.setAvailability("eye",false,"正在檢查套裝是否含有目鏡…");
@@ -150,25 +151,28 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         }
     }
     let builds;
-    function recalculate() { calculate(); builds?.refresh(); }
+    function recalculate() { if (!restoring) { calculate(); builds?.refresh(); } }
     const {recalculate: calculate} = createTrainingResultView({query, vector, selected, name, source, description, activeRace, getNatures:() => natures, getAdvancedStats:() => advancedStats, getResultMode:() => resultMode,getEyeState:() => eyeState});
-    function choose(id, record, { restored = false } = {}) {
+    function showPet(record, skin = null) {
+        petVersion++; advancedStats = null;
+        query(".training-race").hidden = false;
+        query("[data-race-picker]").hidden = true;
+        query("[data-race-mode]").value = "normal";
+        query("[data-race-status]").textContent = "";
+        query("[data-race-retry]").hidden = true;
+        const preview = query(".training-pet"); preview.hidden = false; preview.querySelector("img").alt = name(record); preview.querySelector("strong").textContent = name(record); preview.querySelector("p").textContent = `#${record.id} · 種族值總和 ${record.base_stats?.total ?? "—"}`;
+        selectedSkin = skin; query("[data-pet-select]").hidden = false; updateAppearance(); query("[data-skin-select]").disabled = false;
+    }
+    function choose(id, record) {
         selected.set(id, record);
         if (id === "pet") {
-            petVersion++; advancedStats = null;
-            query(".training-race").hidden = false;
-            query("[data-race-picker]").hidden = true;
-            query("[data-race-mode]").value = "normal";
-            query("[data-race-status]").textContent = "";
-            query("[data-race-retry]").hidden = true;
-            const preview = query(".training-pet"); preview.hidden = false; preview.querySelector("img").alt = name(record); preview.querySelector("strong").textContent = name(record); preview.querySelector("p").textContent = `#${record.id} · 種族值總和 ${record.base_stats?.total ?? "—"}`;
-            selectedSkin = null; query("[data-pet-select]").hidden = false; updateAppearance(); query("[data-skin-select]").disabled = false;
-            autoOffense = !restored;
+            showPet(record);
+            autoOffense = true;
             renderRace(true);
-            if (!restored && record.advance?.id != null) loadAdvance(record);
+            if (record.advance?.id != null) loadAdvance(record);
         } else if (id.startsWith("mint")) {
             renderMintSlot(Number(id.slice(4)));
-        } else { query(`[data-effect="${id}"]`).textContent = traditional(description(record, id)); if (id === "suit") { query("[data-suit-select]").textContent = `${name(record)} · #${record.id} ›`; query("[data-suit-remove]").hidden = false; if (!restored) updateSuitEye(record); } else equipmentPickers.sync(id); }
+        } else { query(`[data-effect="${id}"]`).textContent = traditional(description(record, id)); if (id === "suit") { query("[data-suit-select]").textContent = `${name(record)} · #${record.id} ›`; query("[data-suit-remove]").hidden = false; updateSuitEye(record); } else equipmentPickers.sync(id); }
         recalculate();
     }
     const petDialog = document.createElement("dialog");
@@ -266,15 +270,15 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     });
     renderRace();
     async function load() {
-        if (!naturePending) naturePending = fetchCached(`${API}nature?limit=200&expand=true`).then(data => {
-            natures = data.results || []; const select = query("[data-nature]");
-            if (!natures.some(item => Number(item.id) === 1)) throw new Error("固執個性資料缺失");
+        if (!naturePending) naturePending = resources.loadNatures().then(data => {
+            natures = data; const select = query("[data-nature]");
             const current = select.value;
             select.replaceChildren(...natures.map(item => new Option(`${name(item)} · ${traditional(item.des)}`,item.id)));
             select.value = current || "1";
             select.dispatchEvent(new Event("change"));
         }).catch(() => { naturePending = null; query(".training-nature-note").textContent = "個性載入失敗，重新進入頁籤可重試。"; });
         await naturePending;
+        return natures;
     }
     const feedback = (message, state = "notice") => {
         const status = query("[data-share-status]");
@@ -284,30 +288,40 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         status.hidden = false;
     };
     function paint(config, records, validate) {
-        selected.clear(); suitEyeVersion++; petVersion++;
-        eyeState = "free"; equipmentPickers.setAvailability("eye",true,"");
-        query("[data-suit-select]").textContent = "選擇套裝 ›"; query("[data-suit-remove]").hidden = true;
-        for (const kind of ["suit","eye","title"]) { query(`[data-effect="${kind}"]`).textContent = ""; equipmentPickers.sync(kind); }
-        for (let i=0;i<3;i++) renderMintSlot(i);
-        if (records.pet) choose("pet",records.pet,{restored:true}); else clearPet();
+        selected.clear();
+        suitEyeVersion++;
+        autoOffense = false;
+        for (const kind of ["pet","suit","eye","title"]) {
+            if (records[kind]) selected.set(kind,records[kind]);
+        }
+        for (let i=0;i<3;i++) {
+            if (records.mint[i]) selected.set("mint"+i,records.mint[i]);
+            renderMintSlot(i);
+        }
+        if (records.pet) showPet(records.pet, records.skin);
+        else clearPet();
         advancedStats = records.advance?.base_stats || null;
-        selectedSkin = records.skin; if (records.pet) updateAppearance();
-        for (const kind of ["suit","title"]) if (records[kind]) choose(kind,records[kind],{restored:true});
-        eyeState = records.includedEye ? "included" : "free";
-        equipmentPickers.setAvailability("eye",!records.includedEye,records.includedEye ? "套裝已包含目鏡，無法另外裝備目鏡。" : "");
-        if (records.eye) choose("eye",records.eye);
-        records.mint.forEach((record,i) => { if (record) choose(`mint${i}`,record); });
+        const {suit,includedEye} = records;
+        query("[data-suit-select]").textContent = suit ? name(suit) + " · #" + suit.id + " ›" : "選擇套裝 ›";
+        query("[data-suit-remove]").hidden = !suit;
+        for (const kind of ["suit","eye","title"]) {
+            query(`[data-effect="${kind}"]`).textContent = records[kind] ? traditional(description(records[kind],kind)) : "";
+            equipmentPickers.sync(kind);
+        }
+        eyeState = includedEye ? "included" : "free";
+        equipmentPickers.setAvailability("eye",!includedEye,includedEye ? "套裝已包含目鏡，無法另外裝備目鏡。" : "");
         for (const [field,selector] of [["ev","[data-ev]"],["team","[data-extra]"]])
             for (const [key] of STATS) query(`${selector} [data-stat="${key}"]`).value = config[field][key];
         query("[data-iv]").value = config.iv; query("[data-hp-training]").value = config.hp;
         query("[data-year-bonus]").checked = config.year;
         query("[data-nature]").value = config.nature; query("[data-nature]").dispatchEvent(new Event("change"));
         query("[data-race-mode]").value = config.awakened ? "advance" : "normal";
-        renderRace(); query(`[data-result-mode="${config.mode}"]`).click(); recalculate();
+        renderRace(); query(`[data-result-mode="${config.mode}"]`).click();
+        calculate();
         if (validate && query("[data-error]").textContent) throw new Error(query("[data-error]").textContent);
     }
     const restorer = createShareRestorer({
-        resolve: async config => { await load(); if (!natures.some(item => item.id === config.nature)) throw new Error("個性資料載入失敗或不存在。"); return resolveShareConfig(config,{fetchCached,suitHasEye,repository,natures}); },
+        resolve: config => resolveShareConfig(config,{...resources,loadNatures:load}),
         onStatus: feedback,
         apply: (config,records) => {
             restoring = true;
@@ -338,7 +352,11 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     function cancelRestore() { petEntry.cancel(); restorer.cancel(); }
     // User edits supersede pending URL presets, including selections in dialogs.
     for (const type of ["input", "change", "click"]) {
-        root.addEventListener(type, event => { if (!restoring && event.isTrusted && !event.target.closest(".build-dialog, [data-save-build], [data-load-build]")) cancelRestore(); }, true);
+        root.addEventListener(type, event => {
+            if (restoring || !event.isTrusted || event.target.closest(".build-dialog")) return;
+            builds?.cancelIncoming();
+            cancelRestore();
+        }, true);
     }
     function capture() {
         const id = kind => selected.get(kind)?.id ?? null;
@@ -369,7 +387,9 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         },
         reset: () => {
             for (const dialog of root.querySelectorAll("dialog[open]")) closeDialog(dialog);
-            paint(defaults, { mint: [] }, false);
+            restoring = true;
+            try { paint(defaults, { mint: [] }, false); }
+            finally { restoring = false; }
         }
     });
     query("[data-share-config]").addEventListener("click",async () => {
@@ -381,8 +401,8 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     root.querySelectorAll("dialog").forEach(enableDialogBackdropClose);
     return {
         load,
-        restoreBuild: encoded => { petEntry.cancel(); return restorer.restore(encoded).then(result => { if (result === "success") builds.forget(); return result; }); },
-        restorePet: id => { restorer.cancel(); return petEntry.restore(id); },
+        restoreBuild: encoded => { builds.cancelIncoming(); petEntry.cancel(); return restorer.restore(encoded).then(result => { if (result === "success") builds.forget(); return result; }); },
+        restorePet: id => { builds.cancelIncoming(); restorer.cancel(); return petEntry.restore(id); },
         cancelRestore
     };
 

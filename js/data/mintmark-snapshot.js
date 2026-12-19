@@ -55,6 +55,22 @@ export function createMintmarkSnapshotLoader(fetchJson = async url => {
             const [info, ...groups] = await Promise.all([manifest(), ...categories.map(category => partition(category, 'list'))]);
             return { series: info.series, records: groups.flat() };
         },
+        async byIds(ids) {
+            const wanted = new Set(ids.filter(id => id != null));
+            if (!wanted.size) return new Map();
+            const info = await manifest();
+            // Older manifests only expose membership through the compact lists.
+            const groups = await Promise.allSettled(MINTMARK_CATEGORIES.map(async category => {
+                const ids = info.categories[category].full.ids;
+                const matches = ids ? ids.some(id => wanted.has(id))
+                    : (await partition(category, 'list')).some(item => wanted.has(item.id));
+                if (!matches) return [];
+                return (await partition(category, 'full')).filter(item => wanted.has(item.id));
+            }));
+            // A missing partition only requires remote fallback for its own IDs.
+            const records = groups.flatMap(group => group.status === 'fulfilled' ? group.value : []);
+            return new Map(records.map(item => [item.id, item]));
+        },
         async complete(matches) {
             const ids = new Set(matches.map(item => item.id));
             const categories = [...new Set(matches.map(item => item.type?.id === 0 ? 'ability' : item.type?.id === 1 ? 'skill' : item.is_exclusive ? 'exclusive' : 'general'))];

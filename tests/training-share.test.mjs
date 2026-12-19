@@ -19,7 +19,7 @@ const records = () => ({
     "title/7":{id:7,name:"稱號",attr_bonus:stats(5)},
     "pet_advance/9":{id:9,base_stats:stats(120)}
 });
-const dependencies = data => {const fetchCached = async url => {const key=url.split("/v1/")[1]; if (!data[key]) throw new Error("API 無法取得資料"); return data[key];}; return {fetchCached,suitHasEye:createSuitEyeDetector(fetchCached)};};
+const dependencies = data => {const fetchCached = async url => {const key=url.split("/v1/")[1]; if (!data[key]) throw new Error("API 無法取得資料"); return data[key];}; return {fetchCached,suitHasEye:createSuitEyeDetector(fetchCached),loadNatures:async () => Object.values(data).filter(item => item.attributes)};};
 
 test("share round trips every field and drops unrelated URL information",() => {
     for (const mode of ["base","PVE","PVP"]) { const c={...config(),mode}; assert.deepEqual(decodeShareConfig(encodeShareConfig(c)),c); }

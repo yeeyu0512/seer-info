@@ -153,3 +153,15 @@ test("set deletion ignores duplicates and unexpected IDs, locks writes and isola
     assert.equal(await pending,null);
     assert.deepEqual(store.state.rows,[]);
 });
+
+test("concurrent list reads share a session request and reopening checks fresh revisions", async () => {
+    const {store,calls,responses} = fixture();
+    const request = Promise.withResolvers();
+    responses.push(request.promise,{data:[updated]});
+    const a = store.load(), b = store.load();
+    assert.equal(a,b);
+    request.resolve({data:[first]});
+    await a;
+    assert.deepEqual(await store.load(),[updated]);
+    assert.equal(calls.filter(([kind]) => kind === "order").length,2);
+});

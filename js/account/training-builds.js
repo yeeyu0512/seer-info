@@ -21,10 +21,11 @@ export function fingerprint(config) {
 
 export function createTrainingBuilds() {
     const listeners = new Set();
-    let client, state;
+    let client, state, reader;
     function notify() { for (const listener of listeners) listener(state); }
     function connect(next, user, reason) {
         if (!reason && state && client === next && state.user === user) return;
+        reader?.abort();
         client = next;
         state = { user, reason, rows: [], loaded: false, busy: null, error: null };
         notify();
@@ -35,12 +36,17 @@ export function createTrainingBuilds() {
         if (!state.user) throw failure("expired");
         if (state.busy) throw failure("busy");
         const session = state;
+        const reading = action === "load" || action === "read";
+        const controller = reading ? new AbortController() : null;
+        if (reading) reader = controller;
         state.busy = action;
         state.error = null;
         notify();
         try {
-            const response = await operation();
-            if (state !== session) return null;
+            const query = operation();
+            const signal = reading && AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
+            const response = await (reading && query.abortSignal ? query.abortSignal(signal) : query);
+            if (state !== session || controller?.signal.aborted) return null;
             if (response.error) throw { ...response.error, message: response.error.message, status: response.status ?? response.error.status };
             const data = response.data;
             if (action === "load") {
@@ -51,18 +57,25 @@ export function createTrainingBuilds() {
             }
             return accept(data);
         } catch (error) {
-            if (state !== session) return null;
+            if (state !== session || controller?.signal.aborted) return null;
             state.error = classify(error);
             if (state.error === "expired") connect(client, undefined, "expired");
             throw failure(session.error);
         } finally {
+            if (reader === controller) reader = null;
             session.busy = null;
             if (session === state) notify();
         }
     }
 
+    const lists = new WeakMap();
     function load() {
-        return run("load", () => client.from(table).select("*").order("updated_at", { ascending: false }));
+        const owner = state;
+        if (!lists.has(owner)) {
+            const request = run("load", () => client.from(table).select("*").order("updated_at", { ascending: false }));
+            lists.set(owner, request.finally(() => lists.delete(owner)));
+        }
+        return lists.get(owner);
     }
 
     async function readOne(id) {
@@ -121,7 +134,7 @@ export function createTrainingBuilds() {
         });
     }
 
-    return { connect, load, readOne, save, remove, removeMany, get state() { return state; },
+    return { connect, load, readOne, cancelRead: () => reader?.abort(), save, remove, removeMany, get state() { return state; },
         subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); } };
 }
 

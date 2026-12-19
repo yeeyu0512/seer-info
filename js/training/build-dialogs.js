@@ -167,7 +167,7 @@ export function initBuildDialogs({ query, read, capture, restore, cancel, reset,
             if (target && ["conflict","missing"].includes(error.kind)) conflict = error.kind;
             report(error);
             refresh();
-            if (["missing","limit"].includes(error.kind)) await reload();
+            if (error.kind === "limit") await reload();
         }
     }
     update.onclick = () => submit(current);
@@ -210,11 +210,14 @@ export function initBuildDialogs({ query, read, capture, restore, cancel, reset,
     }
     latest.onclick = async () => {
         const id = current.id, opening = getDialogSession(save);
-        const rows = await reload();
-        if (!rows || opening !== getDialogSession(save)) return;
-        const row = rows.find(item => item.id === id);
-        if (row) replace(row, true);
-        else { conflict = "missing"; refresh(); report({ kind: "missing" }); }
+        try {
+            const row = await store.readOne(id);
+            if (row && opening === getDialogSession(save)) replace(row, true);
+        } catch (error) {
+            if (opening !== getDialogSession(save)) return;
+            if (error.kind === "missing") { conflict = "missing"; refresh(); }
+            report(error);
+        }
     };
 
     async function remove(row) {
@@ -274,10 +277,11 @@ export function initBuildDialogs({ query, read, capture, restore, cancel, reset,
         load.querySelector("small").textContent = "";
         openDialog(load);
         const opening = getDialogSession(load);
-        const snapshot = repository.getPetCatalogSnapshot().catch(() => null);
+        const snapshot = pets.size ? null : repository.getPetCatalogSnapshot().catch(() => null);
         const rows = await reload();
-        if (owner !== session) return;
+        if (owner !== session || getDialogSession(load) !== opening) return;
         if (!rows) { closeDialog(load); return; }
+        if (!snapshot) return;
         const catalog = await snapshot;
         if (owner !== session || getDialogSession(load) !== opening) return;
         pets = new Map(catalog?.pets?.map(pet => [pet.id, name(pet)]));
@@ -288,9 +292,14 @@ export function initBuildDialogs({ query, read, capture, restore, cancel, reset,
     previous.onclick = () => { page--; render(); };
     next.onclick = () => { page++; render(); };
     for (const dialog of [load, save]) dialog.addEventListener("close", () => {
-        if (!dialog.open && restoring) cancel();
+        if (dialog.open) return;
+        if (restoring) cancel();
+        if ((dialog === load && session.busy === "load") || (dialog === save && session.busy === "read")) store.cancelRead();
     });
     refresh();
     if (session.user && incoming) void openIncoming(session);
-    return { refresh, forget };
+    return { refresh, forget, cancelIncoming() {
+        incoming = null;
+        if (session.busy === "read" && !save.open) store.cancelRead();
+    } };
 }

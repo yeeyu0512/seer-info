@@ -44,36 +44,62 @@ export function createShareUrl(href,config) {
 }
 
 // Resolve and validate before touching the editor. API objects never enter the URL.
-export async function resolveShareConfig(config,{fetchCached,suitHasEye,repository,natures}) {
+// Bound the consumer, leaving shared snapshot and API requests available to other callers.
+export async function waitForRestore(work, signal, timeout = 20000) {
+    let timer, cancel;
+    const interrupted = new Promise((_,reject) => {
+        cancel = () => reject(Error("已取消還原"));
+        if (signal?.aborted) return cancel();
+        signal?.addEventListener("abort",cancel,{once:true});
+        timer = setTimeout(() => reject(Error("載入逾時，請稍後重試。")), timeout);
+    });
+    try { return await Promise.race([work, interrupted]); }
+    finally {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort",cancel);
+    }
+}
+
+export async function resolveShareConfig(config,{fetchCached,suitHasEye,repository,loadNatures,mintmarks}) {
     validateShareConfig(config);
+    const marks = mintmarks?.byIds(config.mint).catch(() => null);
     const get = async (resource,id) => {
         if (id === null) return null;
         let record;
         if (resource === "pet" && repository) record = await repository.fetchSeerPetInfo(id);
         if (resource === "pet_skin" && repository) record = (await repository.getPetCatalogSnapshot())?.skins?.find(skin => skin.id === id);
-        if (resource === "nature") record = natures?.find(nature => nature.id === id);
+        if (resource === "mintmark") record = (await marks)?.get(id);
+        if (resource === "nature") {
+            record = (await loadNatures()).find(item => item.id === id);
+            if (!record) fail("個性資料缺失");
+        }
         record ??= await fetchCached(`https://api.seerapi.com/v1/${resource}/${id}`);
-        if (record?.id !== id || typeof record.name !== "string") fail(`${resource} #${id} 資料不存在或不完整。`);
+        if (record?.id !== id || typeof record.name !== "string" || !record.name.trim()) fail(`${resource} #${id} 資料不存在或不完整。`);
         return record;
     };
-    const [pet,skin,nature,suit,eye,title,...mint] = await Promise.all([
-        get("pet",config.pet),get("pet_skin",config.skin),get("nature",config.nature),get("suit",config.suit),get("equip",config.eye),get("title",config.title),...config.mint.map(id => get("mintmark",id))
+    const petRequest = get("pet",config.pet);
+    const suitRequest = get("suit",config.suit);
+    const [pet,skin,nature,suit,eye,title,includedEye,advance,...mint] = await Promise.all([
+        petRequest,get("pet_skin",config.skin),get("nature",config.nature),suitRequest,
+        get("equip",config.eye),get("title",config.title),
+        suitRequest.then(suit => suit ? suitHasEye(suit) : false),
+        petRequest.then(({advance}) => {
+            if (advance?.id == null) return null;
+            return hasAdvanceStats(advance) ? advance : fetchCached(`https://api.seerapi.com/v1/pet_advance/${advance.id}`);
+        }),
+        ...config.mint.map(id => get("mintmark",id))
     ]);
     if (!pet.base_stats || keys.some(key => !Number.isFinite(pet.base_stats[key]))) fail("精靈種族值不完整。");
     if (skin && String(skin.pet?.id) !== petSkinOwnerId(pet.id)) fail("皮膚不屬於此精靈。");
     if (eye && Number(eye.part_type?.id) !== 1) fail("所選裝備不是目鏡。");
-    const includedEye = suit ? await suitHasEye(suit) : false;
     if (includedEye && eye) fail("套裝已包含目鏡，無法另外裝備目鏡。");
     const selected = new Map(mint.map((record,i) => [`mint${i}`,record]));
     for (const [slot,record] of selected) if (record) {
         if (!record.max_attr_value || !canEquipMintmark(selected,slot,record)) fail("刻印資料或同系列數量無效。");
         if (record.pet?.length && !record.pet.some(item => Number(item.id ?? item) === pet.id)) fail("專屬刻印不適用於此精靈。");
     }
-    let advance = null;
     if (pet.advance?.id != null) {
-        advance = hasAdvanceStats(pet.advance) ? pet.advance
-            : await fetchCached(`https://api.seerapi.com/v1/pet_advance/${pet.advance.id}`);
-        if (keys.some(key => !Number.isFinite(advance.base_stats?.[key]))) fail("神諭覺醒資料不完整。");
+        if (advance?.id !== pet.advance.id || keys.some(key => !Number.isFinite(advance.base_stats?.[key]))) fail("神諭覺醒資料不完整。");
     } else if (config.awakened) fail("此精靈不支援神諭覺醒。");
     const sources = mint.filter(Boolean).map(record => ({stats:mintmarkFinalStats(record),modes:["PVE","PVP"]}));
     for (const [kind,record] of [["eye",eye],["title",title]]) if (record) {
@@ -89,29 +115,32 @@ export async function resolveShareConfig(config,{fetchCached,suitHasEye,reposito
 }
 
 export function createShareRestorer({resolve,apply,onStatus}) {
-    let version = 0, pending = false, notify = onStatus;
+    let version = 0, pending = false, notify = onStatus, controller;
     return {
         get pending() { return pending; },
         cancel() {
             version++;
+            controller?.abort();
             if (pending) notify("已停止還原分享配置。", "cancelled");
             pending = false;
         },
         async restore(input, status = onStatus, active = () => true) {
             const request = ++version;
+            controller?.abort();
+            controller = new AbortController();
             notify = status;
             pending = true;
             status("正在還原分享配置…", "loading");
             try {
                 const config = typeof input === "string" ? decodeShareConfig(input) : validateShareConfig(input);
-                const records = await resolve(config);
+                const records = await waitForRestore(resolve(config),controller.signal);
                 if (request !== version || !active()) return "cancelled";
-                await apply(config,records,() => request === version);
+                await apply(config,records,() => request === version && active());
                 if (request !== version) return "cancelled";
                 status("分享配置已還原，可以繼續修改。", "success");
                 return "success";
             } catch(error) {
-                if (request !== version) return "cancelled";
+                if (request !== version || !active()) return "cancelled";
                 status(`分享配置還原失敗：${error.message}`, "error");
                 return "error";
             } finally {
