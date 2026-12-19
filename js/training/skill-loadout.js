@@ -1,0 +1,33 @@
+export const emptySlots = () => [null, null, null, null];
+
+export function skillPool(pet, awakened) {
+    const normal = new Map(), fifth = new Map();
+    for (const ref of pet?.skill ?? []) {
+        if (ref.is_advanced && !awakened) continue;
+        const id = (ref.skill ?? ref).id;
+        if (Number.isSafeInteger(id) && id > 0 && id <= 99999999)
+            (ref.is_fifth ? fifth : normal).set(id, ref);
+    }
+    for (const id of fifth.keys()) normal.delete(id);
+    return { normal, fifth };
+}
+
+export async function skillRecords(repository, refs) {
+    if (!refs.length) return new Map();
+    const rows = await repository.fetchSeerPetRelatedRecords(refs, "skill");
+    const records = new Map(rows.map(({record}) => [record?.id, record]));
+    if (refs.some(ref => !records.get((ref.skill ?? ref).id)?.name?.trim()))
+        throw Error("技能資料不完整，請稍後重試。");
+    return records;
+}
+
+export async function resolveSkills(repository, pet, config) {
+    const ids = config.skills ?? emptySlots();
+    const { normal, fifth } = skillPool(pet, config.awakened);
+    const refs = ids.filter(id => id !== null).map(id => {
+        if (!normal.has(id)) throw Error("此精靈目前無法使用技能 #" + id + "，或技能資料不完整。");
+        return normal.get(id);
+    });
+    const records = await skillRecords(repository, refs);
+    return { slots: ids.map(id => records.get(id) ?? null), fifth };
+}

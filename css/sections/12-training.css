@@ -829,3 +829,52 @@ button.build-card {
     flex: none; padding: 2px 7px; border-radius: 7px; font-size: 12px; font-weight: 700;
     background: var(--night-accent-bg, #def4f6); color: var(--night-accent, #006675);
 }
+
+.training-skill-row {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 38px 38px auto;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+#training-skills .training-skill-row button, .training-skill-list button.secondary-button {
+    min-width: 0;
+    height: auto;
+    min-height: 44px;
+    padding: 8px;
+    margin: 0;
+    border: 1px solid var(--night-edge, #d8e6ee);
+    border-radius: 10px;
+    color: var(--text);
+    background: var(--night-field, #f3f8fb);
+    box-shadow: none;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+#training-skills .training-skill-row button:disabled { opacity: .45; }
+#training-skills .training-skill-row button:hover:enabled, .training-skill-list button.secondary-button:hover:enabled {
+    border-color: var(--night-accent, #007b8d);
+    background: var(--night-accent-bg, #d8eff3);
+}
+#training-skills [data-skill-slot] { display: flex; align-items: center; justify-content: start; gap: 10px; text-align: left; }
+#training-skills small, .training-skill-list small { color: var(--night-muted, #526e82); font-size: 12px; }
+#training-skills h4 { margin: 18px 0 6px; }
+#training-skills details { border-top: 1px solid var(--night-edge, #d8e6ee); padding-bottom: 6px; }
+#training-skills summary { cursor: pointer; padding-block: 12px; color: var(--night-accent, #006879); font-weight: 700; }
+#training-skills details > :is(small,span) { display: block; font-size: 13px; line-height: 1.65; white-space: pre-line; }
+.training-skill-list { display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(auto-fit,minmax(min(320px,100%),1fr)); gap: 10px; overflow: auto; padding: 4px; }
+.training-skill-list button.secondary-button {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: start;
+    align-items: center;
+    gap: 6px;
+    padding: 14px;
+    text-align: left;
+    line-height: 1.55;
+}
+.training-skill-list button > :nth-child(n+3) { grid-column: 1 / -1; white-space: pre-line; font-size: 13px; }
+@media (max-width: 380px) {
+    .training-switch { display: grid; grid-template-columns: 1fr 1fr; }
+    .training-skill-row { gap: 4px; }
+}

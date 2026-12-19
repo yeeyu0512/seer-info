@@ -50,7 +50,8 @@ test("lazy list, same-pet copies, full v1 save and revision update", async () =>
 test("RPC requires one confirmed record, matching UUID, content, owner and next revision",async () => {
     const {store,responses} = fixture();
     for (const data of [null,[],[updated,updated],first,{...updated,id:crypto.randomUUID()},
-        {...updated,user_id:"other"},{...updated,revision:3},{...updated,config:{...config,iv:30}}]) {
+        {...updated,user_id:"other"},{...updated,revision:3},{...updated,config:{...config,v:2,skills:[null,null,null,null]}},
+        {...updated,config:{...config,iv:30}}]) {
         responses.push({data});
         await assert.rejects(store.save(input,first),{kind:"unconfirmed"});
         assert.deepEqual(store.state.rows,[]);

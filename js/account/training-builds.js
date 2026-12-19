@@ -15,6 +15,7 @@ function classify(error) {
 
 // JSONB may reorder keys, including the two stat vectors.
 export function fingerprint(config) {
+    if (config?.v === 1 && !Object.hasOwn(config, "skills")) config = {...config, v:2, skills:[null,null,null,null]};
     return JSON.stringify(config, (_, value) => value && typeof value === "object" && !Array.isArray(value)
         ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
 }
@@ -118,7 +119,7 @@ export function createTrainingBuilds() {
             const row = Array.isArray(data) && data.length === 1 ? data[0] : data;
             if (!uuid.test(row?.id) || row.user_id !== state.user || (current && row.id !== current.id)
                 || row.revision !== (current?.revision ?? 0) + 1 || row.name !== name
-                || (row.note ?? "") !== note || fingerprint(row.config) !== fingerprint(config)) {
+                || (row.note ?? "") !== note || row.config?.v !== config.v || fingerprint(row.config) !== fingerprint(config)) {
                 throw failure("unconfirmed");
             }
             state.rows = [row, ...state.rows.filter(item => item.id !== row.id)];

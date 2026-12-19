@@ -127,3 +127,52 @@ test("direct routes, reload, history and tab switches coordinate build restorati
         assert.equal(new URL(location.href).searchParams.has("pet"),false);
     } finally {globalThis.window=previousWindow;globalThis.document=previousDocument;}
 });
+
+test("v2 preserves sparse slot order and accepts only four unique IDs or nulls", () => {
+    const build = {...config(), v:2, skills:[99999999,null,1,null]};
+    assert.deepEqual(decodeShareConfig(encodeShareConfig(build)), build);
+    for (const skills of [null, {}, [], Array(4), [1,2,3], [1,2,3,4,5], [1,null,1,null],
+        ...[0,-1,1.5,100000000,"1",{},true,undefined].map(id => [null,id,null,null])])
+        assert.throws(() => encodeShareConfig({...build, skills}));
+    assert.throws(() => encodeShareConfig({...build,v:1}));
+    assert.throws(() => encodeShareConfig({...build,fifth:2}));
+});
+
+test("v1 and empty v2 compare equally without changing the stored config", async () => {
+    const { fingerprint } = await import("../js/account/training-builds.js");
+    const original = config(), empty = {...original,v:2,skills:Array(4).fill(null)};
+    assert.equal(fingerprint(original),fingerprint(empty));
+    assert.deepEqual(original,config());
+    const equipped = {...empty,skills:[1,null,null,null]};
+    assert.notEqual(fingerprint(original),fingerprint(equipped));
+    assert.notEqual(fingerprint(equipped),fingerprint({...equipped,skills:[null,1,null,null]}));
+    assert.deepEqual((await resolveShareConfig(original,dependencies(records()))).skills.slots,empty.skills);
+});
+
+test("restore validates special, awakened and fifth references before applying any edit", async () => {
+    const data = records(), pet = data["pet/1"];
+    pet.skill = [
+        {skill:{id:1},is_special:true}, {skill:{id:2},is_advanced:true},
+        {skill:{id:3},is_fifth:true}, {skill:{id:4},is_fifth:true,is_advanced:true}
+    ];
+    const repository = {
+        fetchSeerPetInfo: async () => pet,
+        getPetCatalogSnapshot: async () => ({skins:[data["pet_skin/2"]]}),
+        fetchSeerPetRelatedRecords: async refs => refs.map(({skill}) => ({record:{...skill,name:"技能"}}))
+    };
+    const build = {...config(),v:2,skills:[2,null,1,null]};
+    const resolve = value => resolveShareConfig(value,{...dependencies(data),repository});
+    const {skills} = await resolve(build);
+    assert.deepEqual(skills.slots.map(row => row?.id ?? null),build.skills);
+    assert.deepEqual([...skills.fifth.keys()],[3,4]);
+    const base = {...build,awakened:false};
+    assert.deepEqual([...(await resolve({...base,skills:[null,null,1,null]})).skills.fifth.keys()],[3]);
+    await assert.rejects(resolve(base));
+    for (const id of [3,4,99]) await assert.rejects(resolve({...build,skills:[id,null,null,null]}));
+    repository.fetchSeerPetRelatedRecords = async () => [];
+    let applied = false;
+    const restorer = createShareRestorer({resolve,apply:()=>{ applied=true; },onStatus:()=>{}});
+    assert.equal(await restorer.restore(build),"error");
+    assert.equal(applied,false);
+    assert.deepEqual(build.skills,[2,null,1,null]);
+});

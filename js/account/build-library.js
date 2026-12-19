@@ -5,6 +5,7 @@ import { element as el, button, actions, confirmActions, showActionDialog } from
 import { appendSummary, countNote, appearance, date, modeName } from "../training/build-summary.js";
 import { messages } from "../training/build-dialogs.js";
 import { trainingResources } from "../training/resources.js";
+import { skillRecords } from "../training/skill-loadout.js";
 import { resolveShareConfig, waitForRestore, createShareUrl } from "../training/share-config.js";
 import { observeMintmarkImage, unobserveMintmarkImages } from "../seer-mintmark-images.js";
 import { createSuitImageService } from "../seer-suit-images.js";
@@ -206,13 +207,16 @@ export function initLibrary(options) {
             const owner = session;
             const data = await waitForRestore(resolveShareConfig(config,resources));
             if (owner !== session || !content.isConnected) return;
-            renderPreview(content, config, data);
+            const fifth = [...data.skills.fifth.values()];
+            const records = await waitForRestore(skillRecords(repository, fifth)).catch(() => null);
+            if (owner !== session || !content.isConnected) return;
+            renderPreview(content, config, data, records);
         } catch {
             content.textContent = "配置或圖鑑資料不完整，暫時無法預覽。仍可編輯名稱及備註或刪除。";
         }
     }
 
-    function renderPreview(content, config, data) {
+    function renderPreview(content, config, data, records) {
         const { pet, skin, mint, stats } = data;
         const stage = el("section", "", "training-card");
         const identity = el("div", "", "training-section-heading");
@@ -255,6 +259,10 @@ export function initLibrary(options) {
         }
         group("基本培養", [["個性", name(data.nature)], ["天賦", config.iv], ["覺醒", config.awakened ? "已覺醒" : "未覺醒"],
             ["體力培養", "+" + config.hp], ["年費加成", config.year ? "開啟" : "關閉"]]);
+        group("技能配置", [
+            ...data.skills.slots.map((skill, i) => ["技能 " + (i + 1), skill ? name(skill) : "空欄位"]),
+            ["第五技能", [...data.skills.fifth.keys()].map(id => records?.has(id) ? name(records.get(id)) + " #" + id : "#" + id).join(" / ") || (pet.skill ? "無" : "資料不足")]
+        ]);
         group("戰隊加成", TRAINING_STATS.map(([key, label]) => [label, "+" + config.team[key]]));
         const gear = el("div", "", "build-gear");
         results.append(el("h4", "裝備與稱號"), gear);
