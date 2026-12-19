@@ -304,7 +304,7 @@ body:has(#encyclopedia-sub-tabs:not([hidden])) {
             & #seer-lookup-name { font-size: 24px; }
             & .seer-lookup-preview-actions {
                 display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-columns: repeat(2, minmax(0, 1fr)) 90px;
                 width: min(100%, 360px);
                 gap: 8px;
             }

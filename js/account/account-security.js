@@ -1,3 +1,4 @@
+import { toast } from "../shared/toast.js";
 import { openDialog, closeDialog, getDialogSession } from "../shared/dialog-motion.js";
 import { enableDialogBackdropClose } from "../shared/dialog-backdrop.js";
 import { oauthCallbackUrl } from "./oauth-origin.js";
@@ -118,6 +119,7 @@ export function createAccountSecurity(doc, client, menu, avatar, profile) {
                 popup = null;
                 const code = error?.code === "identity_already_exists" ? "conflict" : error;
                 show(messages[code] || messages.failure);
+                toast(status.textContent, code === "cancelled" ? "info" : "error");
                 add(panel, "button", "返回帳號安全", () => refresh());
             } finally {
                 if (active()) panel.disabled = false;
@@ -184,6 +186,7 @@ export function createAccountSecurity(doc, client, menu, avatar, profile) {
                             await session();
                             value(await client.auth.refreshSession());
                             await refresh("已解除綁定。");
+                            if (active()) toast("已解除綁定", "success", "unlink");
                         });
                     }).disabled = !other(provider);
                 } else add(row, "button", "綁定", () => authorize("link", provider));
@@ -243,6 +246,7 @@ export function createAccountSecurity(doc, client, menu, avatar, profile) {
             popup = null;
             if (["closed", "timeout"].includes(outcome)) {
                 show(messages[outcome]);
+                toast(messages[outcome], "warning");
                 add(actions(), "button", "改用本頁驗證", () => authorize(action, provider, true));
                 return;
             }
@@ -253,7 +257,10 @@ export function createAccountSecurity(doc, client, menu, avatar, profile) {
             const current = await identities();
             if (!find(task.provider)) throw "account_mismatch";
             regular = await verifyRole();
-            if (task.action === "link") return render("已完成綁定。");
+            if (task.action === "link") {
+                toast("已完成綁定", "success", "link");
+                return render("已完成綁定。");
+            }
             if (!regular) throw "admin_protected";
             const signed = current.user.last_sign_in_at;
             const deadline = Date.parse(signed) + 300000;

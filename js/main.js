@@ -48,7 +48,9 @@ const petActions = {
     preload: () => loadSection(lookupSection).catch(() => {}),
     prefetchPetInfo: id => loadSection(lookupSection)
         .then(() => features.seerLookup.prefetchPetInfo(id)).catch(() => {}),
-    openPetInfo: id => whenReady(lookupSection, () => features.seerLookup.openPetInfo(id)),
+    openSkinGallery: (entries, index, opener, onError) => whenReady(lookupSection,
+        () => opener.isConnected && features.seerLookup.openSkinGallery(entries, index, opener), onError),
+    openPetInfo: (id, onError) => whenReady(lookupSection, () => features.seerLookup.openPetInfo(id), onError),
 };
 function ensurePetMarkup() {
     if (byId(lookupSection)) return;
@@ -124,7 +126,7 @@ function loadSection(section) {
     }
     return pending.get(section);
 }
-function whenReady(section, run) {
+function whenReady(section, run, onError) {
     const id = ++navigationId;
     status.hidden = true;
     if (!loaders[section]) return run();
@@ -142,6 +144,7 @@ function whenReady(section, run) {
         status.textContent = loadingBuild ? "分享配置載入失敗，請重新整理頁面。" : "功能載入失敗，請重新點選。";
         status.hidden = false;
         console.error(error);
+        if (typeof onError === "function") onError();
     });
 }
 
@@ -160,20 +163,37 @@ async function startPage() {
         const { initHome } = await import("./app/home.js");
         initHome({ seerLookup: petActions, activateTab });
     }
+    if (page === "favorites") (await import("./account/favorite-center.js")).initFavorites(petActions);
     if (page === "changelog") void (await import("./app/changelog.js")).initChangelog();
     if (page === "about") (await import("./app/about.js")).initAbout();
     initHomeSearch();
-    restoreRouteFromUrl({ initial: true });
+    const routeReady = restoreRouteFromUrl({ initial: true });
     queueMicrotask(() => initSelectionPickers());
+
+    async function resumeMemberPage(resume) {
+        await routeReady;
+        if (resume.path !== location.pathname + location.search) return;
+        const [type, id] = resume.selection?.split(":") ?? [];
+        window.scrollTo({ top: resume.scroll, behavior: "instant" });
+        if (type === "pet") await petActions.openPetInfo(id);
+        if (type === "skin" && page === "skin") await features.seerLookup.openSkinInfo(id);
+        if (type === "mintmark" && page === "mintmark" && new URLSearchParams(location.search).get("id") !== id) {
+            await features.seerMintmarks.searchById(id);
+        }
+    }
 
     let authView;
     const sessionReady = Promise.all([import("./auth.js"), import("./admin.js"), import("./supabase.js")])
         .then(([auth, { isAdmin }, { supabaseClient }]) => {
-            const session = createSessionController({ ...auth, isAdmin, supabaseClient, onSignedIn: () => authView?.finishOAuth() });
+            const session = createSessionController({
+                ...auth, isAdmin, supabaseClient, closeLogin: () => authView?.closeLoginModal(),
+                onSignedIn: () => authView?.finishOAuth(),
+                onResume: resume => void resumeMemberPage(resume).catch(() => {}),
+            });
             void session.checkSession();
             return session;
         });
-    sessionReady.catch(() => console.warn("登入服務暫時無法使用"));
+    sessionReady.catch(() => document.dispatchEvent(new Event("session-unavailable")));
     authView = createAuthView({
         startOAuth: async (...args) => (await import("./auth.js")).startOAuth(...args),
         login: async (...args) => (await import("./auth.js")).login(...args),

@@ -1,0 +1,83 @@
+.site-toasts {
+    position: fixed;
+    inset: calc(16px + env(safe-area-inset-top, 0px)) auto auto 50vw;
+    translate: -50% 0;
+    z-index: 99999;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    width: min(300px, calc(100vw - 32px));
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: none;
+    overflow: visible;
+    background: transparent;
+    pointer-events: none;
+}
+.site-toasts::backdrop { background: transparent; pointer-events: none; }
+.site-toast {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 15px;
+    border: 1px solid;
+    border-radius: 12px;
+    box-shadow: 0 6px 24px #102c491a, 0 2px 6px #102c490a;
+    font: 600 14px/1.5 system-ui, sans-serif;
+    overflow-wrap: anywhere;
+    animation: toast-enter 200ms ease-out;
+    transition: opacity 200ms ease, translate 200ms ease;
+}
+.site-toast svg { width: 18px; height: 18px; flex: none; color: inherit; }
+.site-toast[data-type="success"] {
+    background: #e1f7e9;
+    color: #125736;
+    border-color: #91d6ac;
+}
+.site-toast[data-type="error"] {
+    background: #ffe7e7;
+    color: #921e30;
+    border-color: #f6a5ac;
+}
+.site-toast[data-type="warning"] {
+    background: #fff4cc;
+    color: #704306;
+    border-color: #eac862;
+}
+.site-toast[data-type="info"] {
+    background: #e3f1ff;
+    color: #174d87;
+    border-color: #99c7f5;
+}
+:root[data-theme="dark"] .site-toast[data-type="success"] {
+    background: #123b2b;
+    color: #a2f3c5;
+    border-color: #347957;
+}
+:root[data-theme="dark"] .site-toast[data-type="error"] {
+    background: #481f29;
+    color: #ffb8bf;
+    border-color: #974653;
+}
+:root[data-theme="dark"] .site-toast[data-type="warning"] {
+    background: #403116;
+    color: #ffdf8b;
+    border-color: #927133;
+}
+:root[data-theme="dark"] .site-toast[data-type="info"] {
+    background: #152f4d;
+    color: #add7ff;
+    border-color: #396b9e;
+}
+.site-toast.leaving { opacity: 0; translate: 0 -5px; }
+@keyframes toast-enter {
+    from { opacity: 0; translate: 0 -6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .site-toast { animation: none; transition: none; }
+}

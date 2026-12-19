@@ -1,5 +1,6 @@
 import { createArtworkProgress } from "../shared/art-progress.js";
 import { openDialog, closeDialog } from "../shared/dialog-motion.js";
+import { mountHeart } from "../account/favorite-ui.js";
 import { loadSkinImage, cancelSkinImage, monsterImageUrl } from "./skin-image.js";
 import { typeIconUrl, skinCategoryIconUrl } from "../shared/assets.js";
 
@@ -17,7 +18,9 @@ export function createSkinGallery({ convertToTraditionalChinese, getSeerSkinImag
                     <div class="gallery-title-row"><span class="gallery-category" hidden></span><strong id="skin-gallery-title"></strong></div>
                     <div class="gallery-meta"><span class="gallery-type" hidden><img alt=""><span></span></span><span class="gallery-owner"></span></div>
                 </div>
-                <button type="button" class="gallery-close" aria-label="關閉立繪預覽" autofocus>×</button>
+                <div class="gallery-header-actions">
+                    <button type="button" class="gallery-close" aria-label="關閉立繪預覽" autofocus>×</button>
+                </div>
             </header>
             <div class="gallery-stage">
                 <div class="gallery-viewport" role="region" aria-label="立繪畫面"><img alt="" draggable="false"></div>
@@ -55,7 +58,7 @@ export function createSkinGallery({ convertToTraditionalChinese, getSeerSkinImag
     const close = select(".gallery-close");
     const prev = select(".gallery-prev");
     const next = select(".gallery-next");
-    let entries, index, opener, touch, zoom = 1, fullscreenVersion = 0;
+    let entries, index, current, opener, touch, zoom = 1, fullscreenVersion = 0;
     let frame = 0;
     let drag = null;
     let suppressImageClick = false;
@@ -123,12 +126,21 @@ export function createSkinGallery({ convertToTraditionalChinese, getSeerSkinImag
         return true;
     }
 
+    function updateNavigation() {
+        count.textContent = entries[index] === current ? (index + 1) + " / " + entries.length : "";
+        prev.hidden = next.hidden = entries.length < (entries[index] === current ? 2 : 1);
+    }
+
     function display(step) {
         if (!entries?.length) return;
+        // A removed favorite stays visible until navigation. Its successor now occupies its slot.
+        if (step > 0 && entries[index] !== current) step--;
         index = (index + step + entries.length) % entries.length;
-        const { skin, pet } = entries[index];
+        current = entries[index];
+        const { skin, pet } = current;
         const name = convertToTraditionalChinese(skin.name || "未命名皮膚");
         select(".gallery-id").textContent = "#" + skin.id;
+        mountHeart(close, "skin", skin.id);
         title.textContent = name;
         const badgeVersion = ++categoryRequest;
         const categoryId = skin.category?.id;
@@ -160,8 +172,7 @@ export function createSkinGallery({ convertToTraditionalChinese, getSeerSkinImag
         const ownerNumber = Number.isSafeInteger(ownerId) && ownerId > 0 ? "(#" + ownerId + ")" : "";
         owner.hidden = !ownerName && !ownerNumber;
         owner.textContent = "綁定精靈：" + [ownerName, ownerNumber].filter(Boolean).join(" ");
-        count.textContent = (index + 1) + " / " + entries.length;
-        prev.hidden = next.hidden = entries.length < 2;
+        updateNavigation();
 
         const headId = getSeerSkinImageResourceId(skin);
         const linkedId = Number(pet.id);
@@ -257,9 +268,9 @@ export function createSkinGallery({ convertToTraditionalChinese, getSeerSkinImag
         });
         originalLink(null);
         thumbSlot.removeAttribute("data-loading");
-        const selected = entries?.[index];
+        const selected = current;
         const button = opener;
-        entries = opener = touch = null;
+        entries = current = opener = touch = null;
         button?.focus({ preventScroll: true });
         if (dialog.returnValue === "pet" && selected && button) showPet(selected.pet, button);
     };
@@ -268,7 +279,7 @@ export function createSkinGallery({ convertToTraditionalChinese, getSeerSkinImag
     };
     dialog.onkeydown = event => {
         if (event.key === "Escape" && leaveFullscreen(event)) return;
-        if (entries?.length > 1 && (event.key === "ArrowLeft" || event.key === "ArrowRight")
+        if (!next.hidden && (event.key === "ArrowLeft" || event.key === "ArrowRight")
             && !(zoom > 1 && viewport.contains(event.target))) {
             event.preventDefault();
             display(event.key === "ArrowLeft" ? -1 : 1);
@@ -326,7 +337,7 @@ export function createSkinGallery({ convertToTraditionalChinese, getSeerSkinImag
     viewport.ontouchend = event => {
         const start = touch;
         touch = null;
-        if (!start || entries?.length < 2) return;
+        if (!start || next.hidden) return;
         const end = event.changedTouches[0];
         const dx = end.clientX - start.clientX;
         if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(end.clientY - start.clientY)) {
@@ -334,7 +345,7 @@ export function createSkinGallery({ convertToTraditionalChinese, getSeerSkinImag
             display(dx < 0 ? 1 : -1);
         }
     };
-    return (results, start, button) => {
+    function openGallery(results, start, button) {
         if (!dialog.isConnected) document.body.append(dialog);
         entries = results;
         index = start;
@@ -342,5 +353,16 @@ export function createSkinGallery({ convertToTraditionalChinese, getSeerSkinImag
         dialog.returnValue = "";
         openDialog(dialog);
         display(0);
-    };
+        return updated => {
+            if (!dialog.open || opener !== button) return;
+            const position = updated.findIndex(entry => entry.skin.id === current.skin.id);
+            entries = updated;
+            if (position >= 0) {
+                index = position;
+                current = entries[index];
+            } else index = Math.min(index, entries.length);
+            updateNavigation();
+        };
+    }
+    return openGallery;
 }

@@ -155,7 +155,11 @@ export function observeMintmarkImage(slot, id) {
                 else observer.observe(target);
                 return;
             }
-            if (!result) { target.setAttribute("aria-label", "刻印圖片暫時無法取得"); return; }
+            if (!result) {
+                target.setAttribute("aria-label", "刻印圖片暫時無法取得");
+                target.querySelector("img[data-seer-image-loading]")?.replaceWith("暫無圖片");
+                return;
+            }
             const image = document.createElement("img");
             image.src = result;
             image.alt = "";

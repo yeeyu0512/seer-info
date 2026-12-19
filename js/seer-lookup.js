@@ -1,3 +1,4 @@
+import { mountHeart } from "./account/favorite-ui.js";
 import { trainingPetHref } from "./training/pet-entry.js";
 import { createArtworkProgress } from "./shared/art-progress.js";
 import { createSkinGallery } from "./lookup/skin-gallery.js";
@@ -193,7 +194,7 @@ export function initSeerLookup(dependencies) {
 
     const { convertToTraditionalChinese, convertToSimplifiedChinese, fetchSeerJson } = dependencies;
 
-    const { fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerSkinCategoryIds, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords, getElementTypeCombinations, getCachedElementTypeDetails, findCachedSkinEntry, fetchPetFormPreview } = getSharedLookupRepository(dependencies);
+    const { fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerSkinCategoryIds, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords, getElementTypeCombinations, getCachedElementTypeDetails, findCatalogSkinEntry, fetchPetFormPreview } = getSharedLookupRepository(dependencies);
     const resolveSeerWikiSoulmarkImage = createSoulmarkImageResolver(fetchSeerJson);
     const { startLatestSeerBrowse, startSeerPetTypeFilter, sortSeerPetResults, loadMoreSeerPetTypeFilterResults, loadMoreSeerBrowseResults, updateSeerBrowseLoadingProgress, loadSeerBrowsePage, updateSeerBrowseSentinel, clearSeerBrowseSentinel, getBrowseState, resetBrowseState } = createLookupBrowseController({
         seerLookupResults,
@@ -710,6 +711,7 @@ export function initSeerLookup(dependencies) {
 
     function setDialogPet(pet, form) {
         dialogPetId = String(pet.id);
+        mountHeart(seerPetInfoModal.querySelector("#seer-pet-info-close"), "pet", dialogPetId);
         dialogPetData = pet;
         updateTrainingAction(null);
         dialogInfoUrl = `https://wiki.biligame.com/seer/${encodeURI(`精灵:${dialogPetId}`)}`;
@@ -740,6 +742,7 @@ export function initSeerLookup(dependencies) {
         function show(offset) {
             index = (index + offset + styles.length) % styles.length;
             const skin = styles[index];
+            mountHeart(image, "skin", skin?.id);
             label.textContent = skin ? convertToTraditionalChinese(skin.name) : "原始立繪";
             const category = skin?.category?.id;
             badge.hidden = !Number.isSafeInteger(category) || category < 0;
@@ -824,7 +827,8 @@ export function initSeerLookup(dependencies) {
                 if (!Number.isSafeInteger(skinId) || skinId < 1) {
                     throw new Error("請輸入有效的皮膚 ID。");
                 }
-                let entry = findCachedSkinEntry(skinId);
+                let entry = await findCatalogSkinEntry(skinId);
+                if (requestId !== seerLookupRequestId) return;
                 if (!entry) {
                     try {
                         const skin = await fetchSeerJson(`https://api.seerapi.com/v1/pet_skin/${skinId}`, { signal: AbortSignal.timeout(8000) });
@@ -1218,6 +1222,7 @@ export function initSeerLookup(dependencies) {
         });
         seerLookupIllustrationImage.alt = `${petName}立繪`;
         seerLookupSkinMoreInfoButton.hidden = true;
+        mountHeart(seerLookupSkinMoreInfoButton, "pet", petId);
         seerLookupPetSkinsButton.hidden = false;
         seerLookupIllustrationTitle.textContent = "立繪預覽";
         seerLookupIllustrationDescription.textContent = "已選擇精靈，可在此查看立繪。";
@@ -1361,6 +1366,7 @@ export function initSeerLookup(dependencies) {
         startArtProgress();
         loadSeerSkinPreviewImage(seerLookupIllustrationImage, "body", getSeerSkinImageResourceId(skin, "body"));
         seerLookupIllustrationImage.alt = `${skinName}立繪`;
+        mountHeart(seerLookupSkinMoreInfoButton, "skin", skin.id);
         seerLookupSkinMoreInfoButton.hidden = false;
         seerLookupPetSkinsButton.hidden = true;
         seerLookupIllustrationTitle.textContent = "皮膚立繪預覽";
@@ -1759,6 +1765,12 @@ export function initSeerLookup(dependencies) {
             setSeerLookupMode('pet');
             seerLookupIdInput.value = id;
             startSeerPetLookup(id, { idOnly: true });
+        },
+        openSkinGallery,
+        async openSkinInfo(id) {
+            const entries = await fetchSeerSkinEntries();
+            const index = entries.findIndex(entry => String(entry.skin.id) === id);
+            if (index >= 0 && seerLookupMode === "skin") openSkinGallery(entries, index, seerLookupIdInput);
         },
         searchSkinById: (skinId) => {
             const id = String(skinId || '').trim();

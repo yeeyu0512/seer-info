@@ -1,5 +1,5 @@
 /* Public dialogs shared by the portal and its subpages. */
-:is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #damage-maintenance, #member-profile, #account-security),
+:is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #damage-maintenance, #member-profile, #favorite-dialog, #account-security),
 #seer-external-link-modal .admin-confirm-dialog {
     --text: var(--night-ink, #193852);
     --text-secondary: var(--night-muted, #506d83);
@@ -13,12 +13,12 @@
     &, * { scrollbar-color: #b4cbd9 transparent; scrollbar-width: thin; }
     :focus-visible { outline: 2px solid #007b8d; outline-offset: 2px; }
 }
-:is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #damage-maintenance, #member-profile, #account-security)::backdrop,
+:is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #damage-maintenance, #member-profile, #favorite-dialog, #account-security)::backdrop,
 #seer-external-link-modal {
     background: #102c4966;
     backdrop-filter: blur(5px);
 }
-#account-security .security-close,
+:is(#favorite-dialog, #account-security) .security-close,
 #member-profile #profile-close,
 body[data-page] :is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #seer-external-link-modal)
 :is(#close-bot-guide, #home-search-close, #seerapi-status-dismiss, #seer-external-link-close) {
@@ -41,7 +41,7 @@ body[data-page] :is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #se
     &:focus-visible { outline: 2px solid #bf253b; outline-offset: 2px; }
 }
 
-#account-security .changelog-dialog-body button,
+:is(#favorite-dialog, #account-security) .changelog-dialog-body button,
 #member-profile footer button,
 #seer-external-link-modal .admin-confirm-actions > *,
 #seerapi-status-dialog .seerapi-status-actions button {

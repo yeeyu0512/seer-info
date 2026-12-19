@@ -87,6 +87,23 @@ const server = http.createServer((req, res) => {
             const lookup = page.locator('#seer-lookup-section'), results = page.locator('#seer-lookup-results .seer-lookup-result');
             const modal = page.locator('#seer-pet-info-modal');
             const closeInfo = async () => { await page.keyboard.press('Escape'); await modal.waitFor({ state: 'hidden' }); };
+            async function checkMemberPrompt(detail) {
+                const heart = detail.locator('.favorite-heart');
+                const key = await heart.getAttribute('data-key');
+                const scroll = await page.evaluate(() => scrollY);
+                await heart.click();
+                const login = page.locator('#login-modal:modal');
+                await login.waitFor();
+                assert.ok(await detail.isVisible());
+                assert.equal(await login.locator('.site-toasts:popover-open [data-type=info]').innerText(),
+                    '請先登入會員，即可使用收藏功能');
+                assert.ok(await login.evaluate(el => el.contains(document.activeElement)));
+                await page.keyboard.press('Escape');
+                await login.waitFor({ state: 'hidden' });
+                await page.waitForFunction(() => document.activeElement?.classList.contains('favorite-heart'));
+                assert.equal(await heart.getAttribute('data-key'), key);
+                assert.equal(await page.evaluate(() => scrollY), scroll);
+            }
             const openCatalog = async () => { await page.locator('#encyclopedia-nav summary').click(); await page.locator('#encyclopedia-nav [data-lookup-mode="pet"]').click(); };
             const chooseTypeCategory = async category => {
                 await page.locator('#seer-pet-type-open-modal').click();
@@ -119,6 +136,7 @@ const server = http.createServer((req, res) => {
             assert((await results.nth(2).boundingBox()).x > (await results.first().boundingBox()).x);
             await results.first().click();
             await modal.waitFor();
+            await checkMemberPrompt(modal);
             assert.match(await modal.locator('#pet-detail-image').getAttribute('src'), /monster\/body/);
             await closeInfo();
             await page.locator('#pet-view-switch [data-layout="list"]').click();
@@ -385,6 +403,7 @@ const server = http.createServer((req, res) => {
             await results.first().click();
             const gallery = page.locator('#skin-gallery');
             await gallery.waitFor();
+            await checkMemberPrompt(gallery);
             const firstSkin = await gallery.locator('strong').textContent();
             await page.keyboard.press('ArrowRight');
             assert.notEqual(await gallery.locator('strong').textContent(), firstSkin);

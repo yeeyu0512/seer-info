@@ -1,3 +1,5 @@
+import { saveAuthNotice, consumeMemberReturn } from "../js/account/auth-notice.js";
+import { toast } from "../js/shared/toast.js";
 import { popupReporter } from "../js/account/oauth-popup.js";
 import { oauthCallbackUrl } from "../js/account/oauth-origin.js";
 
@@ -53,6 +55,11 @@ if (task === null || !oauthCallbackUrl(location.origin)) {
         location.replace("/");
     }
 } else if (error === "access_denied") {
+    const resume = !report && consumeMemberReturn();
+    if (resume) {
+        saveAuthNotice(undefined, resume);
+        location.replace(resume.path);
+    }
     showStatus("failure", "未完成登入", "已取消授權或未取得存取權。你仍可繼續瀏覽本站。");
 } else if (error || !code || query.getAll("code").length !== 1) {
     showStatus("failure", "登入失敗", "登入連結無效，請回首頁重新登入。");
@@ -61,12 +68,19 @@ if (task === null || !oauthCallbackUrl(location.origin)) {
         const { supabaseClient } = await import("../js/supabase.js");
         const result = await supabaseClient.auth.exchangeCodeForSession(code);
         if (result.error || !result.data.session) throw new Error();
-        showStatus("success", "登入成功", report ? "已完成登入，可以關閉此視窗。" : "正在返回首頁…");
+        showStatus("success", "登入成功", report ? "已完成登入，可以關閉此視窗。" : "正在返回網站…");
         if (report) report("success");
-        else location.replace("/");
+        else {
+            const resume = consumeMemberReturn();
+            saveAuthNotice(result.data.session.user.id, resume);
+            location.replace(resume?.path || "/");
+        }
     } catch {
         showStatus("failure", "登入失敗", "無法完成驗證，連結可能已過期。\n請使用原本的瀏覽器重新登入。");
     }
+}
+if (!report && document.querySelector("main").dataset.state === "failure") {
+    toast(status.querySelector("h1").textContent, "error");
 }
 if (report && document.querySelector("main").dataset.state === "failure") {
     report(error === "access_denied" ? "cancelled" : "failure");

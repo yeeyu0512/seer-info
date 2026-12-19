@@ -1,4 +1,8 @@
+import { takeAuthNotice, welcome, signedOut } from "../account/auth-notice.js";
+import { setMemberAccess } from "../account/member-access.js";
+import { toast } from "../shared/toast.js";
 // Account session and administrator-only navigation.
+import { favorites } from "../account/favorites.js";
 import { createAccountSecurity } from "../account/account-security.js";
 import { createMemberProfile } from "../account/member-profile.js";
 export function createSessionController({
@@ -8,6 +12,8 @@ export function createSessionController({
     logout,
     supabaseClient,
     onSignedIn,
+    onResume,
+    closeLogin,
     defer = callback => setTimeout(callback, 0)
 }) {
     const adminTools = document.getElementById("admin-tools");
@@ -19,9 +25,13 @@ export function createSessionController({
     const staffLoginTrigger = document.getElementById("staff-login-trigger");
     let administrator = false;
     let revision = 0;
+    let notice = takeAuthNotice();
 
     function renderAccess(allowed, signedIn = false) {
-        if (!signedIn) { profile?.reset(); security?.connect(); }
+        setMemberAccess(signedIn);
+        const entry = document.getElementById("favorites-link");
+        if (entry) entry.hidden = !signedIn;
+        if (!signedIn) { favorites.connect(supabaseClient); profile?.reset(); security?.connect(); }
         if (!signedIn || administrator !== allowed) adminTools.open = false;
         avatar.title = signedIn ? (allowed ? "管理員選單" : "會員選單") : "帳號登入";
         avatar.setAttribute("aria-label", avatar.title);
@@ -41,11 +51,14 @@ export function createSessionController({
 
     async function checkSession() {
         const currentRevision = ++revision;
-        let signedIn = false;
+        let signedIn = false, userId;
         try {
             const session = await getSession();
             signedIn = Boolean(session);
+            userId = session?.user?.id;
             if (currentRevision !== revision) return;
+            setMemberAccess(signedIn);
+            void favorites.connect(supabaseClient, session?.user?.id);
             profile?.connect(session?.user);
             security?.connect(session?.user?.id);
             const allowed = signedIn && (await isAdmin()) === true;
@@ -54,7 +67,15 @@ export function createSessionController({
             // Keep logout available when only the role lookup fails.
             if (currentRevision === revision) renderAccess(false, signedIn);
         }
-        if (currentRevision === revision && signedIn) onSignedIn?.();
+        if (currentRevision === revision) {
+            const login = notice?.id && notice.id === userId;
+            const resume = login || notice?.id === undefined ? notice?.resume : null;
+            if (login) welcome();
+            if (notice?.id === null && !signedIn) signedOut();
+            notice = undefined;
+            if (signedIn) onSignedIn?.();
+            if (resume) onResume?.(resume);
+        }
         return currentRevision === revision && signedIn;
     }
 
@@ -63,20 +84,13 @@ export function createSessionController({
             const { error } = await logout();
             if (error) throw error;
         } catch {
-            globalThis.alert("登出失敗，請檢查連線後重試。");
+            toast("登出失敗，請檢查連線後重試。", "error");
             return;
         }
+        signedOut();
         revision += 1;
         renderAccess(false);
-        const modal = document.getElementById("login-modal");
-        if (!modal.hidden) {
-            modal.classList.add("is-closing");
-            setTimeout(() => {
-                if (!modal.classList.contains("is-closing")) return;
-                modal.hidden = true;
-                modal.classList.remove("is-closing");
-            }, globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 180);
-        }
+        closeLogin?.();
         document.getElementById("email").value = "";
         document.getElementById("password").value = "";
         document.getElementById("login-message").textContent = "";
@@ -85,6 +99,7 @@ export function createSessionController({
 
     supabaseClient.auth.onAuthStateChange((event, session) => {
         if (event === "SIGNED_OUT") {
+            notice = undefined;
             revision += 1;
             renderAccess(false);
         } else if (["SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) {
@@ -92,6 +107,7 @@ export function createSessionController({
             const pending = ++revision;
             profile?.invalidate(session?.user?.id);
             security?.connect(session?.user?.id);
+            if (favorites.state.user !== session?.user?.id) favorites.connect(supabaseClient);
             renderAccess(false, true);
             defer(() => {
                 if (pending === revision) return checkSession();

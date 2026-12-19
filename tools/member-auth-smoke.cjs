@@ -110,6 +110,7 @@ const { mockProfiles, exerciseProfile } = require('./member-profile-smoke.cjs');
                 assert.equal(requests, 1);
                 await child.close();
                 await page.waitForSelector('#login-redirect');
+                assert.equal(await page.locator('#login-modal .site-toast').innerText(), '登入視窗已關閉或中斷連線。');
                 for (scenario of ['cancel', 'failure']) {
                     await page.click(providerButton);
                     await page.waitForFunction(word => document.querySelector('#login-message').textContent.includes(word),
@@ -132,6 +133,8 @@ const { mockProfiles, exerciseProfile } = require('./member-profile-smoke.cjs');
                 assert.ok(await page.evaluate(() => window.originalDocument));
             }
             await page.waitForFunction(() => document.querySelector('#account-role')?.textContent === '一般會員');
+            const welcome = page.locator('.site-toast').filter({ hasText: '登入成功，歡迎回來！' });
+            await welcome.waitFor();
             assert.equal(exchanges, 1);
             if (!desktop) assert.ok(states.includes('pending') && states.includes('success'));
             assert.equal(page.url(), desktop ? initialUrl : origin + '/');
@@ -143,12 +146,14 @@ const { mockProfiles, exerciseProfile } = require('./member-profile-smoke.cjs');
                     assert.equal(await page.inputValue('#home-search-scope'), 'mintmark');
                 }
             }
+            await welcome.waitFor({ state: 'detached' });
             await page.evaluate(async () => {
                 const { supabaseClient } = await import('/js/supabase.js');
                 const { error } = await supabaseClient.auth.refreshSession();
                 if (error) throw new Error('refresh failed');
             });
             assert.equal(refreshes, 1);
+            assert.equal(await welcome.count(), 0);
             if (origin === 'https://seerinfo.app') await exerciseProfile(page, profiles);
             else {
                 await require('./account-security-smoke.cjs')(page, profiles, memberId, callback);
@@ -160,6 +165,7 @@ const { mockProfiles, exerciseProfile } = require('./member-profile-smoke.cjs');
             await page.waitForFunction(() => document.querySelector('#account-role')?.textContent === '一般會員');
             await page.click(avatar);
             assert.equal(await page.isVisible('#admin-link'), false);
+            assert.equal(await welcome.count(), 0);
             await page.goto(origin + '/admin.html');
             await page.waitForSelector('#access-denied');
             assert.equal(await page.isVisible('#admin-workspace'), false);
@@ -168,6 +174,7 @@ const { mockProfiles, exerciseProfile } = require('./member-profile-smoke.cjs');
             await page.waitForFunction(() => document.querySelector('#account-role').textContent === '一般會員');
             await page.click(avatar);
             await page.click('#logout-button');
+            await page.locator('.site-toast').filter({ hasText: '已成功登出' }).waitFor();
             await page.waitForSelector(avatar + '[aria-haspopup=dialog]');
             if (desktop) {
                 await page.click(avatar);
@@ -204,6 +211,7 @@ const { mockProfiles, exerciseProfile } = require('./member-profile-smoke.cjs');
             await page.fill('#password', randomUUID());
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('#login-section').scrollWidth <= document.querySelector('#login-section').clientWidth));
             await page.click('#login-button');
+            await welcome.waitFor();
             await page.waitForFunction(() => document.querySelector('#account-role').textContent === '管理員');
             await page.click(avatar);
             await page.click('#admin-link');

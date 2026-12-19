@@ -1,3 +1,4 @@
+import { mountHeart } from "./account/favorite-ui.js";
 import { openDialog, closeDialog } from "./shared/dialog-motion.js";
 import { createWeeklyBadgeMarker } from "./shared/weekly-badge.js";
 import { selectMintmarks } from "./data/mintmark-catalog.js";
@@ -13,6 +14,128 @@ import { mintmarkSnapshot as snapshot, mintmarkCategories } from "./data/mintmar
 const TYPES = { 0: "能力刻印", 1: "技能刻印", 3: "全能刻印" };
 const STATS = [["atk", "攻擊"], ["sp_atk", "特攻"], ["def", "防禦"], ["sp_def", "特防"], ["spd", "速度"], ["hp", "體力"]];
 const PAGE_SIZE = 24;
+
+function imageSlot(record) {
+    const slot = document.createElement("span");
+    slot.className = "seal-image-slot";
+    slot.setAttribute("aria-label", "刻印圖片尚未提供");
+    slot.textContent = "◇";
+    observeMintmarkImage(slot, record.id);
+    return slot;
+}
+
+export function createMintmarkDetail(convertToTraditionalChinese) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "seal-dialog mintmark-detail";
+    dialog.setAttribute("aria-labelledby", "seal-detail-title");
+    document.body.append(dialog);
+    let detailRequest = 0;
+    function detailShell(record) {
+        unobserveMintmarkImages(dialog);
+        dialog.replaceChildren();
+        const header = document.createElement("div");
+        header.className = "seal-detail-header";
+        const title = document.createElement("h2");
+        title.id = "seal-detail-title";
+        title.textContent = record.name;
+        const close = document.createElement("button");
+        close.type = "button";
+        close.textContent = "×";
+        close.setAttribute("aria-label", "關閉刻印詳情");
+        close.addEventListener("click", () => closeDialog(dialog));
+        const identity = document.createElement("div");
+        identity.className = "seal-detail-identity";
+        const meta = document.createElement("p");
+        meta.className = "seal-meta";
+        meta.textContent = `#${record.id} · ${TYPES[record.type?.id] || "刻印"}`;
+        identity.append(title, meta);
+        header.append(imageSlot(record), identity, close);
+        mountHeart(close, "mintmark", record.id);
+        const details = document.createElement("div");
+        details.className = "mintmark-detail-body";
+        dialog.append(header, details);
+        return { details, close };
+    }
+    function renderDetails(details, record) {
+        const columns = [["初始", record.base_attr_value], [record.extra_attr_value ? "最大" : "最終", record.max_attr_value], ["隱藏", record.extra_attr_value], ["最終", record.extra_attr_value ? mintmarkFinalStats(record) : null]].filter(([, values]) => values);
+        if (columns.length) {
+            const table = document.createElement("table");
+            table.className = "seal-detail-table";
+            const caption = table.createCaption();
+            caption.textContent = "能力值（最終值已包含隱藏數值）";
+            const head = table.createTHead().insertRow();
+            ["能力", ...columns.map(([label]) => label)].forEach(label => {
+                const cell = document.createElement("th");
+                cell.scope = "col";
+                cell.textContent = label;
+                head.append(cell);
+            });
+            const body = table.createTBody();
+            [...STATS, ["total", "總和"]].forEach(([key, label]) => {
+                const row = body.insertRow();
+                const name = document.createElement("th");
+                name.scope = "row";
+                name.textContent = label;
+                row.append(name);
+                columns.forEach(([columnLabel, values]) => {
+                    const cell = row.insertCell();
+                    cell.textContent = key === "total" && values.percent ? "—" : values[key] == null ? "—" : `${values[key]}${values.percent ? "%" : ""}`;
+                    if (columnLabel === "最終") cell.className = "seal-stat-max";
+                });
+                if (key === "total") row.className = "seal-stat-total";
+            });
+            details.append(table);
+        }
+        // Keep effect text, but omit numeric descriptions already covered by the table.
+        const descriptionText = convertToTraditionalChinese(record.desc || "").split(/[,，、;；\n]+/)
+            .filter(part => !columns.length || !/^\s*(攻擊|攻击|防禦|防御|特攻|特防|速度|體力|体力)\s*[+:：]?\s*\d+(?:\.\d+)?%?(?:\s*\/\s*\d+(?:\.\d+)?%?)?\s*$/.test(part)).join("，").trim();
+        if (descriptionText) {
+            const description = document.createElement("p");
+            description.className = "seal-description";
+            description.textContent = descriptionText;
+            details.append(description);
+        }
+        if (record.pet?.length || record.skill?.length) {
+            const links = document.createElement("p");
+            links.className = "seal-meta";
+            links.textContent = [record.pet?.length ? `適用精靈 ID：${record.pet.map(item => item.id).join("、")}` : "", record.skill?.length ? `適用技能 ID：${record.skill.map(item => item.id).join("、")}` : ""].filter(Boolean).join("\n");
+            details.append(links);
+        }
+    }
+    async function openDetail(record) {
+        const request = ++detailRequest;
+        const { details, close } = detailShell(record);
+        const message = document.createElement("p");
+        message.setAttribute("role", "status");
+        message.textContent = "正在載入完整刻印資料…";
+        details.append(message);
+        openDialog(dialog);
+        close.focus({ preventScroll: true });
+        try {
+            const [complete] = await snapshot.complete([record]);
+            if (request !== detailRequest || !dialog.open) return;
+            renderDetails(details, complete);
+            message.remove();
+        } catch (error) {
+            if (request !== detailRequest || !dialog.open) return;
+            console.error('Mintmark detail error:', error);
+            message.textContent = '完整資料載入失敗，請重試。若網站剛更新，請重新整理。';
+            const retryDetail = document.createElement('button');
+            retryDetail.type = 'button'; retryDetail.textContent = '重新載入';
+            retryDetail.addEventListener('click', () => openDetail(record)); details.append(retryDetail);
+        }
+    }
+    dialog.addEventListener("click", event => {
+        const rect = dialog.getBoundingClientRect();
+        if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) closeDialog(dialog);
+    });
+    dialog.addEventListener("close", () => {
+        if (dialog.open) return;
+        detailRequest++;
+        unobserveMintmarkImages(dialog);
+    });
+    return openDetail;
+}
 
 export function initSeerMintmarks(root, { convertToTraditionalChinese = value => value, getSeerServerSettings }) {
     const content = root.querySelector("#seal-encyclopedia-content");
@@ -44,10 +167,7 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
     const exportFeedback = content.querySelector(".seal-export-feedback");
     const previous = content.querySelector("[data-seal-prev]");
     const next = content.querySelector("[data-seal-next]");
-    const dialog = document.createElement("dialog");
-    dialog.className = "seal-dialog mintmark-detail";
-    dialog.setAttribute("aria-labelledby", "seal-detail-title");
-    document.body.append(dialog);
+    const openDetail = createMintmarkDetail(convertToTraditionalChinese);
     let records = [];
     let pending = null;
     let loaded = false;
@@ -60,7 +180,6 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
     let selectedCorners = "all";
     let exporting = false;
     let loadRequest = 0, loadKey = '', pendingKey = '', loadError = false;
-    let detailRequest = 0;
     const localizeRecords = catalog => catalog.map(record => ({ ...record, searchName: record.name, name: convertToTraditionalChinese(record.name) }));
 
     function currentMatches() {
@@ -112,14 +231,6 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
         seriesSearch.setOptions(choices);
     }
 
-    function imageSlot(record) {
-        const slot = document.createElement("span");
-        slot.className = "seal-image-slot";
-        slot.setAttribute("aria-label", "刻印圖片尚未提供");
-        slot.textContent = "◇";
-        observeMintmarkImage(slot, record.id);
-        return slot;
-    }
     function stats(record, values = mintmarkFinalStats(record)) {
         const list = document.createElement("dl");
         list.className = "seal-stats";
@@ -134,104 +245,6 @@ export function initSeerMintmarks(root, { convertToTraditionalChinese = value =>
         });
         return list;
     }
-    function detail(record) {
-        unobserveMintmarkImages(dialog);
-        dialog.replaceChildren();
-        const header = document.createElement("div");
-        header.className = "seal-detail-header";
-        const title = document.createElement("h2");
-        title.id = "seal-detail-title";
-        title.textContent = record.name;
-        const close = document.createElement("button");
-        close.type = "button";
-        close.textContent = "×";
-        close.setAttribute("aria-label", "關閉刻印詳情");
-        close.addEventListener("click", () => closeDialog(dialog));
-        const identity = document.createElement("div");
-        identity.className = "seal-detail-identity";
-        const meta = document.createElement("p");
-        meta.className = "seal-meta";
-        meta.textContent = `#${record.id} · ${TYPES[record.type?.id] || "刻印"}`;
-        identity.append(title, meta);
-        header.append(imageSlot(record), identity, close);
-        const details = document.createElement("div");
-        details.className = "mintmark-detail-body";
-        dialog.append(header, details);
-        const columns = [["初始", record.base_attr_value], [record.extra_attr_value ? "最大" : "最終", record.max_attr_value], ["隱藏", record.extra_attr_value], ["最終", record.extra_attr_value ? mintmarkFinalStats(record) : null]].filter(([, values]) => values);
-        if (columns.length) {
-            const table = document.createElement("table");
-            table.className = "seal-detail-table";
-            const caption = table.createCaption();
-            caption.textContent = "能力值（最終值已包含隱藏數值）";
-            const head = table.createTHead().insertRow();
-            ["能力", ...columns.map(([label]) => label)].forEach(label => {
-                const cell = document.createElement("th");
-                cell.scope = "col";
-                cell.textContent = label;
-                head.append(cell);
-            });
-            const body = table.createTBody();
-            [...STATS, ["total", "總和"]].forEach(([key, label]) => {
-                const row = body.insertRow();
-                const name = document.createElement("th");
-                name.scope = "row";
-                name.textContent = label;
-                row.append(name);
-                columns.forEach(([columnLabel, values]) => {
-                    const cell = row.insertCell();
-                    cell.textContent = key === "total" && values.percent ? "—" : values[key] == null ? "—" : `${values[key]}${values.percent ? "%" : ""}`;
-                    if (columnLabel === "最終") cell.className = "seal-stat-max";
-                });
-                if (key === "total") row.className = "seal-stat-total";
-            });
-            details.append(table);
-        }
-        // Keep effect text, but omit numeric descriptions already covered by the table.
-        const descriptionText = convertToTraditionalChinese(record.desc || "").split(/[,，、;；\n]+/)
-            .filter(part => !columns.length || !/^\s*(攻擊|攻击|防禦|防御|特攻|特防|速度|體力|体力)\s*[+:：]?\s*\d+(?:\.\d+)?%?(?:\s*\/\s*\d+(?:\.\d+)?%?)?\s*$/.test(part)).join("，").trim();
-        if (descriptionText) {
-            const description = document.createElement("p");
-            description.className = "seal-description";
-            description.textContent = descriptionText;
-            details.append(description);
-        }
-        if (record.pet?.length || record.skill?.length) {
-            const links = document.createElement("p");
-            links.className = "seal-meta";
-            links.textContent = [record.pet?.length ? `適用精靈 ID：${record.pet.map(item => item.id).join("、")}` : "", record.skill?.length ? `適用技能 ID：${record.skill.map(item => item.id).join("、")}` : ""].filter(Boolean).join("\n");
-            details.append(links);
-        }
-        if (!dialog.open) openDialog(dialog);
-    }
-    async function openDetail(record) {
-        const request = ++detailRequest;
-        unobserveMintmarkImages(dialog);
-        dialog.replaceChildren();
-        const title = document.createElement('h2');
-        title.id = 'seal-detail-title'; title.textContent = record.name;
-        const message = document.createElement('p');
-        message.setAttribute('role', 'status'); message.textContent = '正在載入完整刻印資料…';
-        const close = document.createElement('button');
-        close.type = 'button'; close.textContent = '關閉'; close.addEventListener('click', () => closeDialog(dialog));
-        dialog.append(title, message, close);
-        if (!dialog.open) openDialog(dialog);
-        try {
-            const [complete] = await snapshot.complete([record]);
-            if (request === detailRequest && dialog.open) detail(localizeRecords([complete])[0]);
-        } catch (error) {
-            if (request !== detailRequest || !dialog.open) return;
-            console.error('Mintmark detail error:', error);
-            message.textContent = '完整資料載入失敗，請重試。若網站剛更新，請重新整理。';
-            const retryDetail = document.createElement('button');
-            retryDetail.type = 'button'; retryDetail.textContent = '重新載入';
-            retryDetail.addEventListener('click', () => openDetail(record)); dialog.append(retryDetail);
-        }
-    }
-    dialog.addEventListener("click", event => {
-        const rect = dialog.getBoundingClientRect();
-        if (event.target === dialog && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) closeDialog(dialog);
-    });
-    dialog.addEventListener("close", () => { detailRequest++; unobserveMintmarkImages(dialog); });
     function render() {
         retry.hidden = !loadError;
         if (!loaded) {

@@ -60,7 +60,7 @@ const server = http.createServer((req, res) => {
                     const {openDialog, closeDialog} = await import('/js/shared/dialog-motion.js');
                     window.motion = {openDialog, closeDialog};
                 });
-                const ids = await page.locator('dialog').evaluateAll(items => items.map((item, index) => item.id ||= `motion-qa-${index}`));
+                const ids = await page.locator('dialog:not(#login-modal)').evaluateAll(items => items.map((item, index) => item.id ||= `motion-qa-${index}`));
                 for (const id of ids) {
                     const result = await page.evaluate(async id => {
                         const dialog = document.getElementById(id);
@@ -87,7 +87,8 @@ const server = http.createServer((req, res) => {
                     ['type-calc-modal','type-calc-modal-close']
                 ]) {
                     if ((id === 'type-calc-modal') !== (file === 'types')) continue;
-                    await page.evaluate(id => {document.getElementById(id).hidden=false;}, id);
+                    if (id === 'login-modal') await page.locator('#admin-tools summary').click();
+                    else await page.evaluate(id => {document.getElementById(id).hidden=false;}, id);
                     const content = id === 'login-modal' ? '#login-section' : '.admin-confirm-dialog';
                     assert.equal(await page.locator(`#${id}`).evaluate(el=>getComputedStyle(el).animationName),'modal-backdrop-in');
                     assert.equal(await page.locator(`#${id} ${content}`).evaluate(el=>getComputedStyle(el).animationName),'modal-content-in');

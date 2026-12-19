@@ -1,0 +1,90 @@
+body[data-page] :is(#seer-pet-info-modal, #skin-gallery, #seer-lookup-section, .seal-detail-header) button.favorite-heart {
+    --heart-bg: var(--night-field, #e9f8f7);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    gap: 4px;
+    box-sizing: border-box;
+    width: 74px;
+    min-width: 0;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    border-radius: 8px;
+    background: var(--heart-bg);
+    color: var(--night-accent, #006c73);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+    transform: none;
+    scale: none;
+    svg { flex-shrink: 0; width: 16px; height: 16px; fill: transparent; pointer-events: none; }
+    &[aria-pressed=true] {
+        --heart-bg: var(--night-danger-bg, #ffedf1);
+        color: var(--night-danger, #b52f54);
+        svg { fill: currentColor; }
+    }
+    &[aria-disabled=true] { cursor: progress; }
+    &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    @media (hover: hover) {
+        &[aria-disabled=false]:hover {
+            background: color-mix(in srgb, var(--heart-bg), currentColor 8%);
+            border-color: color-mix(in srgb, currentColor 60%, transparent);
+        }
+    }
+    &[aria-disabled=false]:active { background: color-mix(in srgb, var(--heart-bg), currentColor 15%); }
+    @media (prefers-reduced-motion: no-preference) {
+        transition: background-color 160ms, color 160ms, border-color 160ms;
+        svg { transition: fill 160ms, transform 160ms; }
+        &:active svg { transform: scale(.9); }
+    }
+    &:is(.pet-detail-art > button) {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 1;
+        width: 36px;
+        span { display: none; }
+        svg { width: 18px; height: 18px; }
+    }
+    @media (max-width: 740px) {
+        &:is(.seer-pet-info-header-actions > button) { position: absolute; top: 12px; right: 54px; }
+    }
+    @media (max-width: 900px) {
+        &:is(.seer-pet-info-header-actions > button) { width: 40px; span { display: none; } }
+    }
+    @media (max-width: 480px) {
+        &:is(:is(.gallery-header-actions, .seal-detail-header) > button) {
+            width: 42px;
+            span { display: none; }
+        }
+    }
+}
+.pet-detail-art { position: relative; }
+@media (max-width: 740px) {
+    #seer-pet-info-modal .seer-pet-info-identity { padding-right: 84px; }
+}
+body[data-page] #seer-lookup-section[data-lookup-mode][data-pet-presentation] .seer-lookup-preview-actions:has(.favorite-heart) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+    .favorite-heart { order: 1; min-height: 36px; }
+    #seer-pet-browse-latest { order: 2; }
+    @media (max-width: 379px) {
+        gap: 6px;
+        grid-template-columns: auto auto 44px;
+        button { padding-inline: 3px; min-width: 0; }
+        .favorite-heart { width: 44px; span { display: none; } }
+    }
+}
+body[data-page] #seer-lookup-section[data-lookup-mode="skin"][data-pet-presentation] .seer-lookup-preview-actions:has(.favorite-heart) {
+    @media (min-width: 901px) {
+        gap: 6px;
+        button:not(.favorite-heart) { padding-inline: 8px; min-width: 0; }
+    }
+}

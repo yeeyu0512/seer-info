@@ -331,8 +331,14 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
         return seerSkinEntriesPromise;
     }
 
-    function findCachedSkinEntry(id) {
-        return cachedSkinEntries.find(entry => Number(entry.skin.id) === id);
+    async function findCatalogSkinEntry(id) {
+        const cached = cachedSkinEntries.find(entry => Number(entry.skin.id) === id);
+        if (cached) return cached;
+        const catalog = await getPetCatalogSnapshot();
+        const skin = catalog?.skins?.find(item => item.id === id);
+        if (!skin) return null;
+        const pet = catalog.pets.find(item => item.id === skin.pet.id);
+        return { skin, pet: pet && { id: pet.id, name: pet.name, type: pet.typeId ? { id: pet.typeId } : null } };
     }
 
     function fetchSeerPetDetails(petId) {
@@ -475,7 +481,7 @@ export function createLookupRepository({ fetchSeerJson, convertToTraditionalChin
     }
     return { getPetCatalogSnapshot, fetchSeerElementTypeCombinations, fetchSeerPetCatalog, fetchSeerSkinCatalog, fetchSeerSkinEntries, fetchSeerSkinCategoryIds, fetchSeerPetDetails, fetchSeerPetsByName, fetchSeerElementTypeDetails, fetchSeerPetInfo, fetchSeerPetRelatedRecords,
         getElementTypeCombinations: () => seerElementTypeCombinations,
-        findCachedSkinEntry, fetchPetFormPreview,
+        findCatalogSkinEntry, fetchPetFormPreview,
         getCachedElementTypeDetails: id => elementTypeDetailsCache.get(String(id))
     };
 }

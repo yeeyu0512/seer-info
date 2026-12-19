@@ -38,9 +38,13 @@ for (const [file, page] of files) {
         assert.ok(published.replaceAll('\r\n', '\n') === html, 'Run npm run build:html');
         assert.doesNotMatch(html, /\{\{\w+\}\}|<!-- catalog:/);
         const preview = html.match(/<template id="pet-preview-template">([\s\S]*?)<\/template>/);
-        assert.equal(Boolean(preview), ['home', 'competitive', 'effect'].includes(page));
+        assert.equal(Boolean(preview), ['home', 'competitive', 'effect', 'favorites'].includes(page));
         if (preview) {
-            assert.equal(preview[1], renderIndex('preview'));
+            const markup = renderIndex('preview');
+            if (page === 'favorites') {
+                assert.doesNotMatch(html, /19-pet-catalog\.css/);
+                assert.equal(preview[1], markup.slice(markup.indexOf('\n') + 1));
+            } else assert.equal(preview[1], markup);
             assert.match(preview[1], /id="seer-related-skins-close"/);
             assert.match(preview[1], /id="seer-pet-info-close"/);
         }

@@ -1,3 +1,6 @@
+import { toast } from "../shared/toast.js";
+import { saveAuthNotice, welcome, signedOut } from "../account/auth-notice.js";
+
 export function createAdminSession({
     logout,
     showAdminNotification,
@@ -20,11 +23,14 @@ export function createAdminSession({
     const logoutButton = document.getElementById("logout-button");
 
     logoutButton.addEventListener("click", async () => {
-        const { error } = await logout();
-        if (error) {
-            showAdminNotification(`登出失敗：${getAdminErrorMessage(error)}`, "error");
+        try {
+            const { error } = await logout();
+            if (error) throw error;
+        } catch {
+            toast("登出失敗，請檢查連線後重試。", "error");
             return;
         }
+        saveAuthNotice(null);
         window.location.href = "./index.html";
     });
 
@@ -40,12 +46,13 @@ export function createAdminSession({
         adminLoginButton.disabled = true;
         adminLoginMessage.textContent = "正在驗證管理員帳號…";
         try {
-            const { error } = await login(email, password);
-            if (error) throw error;
+            const { data, error } = await login(email, password);
+            if (error || !data?.session) throw error || new Error("未取得登入狀態");
             if (!await isAdmin()) {
                 const { error: logoutError } = await logout();
                 if (logoutError) throw logoutError;
                 adminLoginMessage.textContent = "此帳號沒有管理權限，請使用管理員帳號登入。";
+                toast("此帳號沒有管理權限", "error");
                 adminLoginPasswordInput.value = "";
                 return;
             }
@@ -53,7 +60,9 @@ export function createAdminSession({
             adminLoginPanel.hidden = true;
             accessDenied.hidden = true;
             await showAdminWorkspace();
+            welcome();
         } catch (error) {
+            toast("登入失敗，請稍後重試。", "error");
             adminLoginMessage.textContent = `登入失敗：${getAdminErrorMessage(error)}`;
         } finally {
             adminLoginButton.disabled = false;
@@ -70,9 +79,10 @@ export function createAdminSession({
             document.body.classList.add("admin-login-active");
             adminLoginPasswordInput.value = "";
             adminLoginMessage.textContent = "";
+            signedOut();
             adminLoginEmailInput.focus();
         } catch (error) {
-            showAdminNotification(`切換帳號失敗：${getAdminErrorMessage(error)}`, "error");
+            toast("切換帳號失敗，請稍後重試。", "error");
         } finally {
             adminSwitchAccountButton.disabled = false;
         }

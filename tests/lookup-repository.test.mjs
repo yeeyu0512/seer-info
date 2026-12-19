@@ -8,6 +8,16 @@ const repository = fetchSeerJson => createLookupRepository({
     convertToSimplifiedChinese: value => value
 });
 
+test("direct skin lookup uses the snapshot before browsing and leaves misses for API fallback", async () => {
+    const skin = { id: 817, name: "Skin", pet: { id: 1 } };
+    const repo = createLookupRepository({
+        loadPetCatalogSnapshot: async () => ({ skins: [skin], pets: [{ id: 1, name: "Pet", typeId: 2 }] })
+    });
+    assert.deepEqual(await repo.findCatalogSkinEntry(817), { skin, pet: { id: 1, name: "Pet", type: { id: 2 } } });
+    assert.equal(await repo.findCatalogSkinEntry(818), null);
+    assert.equal(await repository().findCatalogSkinEntry(817), null);
+});
+
 test("loading the published pet catalog also makes preview types available synchronously", async () => {
     const snapshot = {
         petCount: 1, pets: [{ id: 3507, typeId: 46 }],

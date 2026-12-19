@@ -1,3 +1,4 @@
+import { toast } from "../shared/toast.js";
 import { cancelSkinImage, loadSkinImage, showImageLoading } from "../lookup/skin-image.js";
 import { createSelectionPicker } from "../shared/selection-picker.js";
 import { openDialog, closeDialog, getDialogSession } from "../shared/dialog-motion.js";
@@ -329,9 +330,12 @@ function createEditor(avatar, save) {
             const pending = save(owner, draft);
             owner.saving = pending.catch(() => {}).finally(() => { owner.saving = null; });
             await pending;
-            if (active(session)) { message("儲存成功"); cancel.textContent = "完成"; }
+            if (active(session)) { toast("個人設定已儲存", "success", "save"); message("儲存成功"); cancel.textContent = "完成"; }
         } catch {
-            if (active(session)) message("儲存失敗，請稍後重試。");
+            if (active(session)) {
+                toast("無法儲存個人設定", "error");
+                message("儲存失敗，請稍後重試。");
+            }
         } finally {
             if (active(session)) lock(false);
         }

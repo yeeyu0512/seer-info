@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAuthView } from '../js/account/auth-view.js';
 
-function setup(login = async () => ({ error: null })) {
-    const timers = [];
+test.afterEach(() => test.mock.timers.reset());
+
+function setup(login = async () => ({ data: { session: {} }, error: null })) {
+    test.mock.timers.enable({ apis: ["setTimeout"] });
     const nodes = new Map(['login-modal', 'email', 'password', 'login-message', 'login-button', 'staff-login-trigger', 'login-close']
         .map(id => [id, {
             hidden: true, value: '', textContent: '', disabled: false, events: {},
@@ -11,7 +13,12 @@ function setup(login = async () => ({ error: null })) {
                 const classes = new Set();
                 return { add: value => classes.add(value), remove: value => classes.delete(value), contains: value => classes.has(value) };
             })(),
-            addEventListener(name, callback) { this.events[name] = callback; },
+            showModal() { this.open = true; },
+            close() { this.open = false; this.events.close(); },
+            addEventListener(name, callback) {
+                const previous = this.events[name];
+                this.events[name] = event => { previous?.(event); return callback(event); };
+            },
             focus() { this.focused = true; }
         }]));
     const avatar = {
@@ -24,11 +31,11 @@ function setup(login = async () => ({ error: null })) {
     const calls = [];
     const view = createAuthView({
         document: { getElementById(id) { assert.ok(nodes.has(id), `Unexpected auth control: ${id}`); return nodes.get(id); } },
-        window: { setTimeout: callback => timers.push(callback), matchMedia: () => ({ matches: false }) },
+        window: {},
         login: async (...args) => { calls.push(args); return login(...args); },
         onAuthenticated: async () => { calls.push('authenticated'); }
     });
-    return { get: id => nodes.get(id), calls, view, finishAnimation: () => timers.splice(0).forEach(callback => callback()) };
+    return { get: id => nodes.get(id), calls, view, finishAnimation: () => test.mock.timers.tick(200) };
 }
 
 test('guest avatar opens login without expanding the menu and Escape returns focus', () => {
@@ -39,7 +46,7 @@ test('guest avatar opens login without expanding the menu and Escape returns foc
     assert.equal(event.defaultPrevented, true);
     assert.equal(ui.get('login-modal').hidden, false);
     assert.equal(ui.get('email').focused, true);
-    ui.get('login-modal').events.keydown({ key: 'Escape' });
+    ui.get('login-modal').events.keydown({ key: 'Escape', preventDefault() {}, stopPropagation() {} });
     ui.finishAnimation();
     assert.equal(ui.get('login-modal').hidden, true);
     assert.equal(summary.focused, true);

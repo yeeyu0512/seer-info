@@ -1,3 +1,7 @@
+import { openDialog, closeDialog } from "../shared/dialog-motion.js";
+import { registerMemberLogin } from "./member-access.js";
+import { welcome, prepareMemberReturn } from "./auth-notice.js";
+import { toast } from "../shared/toast.js";
 import { openOAuthPopup, prefersPopup } from "./oauth-popup.js";
 import { oauthCallbackUrl } from "./oauth-origin.js";
 
@@ -57,12 +61,13 @@ export function createAuthView({ startOAuth, login, onAuthenticated, document = 
         showMessage("");
     }
     function finishOAuth() {
-        if (!retryProvider) return;
+        if (!retryProvider || popup) return;
         retryProvider = null;
         resetOAuth();
         closeLoginModal();
     }
-    function offerRedirect(text) {
+    function offerRedirect(text, notice = text) {
+        toast(notice, "error");
         showMessage(text);
         loginMessage.classList.add("is-notice");
         redirect.hidden = false;
@@ -71,6 +76,7 @@ export function createAuthView({ startOAuth, login, onAuthenticated, document = 
         if (busy) return;
         if (!oauthCallbackUrl(window.location.origin)) {
             showMessage("請從正式站或本機 Live Server（連接埠 5500）登入。");
+            toast(loginMessage.textContent, "warning");
             return;
         }
         retryProvider = provider;
@@ -84,6 +90,7 @@ export function createAuthView({ startOAuth, login, onAuthenticated, document = 
         showMessage(desktop ? "請在新視窗完成登入…" : "正在前往授權頁面…", true);
         providers.forEach(item => { item.disabled = true; });
         try {
+            if (!desktop) prepareMemberReturn(memberPrompt ? opener : null);
             const url = await startOAuth(provider, desktop);
             if (!attempt || popup !== attempt) return;
             attempt.navigate(url);
@@ -91,15 +98,23 @@ export function createAuthView({ startOAuth, login, onAuthenticated, document = 
             if (popup !== attempt) return;
             if (outcome === "success" || outcome === "closed") {
                 // Only a session read by the parent can complete login.
-                await onAuthenticated();
+                let signedIn = await onAuthenticated();
+                // A simultaneous auth event may supersede the parent's first check.
+                if (!signedIn && popup === attempt && outcome === "success") signedIn = await onAuthenticated();
                 if (popup !== attempt) return;
+                if (signedIn) {
+                    if (outcome === "success") welcome();
+                    popup = null;
+                    finishOAuth();
+                    return;
+                }
             }
             resetOAuth();
             if (outcome === "cancelled") {
                 showMessage("已取消授權，可以重新選擇登入方式。");
                 loginMessage.classList.add("is-notice");
             } else if (outcome === "closed") {
-                offerRedirect("登入視窗已關閉或中斷連線。若尚未登入，請重試。");
+                offerRedirect("登入視窗已關閉或中斷連線。若尚未登入，請重試。", "登入視窗已關閉或中斷連線。");
             } else {
                 offerRedirect(outcome === "timeout" ? "登入逾時，請重新登入。" : "登入未完成，請重試或改用此頁登入。");
             }
@@ -107,7 +122,10 @@ export function createAuthView({ startOAuth, login, onAuthenticated, document = 
             if (popup !== attempt) return;
             resetOAuth();
             if (desktop) offerRedirect("無法完成彈窗登入，請重試或改用此頁登入。");
-            else showMessage("無法開始登入，請稍後重試。");
+            else {
+                showMessage("無法開始登入，請稍後重試。");
+                toast(loginMessage.textContent, "error");
+            }
         }
     }
     for (const button of providers) {
@@ -126,27 +144,38 @@ export function createAuthView({ startOAuth, login, onAuthenticated, document = 
         }
     });
 
-    function openLoginModal(focusReturn = document.activeElement) {
+    let memberPrompt = false;
+    function openLoginModal(focusReturn = document.activeElement, gated = false) {
+        if (loginModal.open && !loginModal.classList.contains("is-closing")) return false;
+        memberPrompt = gated;
         opener = focusReturn;
-        loginModal.classList.remove("is-closing");
         loginModal.hidden = false;
         if (tabs.length) selectTab(tabs[0]);
-        (tabs.find(tab => tab.tabIndex === 0) ?? providers[0] ?? emailInput).focus();
+        openDialog(loginModal);
+        (tabs.find(tab => tab.tabIndex === 0) ?? providers[0] ?? emailInput).focus({ preventScroll: true });
+        return true;
     }
+    registerMemberLogin(openLoginModal);
     function closeLoginModal() {
-        if (loginModal.hidden || loginModal.classList.contains("is-closing")) return;
+        if (!loginModal.open || loginModal.classList.contains("is-closing")) return;
         if (popup) resetOAuth();
         retryProvider = null;
+        memberPrompt = false;
         passwordInput.value = "";
-        loginModal.classList.add("is-closing");
         loginMessage.textContent = "";
-        window.setTimeout(() => {
-            if (!loginModal.classList.contains("is-closing")) return;
-            loginModal.hidden = true;
-            loginModal.classList.remove("is-closing");
-            if (!opener?.hidden) opener?.focus?.({ preventScroll: true });
-        }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180);
+        closeDialog(loginModal);
     }
+    loginModal.addEventListener("cancel", event => {
+        event.preventDefault();
+        closeLoginModal();
+    });
+    loginModal.addEventListener("close", () => {
+        if (loginModal.open) return;
+        loginModal.hidden = true;
+        const target = opener?.isConnected === false ? avatar : opener;
+        if (!target?.hidden) target?.focus?.({ preventScroll: true });
+        opener = null;
+    });
     const avatar = document.getElementById("admin-tools").querySelector("summary");
     avatar.addEventListener("click", event => {
         if (avatar.getAttribute("aria-haspopup") !== "dialog") return;
@@ -163,7 +192,11 @@ export function createAuthView({ startOAuth, login, onAuthenticated, document = 
                 (event.shiftKey ? last : first).focus();
             }
         }
-        if (event.key === "Escape") closeLoginModal();
+        if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            closeLoginModal();
+        }
     });
     document.getElementById("login-close").addEventListener("click", closeLoginModal);
     loginModal.addEventListener("pointerdown", event => { modalPointerStartedOnBackdrop = event.target === loginModal; });
@@ -182,14 +215,16 @@ export function createAuthView({ startOAuth, login, onAuthenticated, document = 
         loginButton.textContent = "登入中…";
         showMessage("正在驗證帳號…", true);
         try {
-            const { error } = await login(email, password);
-            if (error) throw error;
+            const { data, error } = await login(email, password);
+            if (error || !data?.session) throw error;
             await onAuthenticated();
+            welcome();
             closeLoginModal();
             passwordInput.value = "";
             showMessage("");
         } catch (error) {
             showMessage(getChineseAuthError(error));
+            toast(loginMessage.textContent, "error");
         } finally {
             loginButton.disabled = false;
             loginButton.textContent = "登入";

@@ -70,8 +70,8 @@
                 "./js/app/home.js": "./js/app/home.js?v=421246e4a761c87c",
                 "./js/app/home-weekly.js": "./js/app/home-weekly.js?v=de9290f3bba638cb",
                 "./js/app/effect-lookup.js": "./js/app/effect-lookup.js?v=ee12ba2bca14025b",
-                "./js/lookup/repository.js": "./js/lookup/repository.js?v=ffb4f0c53b8e29cf",
-                "./js/seer-lookup.js": "./js/seer-lookup.js?v=a67b07f802963ddf",
+                "./js/lookup/repository.js": "./js/lookup/repository.js?v=b2cb47aaffdc8f9b",
+                "./js/seer-lookup.js": "./js/seer-lookup.js?v=63824ec041f7071c",
                 "./js/lookup/pet-filters.js": "./js/lookup/pet-filters.js?v=641cf69f4f18cab1",
                 "./js/shared/pet-search.js": "./js/shared/pet-search.js?v=3a8fc13674c03913",
                 "./js/training/pet-search.js": "./js/training/pet-search.js?v=810179a66233327c",
@@ -188,6 +188,10 @@
                         </button>
                         <strong id="account-name" hidden></strong>
                         <strong id="account-role"></strong>
+                        <a id="favorites-link" href="./favorites.html" hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21 3 12C-3 5 6 0 12 6c6-6 15-1 9 6Z"/></svg>
+                            收藏中心
+                        </a>
                         <button type="button" id="profile-settings" aria-haspopup="dialog" hidden>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                 <circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/>
@@ -255,8 +259,8 @@
 
     <main class="container">
         <p id="route-load-status" role="status" hidden></p>
-        <div id="login-modal" hidden>
-            <section id="login-section" role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-description">
+        <dialog id="login-modal" hidden role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-description">
+            <section id="login-section">
 
                 <div class="auth-modal-topbar">
                     <span class="auth-modal-brand"><img src="./assets/site/site-icon.png?v=20261104" width="32" height="32" alt="">賽爾號資訊站</span>
@@ -311,7 +315,7 @@
                 </p>
 
             </section>
-        </div>
+        </dialog>
 
         <section class="panel privacy-shell" id="privacy-content" aria-labelledby="privacy-title" tabindex="-1">
             <div class="privacy-heading">
@@ -363,6 +367,7 @@
                         <h3>帳號建立、連結與權限</h3>
                         <p>Supabase Auth 代本站建立及管理帳號，保存本站帳號識別碼、登入方式、第三方回傳的身分資料和登入紀錄。本站使用識別碼與電子郵件辨識帳號、驗證登入及連結身分。姓名、暱稱與頭像網址可能隨基本資料一併保存。帳號選單顯示你的暱稱、頭像與會員身分，僅供本人查看。</p>
                         <p>首次儲存「個人設定」時，本站才會在 Supabase 建立個人資料，依帳號識別碼保存暱稱、頭像來源、精靈或皮膚圖鑑編號及建立與更新時間，供跨裝置使用。你可隨時修改，資料隨帳號保留，可依下方方式刪除。</p>
+                        <p>使用會員收藏時，本站透過 Supabase 保存帳號識別碼、收藏類型與圖鑑編號、收藏夾名稱、分類關聯及建立時間，供本人跨裝置存取。資料隨帳號保留。刪除收藏夾會保留收藏，取消收藏則一併移除相關分類。登出會清除頁面中的收藏資料。</p>
                         <p>開啟設定時，瀏覽器會向已連結的 Google 或 Discord 圖片服務載入頭像以確認可用性；選用後，顯示頭像時也會載入。精靈與皮膚縮圖由遊戲圖片服務提供。圖片服務可收到 IP 位址等連線資訊。個人設定不另存圖片網址或第三方權杖。</p>
                         <p>你可在帳號選單的「帳號安全」綁定或解除 Google、Discord，至少保留一種登入方式。解除後該身分的頭像將無法使用。解除綁定與撤銷第三方授權須分別操作。驗證期間，瀏覽器會暫存操作類型、帳號與身分識別碼及驗證資料，用於核對原帳號。</p>
                         <p>若不同登入方式使用相同的電子郵件，Supabase Auth 可能依電子郵件驗證狀態等條件，自動將這些身分連結至同一個本站帳號。連結後，各登入方式可能存取同一帳號並沿用其既有權限，包括原有的站務權限。</p>
@@ -414,7 +419,7 @@
                         <ul>
                             <li><strong>登出本站：</strong>從帳號選單選擇「登出帳號」，結束目前瀏覽器的登入工作階段。其他裝置可能仍保持登入，本站帳號與第三方授權也會保留。</li>
                             <li><strong>撤銷第三方授權：</strong>前往 <a href="https://myaccount.google.com/connections">Google 帳戶的第三方連結</a>或 Discord 使用者設定中的「已授權的應用程式」，移除本站授權。這不會自動刪除本站已保存的資料，也不一定會立即結束本站的登入狀態。</li>
-                            <li><strong>申請刪除本站帳號：</strong>一般會員可在「帳號安全」使用已綁定的 Google 或 Discord 重新登入，並在五分鐘內再次確認。本站會核對原帳號識別碼，成功後永久刪除本站帳號與個人設定，清除本機登入狀態。管理員或無法自行操作的會員請聯絡站長。若有多個登入方式連結同一帳號，刪除該帳號會影響所有連結身分在本站的使用，不會刪除你的 Google 或 Discord 帳號。</li>
+                            <li><strong>申請刪除本站帳號：</strong>一般會員可在「帳號安全」使用已綁定的 Google 或 Discord 重新登入，並在五分鐘內再次確認。本站會核對原帳號識別碼，成功後永久刪除本站帳號、個人設定及收藏資料，清除本機登入狀態。管理員或無法自行操作的會員請聯絡站長。若有多個登入方式連結同一帳號，刪除該帳號會影響所有連結身分在本站的使用，不會刪除你的 Google 或 Discord 帳號。</li>
                         </ul>
                         <h3>如何提出資料請求</h3>
                         <p>請透過<a href="#contact">聯絡方式</a>私訊站長，說明希望查詢、更正或刪除的資料、相關功能與登入方式。若要刪除整個本站帳號，請在訊息中明確註明。若要更改第三方帳號本身的資料，請向該服務提出。</p>

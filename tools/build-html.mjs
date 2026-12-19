@@ -45,10 +45,12 @@ export const files = new Map(Object.keys(pages).map(page => [pageFile(page), pag
 files.set('effect-lookup.html', 'effect-redirect');
 files.set('pet-preview.html', 'preview');
 
+const previewContent = () => source('catalog/pet-skin') + components('pet-dialogs');
+
 export function renderIndex(page = 'home') {
     if (page === 'effect-redirect') return source('effect-redirect');
     if (page === 'preview') return '<link rel="stylesheet" href="./css/sections/19-pet-catalog.css">\n' +
-        source('catalog/pet-skin') + components('pet-dialogs');
+        previewContent();
     const isCatalog = catalog.includes(page);
     const content = isCatalog
         ? source('catalog/navigation') + source('catalog/' + (pages[page].mode ? 'pet-skin' : page))
@@ -59,12 +61,12 @@ export function renderIndex(page = 'home') {
         types: () => components('type-picker'), damage: () => components('type-picker'),
         training: () => components('pet-types')
     };
-    const preview = ['home', 'effect', 'competitive'].includes(page)
-        ? '<template id="pet-preview-template">' + renderIndex('preview') + '</template>' : '';
+    const preview = ['home', 'effect', 'competitive', 'favorites'].includes(page)
+        ? '<template id="pet-preview-template">' + (page === 'favorites' ? previewContent() : renderIndex('preview')) + '</template>' : '';
     const slots = {
         snapshotImports: snapshotImports(), page, styles: styles(page), content, dialogs: (dialogs[page]?.() || '') + preview,
         skipLink: page === 'privacy' ? '    <a class="privacy-skip" href="#privacy-content">跳至隱私權政策內容</a>\n' : '',
-        pageStyle: page === 'download' ? '    <link rel="stylesheet" href="./css/download.css">' : page === 'privacy' ? '    <link rel="stylesheet" href="./css/privacy.css">' : page === 'effect' ? catalogStyle + '\n    <link rel="stylesheet" href="./css/effect-lookup.css?v=20261217_type_icons">' : isCatalog ? catalogStyle : page === 'result' ? '    <meta name="robots" content="noindex, follow">\n    <link rel="stylesheet" href="./css/result.css?v=20261214_catalog">' : '',
+        pageStyle: page === 'favorites' ? '    <meta name="robots" content="noindex">\n' + catalogStyle + '\n    <link rel="stylesheet" href="./css/favorites.css">' : page === 'download' ? '    <link rel="stylesheet" href="./css/download.css">' : page === 'privacy' ? '    <link rel="stylesheet" href="./css/privacy.css">' : page === 'effect' ? catalogStyle + '\n    <link rel="stylesheet" href="./css/effect-lookup.css?v=20261217_type_icons">' : isCatalog ? catalogStyle : page === 'result' ? '    <meta name="robots" content="noindex, follow">\n    <link rel="stylesheet" href="./css/result.css?v=20261214_catalog">' : '',
         header: components('header').replace('{{staffLogin}}', components('staff-login').trimEnd().replace(/^/gm, '                        ')),
         footer: components('scroll-actions', 'footer'),
         login: components('login'), player: components('player')

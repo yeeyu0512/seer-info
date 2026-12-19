@@ -71,8 +71,8 @@
                 "./js/app/home.js": "./js/app/home.js?v=421246e4a761c87c",
                 "./js/app/home-weekly.js": "./js/app/home-weekly.js?v=de9290f3bba638cb",
                 "./js/app/effect-lookup.js": "./js/app/effect-lookup.js?v=ee12ba2bca14025b",
-                "./js/lookup/repository.js": "./js/lookup/repository.js?v=ffb4f0c53b8e29cf",
-                "./js/seer-lookup.js": "./js/seer-lookup.js?v=a67b07f802963ddf",
+                "./js/lookup/repository.js": "./js/lookup/repository.js?v=b2cb47aaffdc8f9b",
+                "./js/seer-lookup.js": "./js/seer-lookup.js?v=63824ec041f7071c",
                 "./js/lookup/pet-filters.js": "./js/lookup/pet-filters.js?v=641cf69f4f18cab1",
                 "./js/shared/pet-search.js": "./js/shared/pet-search.js?v=3a8fc13674c03913",
                 "./js/training/pet-search.js": "./js/training/pet-search.js?v=810179a66233327c",
@@ -188,6 +188,10 @@
                         </button>
                         <strong id="account-name" hidden></strong>
                         <strong id="account-role"></strong>
+                        <a id="favorites-link" href="./favorites.html" hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21 3 12C-3 5 6 0 12 6c6-6 15-1 9 6Z"/></svg>
+                            收藏中心
+                        </a>
                         <button type="button" id="profile-settings" aria-haspopup="dialog" hidden>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                 <circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/>
@@ -255,8 +259,8 @@
 
     <main class="container">
         <p id="route-load-status" role="status" hidden></p>
-        <div id="login-modal" hidden>
-            <section id="login-section" role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-description">
+        <dialog id="login-modal" hidden role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-description">
+            <section id="login-section">
 
                 <div class="auth-modal-topbar">
                     <span class="auth-modal-brand"><img src="./assets/site/site-icon.png?v=20261104" width="32" height="32" alt="">賽爾號資訊站</span>
@@ -311,7 +315,7 @@
                 </p>
 
             </section>
-        </div>
+        </dialog>
 
         <section id="training-section" class="panel training-panel" role="tabpanel" aria-label="精靈模擬培養" hidden>
         </section>

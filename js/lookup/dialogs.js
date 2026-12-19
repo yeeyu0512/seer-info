@@ -159,6 +159,7 @@ export function createLookupDialogs({
                     seerPetInfoOpener.focus({ preventScroll: true });
                 }
                 seerPetInfoOpener = null;
+                seerPetInfoModal.dispatchEvent(new Event("close"));
             }, 180);
         }
 

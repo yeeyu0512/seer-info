@@ -76,7 +76,8 @@ export function initSeerSuits(root, { fetchSeerJson, convertToTraditionalChinese
         modes.replaceChildren();
         title.textContent = "選擇一套套裝"; meta.textContent = "從清單選擇套裝，查看外觀與效果。";
         previewImage.src = BASE_URL; previewImage.alt = "未穿戴的小賽爾"; previewImage.classList.add("is-base");
-        imageStatus.textContent = ""; clear.hidden = true; info.hidden = true; info.replaceChildren();
+        imageStatus.textContent = "";
+        clear.hidden = true; info.hidden = true; info.replaceChildren();
         progressArea.hidden = true;
         updateSelection();
     }
