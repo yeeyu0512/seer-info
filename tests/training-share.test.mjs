@@ -176,3 +176,45 @@ test("restore validates special, awakened and fifth references before applying a
     assert.equal(applied,false);
     assert.deepEqual(build.skills,[2,null,1,null]);
 });
+
+test("v3 requires an explicit fifth choice and preserves auto, none and selected IDs", async () => {
+    const { fingerprint } = await import("../js/account/training-builds.js");
+    const old = {...config(), v:2, skills:[7,null,null,null]};
+    const build = {...old, v:3, fifthSkill:"auto"};
+    assert.equal(fingerprint(old),fingerprint(build));
+    assert.notEqual(fingerprint(build),fingerprint({...build,fifthSkill:null}));
+    assert.notEqual(fingerprint(build),fingerprint({...build,fifthSkill:1}));
+    for (const fifthSkill of ["auto",null,1,99999999]) {
+        const value = {...build,fifthSkill};
+        assert.deepEqual(decodeShareConfig(encodeShareConfig(value)),value);
+    }
+    for (const fifthSkill of [undefined,"","1","none",false,{},[],7,0,-1,2.1,100000000])
+        assert.throws(() => encodeShareConfig({...build,fifthSkill}));
+    assert.throws(() => encodeShareConfig({...old,v:3}));
+    assert.throws(() => encodeShareConfig({...build,v:2}));
+});
+
+test("v3 restores only an eligible fifth skill and batches its lookup with ordinary skills",async () => {
+    const data = records(), pet = data["pet/1"];
+    pet.skill = [{skill:{id:7}}, {skill:{id:8},is_fifth:true}, {skill:{id:9},is_advanced:true,is_fifth:true}];
+    const calls = [];
+    const repository = {
+        fetchSeerPetInfo: async () => pet,
+        getPetCatalogSnapshot: async () => ({skins:[data["pet_skin/2"]]}),
+        fetchSeerPetRelatedRecords: async refs => {
+            calls.push(refs.map(r => r.skill.id));
+            return refs.map(({skill}) => ({record:{...skill,name:"技能"}}));
+        }
+    };
+    const build = {...config(),v:3,skills:[7,null,null,null],fifthSkill:9};
+    const resolve = value => resolveShareConfig(value,{...dependencies(data),repository});
+    assert.equal((await resolve(build)).skills.selectedFifth.id,9);
+    assert.deepEqual(calls,[[7,9]]);
+    assert.equal((await resolve({...build,fifthSkill:null})).skills.choice,null);
+    assert.deepEqual(calls[1],[7]);
+    await assert.rejects(resolve({...build,awakened:false}));
+    await assert.rejects(resolve({...build,fifthSkill:123}));
+    await assert.rejects(resolve({...build,skills:[null,null,null,null],fifthSkill:7}));
+    repository.fetchSeerPetRelatedRecords = async () => [{record:{id:7,name:"技能"}}];
+    await assert.rejects(resolve(build));
+});

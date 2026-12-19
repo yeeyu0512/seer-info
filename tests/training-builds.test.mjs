@@ -68,7 +68,9 @@ test("invalid inputs never write, recoverable failures retain baseline and permi
     assert.equal(calls.length,0);
     responses.push({data:[first]});
     await store.load();
-    for (const [code,kind] of [["23514","limit"],["40001","conflict"],["P0002","missing"],["fetch","network"]]) {
+    responses.push({error:{code:"23514",message:"training_build_limit_reached"}});
+    await assert.rejects(store.save(input),{kind:"limit"});
+    for (const [code,kind] of [["23514","validation"],["40001","conflict"],["P0002","missing"],["fetch","network"]]) {
         responses.push({error:{code}});
         await assert.rejects(store.save(input,first),{kind});
         assert.deepEqual(store.state.rows,[first]);

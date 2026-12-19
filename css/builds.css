@@ -77,11 +77,14 @@ body[data-page="builds"] main.container > #builds-section {
 }
 .action-dialog:has(.build-preview) {
     --dialog-width: 1000px;
-    .dialog-actions { justify-content: flex-start; padding: 0; border: none; gap: 8px; }
-    .dialog-primary { margin-right: auto; }
+    .dialog-actions { justify-content: flex-end; padding: 0; border: none; gap: 8px; }
+    .build-identity .dialog-actions { display: flex; margin-top: 12px; }
+    .build-identity .dialog-primary { width: 100%; }
+    .dialog-danger { order: -1; margin-right: auto; }
     .build-note { white-space: pre-wrap; padding: 14px; background: var(--night-field, #f3f8fb); border-radius: 10px; }
     .build-times { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12px; color: var(--text-secondary); }
-    @media (max-width: 600px) {
+    @media (max-width: 760px) {
+        .dialog-danger { order: 0; margin: 0; }
         .dialog-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
         .dialog-actions button { font-size: 13px; padding-inline: 4px; }
         .dialog-primary { grid-column: 1/-1; margin: 0; }
@@ -93,18 +96,47 @@ body[data-page="builds"] main.container > #builds-section {
     h3 { font-size: 18px; }
     h4 { margin: 16px 0 8px; font-size: 14px; }
     small { color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
-    .build-effort {
-        display: grid; grid-template-columns: auto 3ch; align-items: baseline; gap: 6px;
-        font-variant-numeric: tabular-nums;
-        span { text-align: right; }
+    .build-identity { display: flex; flex-direction: column; }
+    @media (min-width: 881px) { .build-results { min-height: 480px; box-sizing: border-box; } }
+    .training-art { flex: 1; min-height: 240px; margin-top: 12px; position: relative; }
+    .training-art img { position: absolute; inset: 0; }
+    .build-tabs {
+        display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 4px; gap: 4px;
+        background: var(--night-field,#edf4f8); border-radius: 12px; margin-bottom: 16px;
+        button {
+            color: var(--night-secondary,#426075); font-size: 14px; background: transparent;
+            min-height: 40px; border: none; padding: 4px; box-shadow: none; transform: none;
+            &:hover { background: var(--night-accent-bg,#def4f6); }
+            &[aria-selected=true] { color: white; background: #007b8d; }
+        }
     }
-    .training-art { height: clamp(220px, 34vh, 340px); }
+    [role=tabpanel][hidden] { display: none; }
+    .build-stats {
+        width: 100%; border-collapse: collapse; text-align: right; font-variant-numeric: tabular-nums;
+        th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); }
+        th:first-child { text-align: left; }
+        thead th { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+        output { font-weight: 700; color: var(--accent); font-size: 18px; }
+        .build-mode { margin-right: 6px; }
+    }
+    .build-fields {
+        display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 12px 8px;
+        margin-top: 16px; padding: 12px; border-radius: 10px; background: var(--night-field,#f3f8fb);
+        > div { display: grid; gap: 3px; }
+    }
+    .build-skill {
+        display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 4px 8px; border-bottom: 1px solid var(--border);
+        > small { flex: none; }
+        > span { color: var(--text-secondary); }
+        > div { display: grid; min-width: 0; gap: 3px; }
+        > div small { white-space: normal; }
+        img { width: 30px; height: 30px; flex: none; }
+    }
     .training-mint-slot { border-radius: 10px; text-align: center; font-size: 13px; align-content: start; box-sizing: border-box; }
     .training-mint-slot strong { white-space: normal; font-size: 12px; }
     .training-mint-icon[data-mintmark-image-id]:empty::before { content: "◇"; font-size: 24px; }
     .training-mint-icon:has(img), .training-mint-icon[data-mintmark-image-id] { font-size: 11px; }
-    .build-fields, .build-gear { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px 14px; }
-    .build-fields > div { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 3px; }
+    .build-gear { display: grid; gap: 14px; }
     .build-gear > div {
         display: grid; grid-template-columns: 42px minmax(0,1fr); align-items: center; gap: 0 6px;
         span { grid-row: span 2; display: grid; place-items: center; width: 42px; height: 42px;
@@ -114,12 +146,22 @@ body[data-page="builds"] main.container > #builds-section {
     }
     @media (max-width: 880px) {
         grid-template-columns: minmax(0,1fr);
-        .training-art { height: 210px; }
+        .build-identity { display: grid; grid-template-columns: 94px minmax(0,1fr); gap: 0 16px; padding: 12px; }
+        .training-section-heading { align-self: end; }
+        .build-identity .dialog-actions { grid-column: 1/-1; }
+        .training-art { grid-area: 1/1/3/2; height: 90px; min-height: 0; margin: 0; }
     }
     @media (max-width: 560px) {
         .training-card { padding: 12px; }
-        .training-ability-grid, .build-gear { grid-template-columns: minmax(0,1fr); }
-        .build-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+        .build-tabs { gap: 2px; padding: 3px; }
+        .build-tabs button { font-size: 13px; padding: 2px; }
+        .build-stats :is(th,td) { padding: 6px 2px; }
+        .build-stats .build-mode { display: block; width: fit-content; margin: 0 0 2px auto; }
+        .build-stats th { vertical-align: bottom; }
+        .build-fields { grid-template-columns: repeat(3,minmax(0,1fr)); }
+        .build-identity { grid-template-columns: 68px minmax(0,1fr); gap: 0 10px; }
+        .training-art { height: 72px; }
+        .build-skill { gap: 6px; padding-inline: 0; }
         .training-mintmarks { gap: 4px; }
     }
 }

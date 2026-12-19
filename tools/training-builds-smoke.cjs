@@ -112,15 +112,31 @@ const path = require("node:path");
         const equip = async (i,id) => {
             await click(slot(i));
             await click(option(id));
+            await click("[data-skill-apply]");
             await closed(".training-skill-dialog");
         };
         assert.equal(await page.locator("[data-skill-slot]").count(),4);
         await equip(0,10001);
         await click(slot(1));
-        assert.ok(await page.isDisabled(option(10001)));
-        assert.ok(await page.locator("[data-skill-id]").evaluateAll(items =>
+        await click(option(10001));
+        assert.ok(await page.isDisabled("[data-skill-apply]"));
+        const skillCards = page.locator(".training-skill-dialog .seer-pet-skill");
+        assert.equal(await skillCards.count(),1);
+        assert.equal(await skillCards.first().locator(".seer-pet-skill-stats dd").count(),4);
+        assert.ok(await skillCards.evaluateAll(items =>
             items.every(item => item.scrollHeight <= item.clientHeight + 1 && item.scrollWidth <= item.clientWidth + 1)));
+        const mode = page.locator(".training-skill-dialog .seer-skill-mode button").last();
+        await mode.click();
         await click(option(10002));
+        assert.equal(await mode.getAttribute("aria-pressed"),"true");
+        assert.match(await skillCards.innerText(),/#10002/);
+        await page.keyboard.press("Escape");
+        await closed(".training-skill-dialog");
+        assert.match(await page.innerText(slot(1)),/選擇技能/);
+        await click(slot(1));
+        await click(option(10002));
+        assert.ok(await page.isVisible(".training-skill-dialog"));
+        await click("[data-skill-apply]");
         await equip(1,10003);
         await click('[aria-label="下移技能 2"]');
         await equip(3,20001);
@@ -135,7 +151,8 @@ const path = require("node:path");
         await click("[data-create]");
         await closed("[data-build-save]");
         assert.equal(rows.length,1);
-        assert.equal(rows[0].config.v,2);
+        assert.equal(rows[0].config.v,3);
+        assert.equal(rows[0].config.fifthSkill,"auto");
         assert.deepEqual(rows[0].config.skills,skills);
         await iv.fill("18");
         await visible("[data-build-status] .unsaved");
@@ -149,6 +166,15 @@ const path = require("node:path");
         assert.equal(await iv.inputValue(),"18");
         await page.keyboard.press("Escape");
         await click("[data-save-build]");
+        await page.route("**/rpc/update_training_build", route => route.fulfill({
+            status:400, json:{code:"23514",message:"training_build_config_check"}
+        }), {times:1});
+        await click("[data-update]");
+        await visible(".site-toast:has-text('未通過伺服器驗證')");
+        assert.equal(await page.locator(".site-toast:has-text('100 筆')").count(),0);
+        assert.equal(await page.inputValue("[data-build-save] textarea"),"私人備註");
+        assert.equal(await iv.inputValue(),"18");
+        assert.equal(rows[0].revision,1);
         await click("[data-update]");
         await closed("[data-build-save]");
         assert.equal(rows[0].revision,2);
@@ -178,14 +204,14 @@ const path = require("node:path");
         await closed("[data-build-save]");
         assert.equal(await iv.inputValue(),"16");
         await iv.fill("12");
-        rows[0].config.v = 3;
+        rows[0].config.v = 4;
         await click("[data-load-build]");
         await page.locator(pick).first().click();
         await click("[data-proceed]");
         await visible('.site-toast[data-type="error"]');
         assert.equal(await iv.inputValue(),"12");
         await click("[data-build-load] [data-dismiss]");
-        rows[0].config.v = 2;
+        rows[0].config.v = 3;
         await page.evaluate(() => document.documentElement.dataset.theme = "dark");
         for (const width of [390,320]) {
             await page.setViewportSize({width,height:720});
@@ -240,10 +266,13 @@ const path = require("node:path");
         await click("[data-load-build]");
         await visible("#login-modal");
         const legacy = {...config, v:1};
+        delete legacy.fifthSkill;
+        const v2Link = new URL(link);
+        v2Link.searchParams.set("build",Buffer.from(JSON.stringify({...legacy,v:2})).toString("base64url"));
         delete legacy.skills;
         const oldLink = new URL(link);
         oldLink.searchParams.set("build",Buffer.from(JSON.stringify(legacy)).toString("base64url"));
-        for (const url of [link, oldLink.href]) {
+        for (const url of [link, v2Link.href, oldLink.href]) {
             await page.goto(url);
             await visible(".training-pet");
             await click('[aria-controls="training-skills"]');
@@ -252,8 +281,45 @@ const path = require("node:path");
             await page.waitForFunction(() => window.shared);
             const shared = new URL(await page.evaluate(() => window.shared));
             const saved = JSON.parse(Buffer.from(shared.searchParams.get("build"),"base64url"));
-            assert.deepEqual(saved,{...config,skills:url === link ? skills : [null,null,null,null]});
+            assert.deepEqual(saved,{...config,skills:url === oldLink.href ? [null,null,null,null] : skills});
         }
+        await page.goto("http://localhost:5500/training.html?pet=2780");
+        await visible(".training-pet");
+        await click('[aria-controls="training-skills"]');
+        const fifth = "[data-fifth-slot]";
+        const selectFifth = async id => {
+            await click(fifth);
+            await click(option(id));
+            await click("[data-skill-apply]");
+            await closed(".training-skill-dialog");
+        };
+        await selectFifth(17494);
+        await visible(fifth + " img");
+        await click("[data-save-build]");
+        await page.fill("[data-build-save] input","第五技能測試");
+        await click("[data-create]");
+        await closed("[data-build-save]");
+        assert.equal(rows[0].config.fifthSkill,17494);
+        await selectFifth("none");
+        await visible("[data-build-status] .unsaved");
+        await click("[data-share-config]");
+        await page.waitForFunction(() => window.shared);
+        const noFifth = await page.evaluate(() => window.shared);
+        assert.equal(JSON.parse(Buffer.from(new URL(noFifth).searchParams.get("build"),"base64url")).fifthSkill,null);
+        await page.goto(noFifth);
+        await visible(".training-pet");
+        await click('[aria-controls="training-skills"]');
+        await visible(fifth + ':has-text("不攜帶")');
+        await page.goto("http://localhost:5500/builds.html");
+        await click('.build-card:has-text("第五技能測試")');
+        await click("#build-tab-1");
+        await visible('.build-preview strong:has-text("#17494")');
+        await page.getByRole("button",{name:"載入模擬培養",exact:true}).click();
+        await visible("[data-build-status]:has-text('第五技能測試')");
+        await click('[aria-controls="training-skills"]');
+        await visible(fifth + ':has-text("#17494")');
+        assert.equal(await page.locator("[data-build-status] .unsaved").count(),0);
+        rows.shift();
         await page.goto("http://localhost:5500/training.html");
         await page.waitForSelector("#logout-button:not([hidden])",{state:"attached"});
         await click("[data-load-build]");
@@ -368,7 +434,13 @@ const path = require("node:path");
         await action("PVP");
         await cards.first().click();
         await visible(".build-preview output >> nth=0");
-        assert.match(await page.innerText(".build-preview"),/技能配置[\s\S]*撞[击擊]/);
+        await page.locator("#build-tab-0").press("ArrowRight");
+        await visible("#build-panel-1");
+        assert.match(await page.innerText("#build-panel-1"),/撞[击擊]/);
+        await click("#build-tab-2");
+        await visible(".build-gear");
+        await page.locator("#build-tab-2").press("Home");
+        await visible(".build-stats");
         const stats = await page.locator(".build-preview output").allTextContents();
         assert.equal(stats.length,6);
         assert.deepEqual(api,[]);
@@ -377,18 +449,12 @@ const path = require("node:path");
             await page.setViewportSize({width,height:850});
             assert.ok(await page.locator(".build-preview").evaluate((el, width) => {
                 const columns = getComputedStyle(el).gridTemplateColumns.split(" ").length;
-                const aligned = new Map();
-                for (const stat of el.querySelectorAll(".training-ability")) {
-                    const x = stat.getBoundingClientRect().left;
-                    const right = node => {
-                        const range = document.createRange();
-                        range.selectNodeContents(node);
-                        return range.getBoundingClientRect().right;
-                    };
-                    const edges = [right(stat.querySelector("output")), stat.querySelector(".build-effort").getBoundingClientRect().left,
-                        right(stat.querySelector(".build-effort span"))];
-                    if (aligned.has(x) && edges.some((edge,i) => Math.abs(edge - aligned.get(x)[i]) > 1)) return false;
-                    aligned.set(x, edges);
+                const rows = [...el.querySelectorAll(".build-stats tbody tr")];
+                if (rows.length !== 6 || rows.some(row => row.cells.length !== 4)) return false;
+                for (const row of rows) {
+                    for (const [i,cell] of [...row.cells].entries()) {
+                        if (cell.getBoundingClientRect().right !== rows[0].cells[i].getBoundingClientRect().right) return false;
+                    }
                 }
                 return columns === (width > 880 ? 2 : 1) && el.scrollWidth <= el.clientWidth + 1
                     && el.querySelectorAll(".training-mint-slot").length === 3;

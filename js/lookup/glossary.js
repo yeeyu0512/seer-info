@@ -40,7 +40,7 @@ function bindTerm(button, explanations) {
     function open() {
         clearTimeout(timer);
         if (tip) return;
-        const host = button.closest("#seer-pet-info-modal, #effect-lookup-section");
+        const host = button.closest("#seer-pet-info-modal, #effect-lookup-section, .training-skill-dialog");
         if (!host) return;
         const popup = document.createElement("div");
         tip = popup;

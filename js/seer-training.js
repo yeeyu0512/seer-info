@@ -366,7 +366,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     function capture() {
         const id = kind => selected.get(kind)?.id ?? null;
         return {
-            v: 2, skills: skillEditor.capture(), pet: id("pet"), skin: selectedSkin?.id ?? null,
+            v: 3, ...skillEditor.capture(), pet: id("pet"), skin: selectedSkin?.id ?? null,
             nature: Number(query("[data-nature]").value), iv: query("[data-iv]").valueAsNumber,
             ev: vector(query("[data-ev]")), team: vector(query("[data-extra]")),
             hp: query("[data-hp-training]").valueAsNumber, year: query("[data-year-bonus]").checked,

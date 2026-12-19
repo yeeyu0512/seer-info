@@ -28,6 +28,11 @@ export async function resolveSkills(repository, pet, config) {
         if (!normal.has(id)) throw Error("此精靈目前無法使用技能 #" + id + "，或技能資料不完整。");
         return normal.get(id);
     });
+    const choice = config.v === 3 ? config.fifthSkill : "auto";
+    if (Number.isInteger(choice)) {
+        if (!fifth.has(choice)) throw Error("第五技能不適用於此精靈或目前的覺醒狀態。");
+        refs.push(fifth.get(choice));
+    }
     const records = await skillRecords(repository, refs);
-    return { slots: ids.map(id => records.get(id) ?? null), fifth };
+    return { slots: ids.map(id => records.get(id) ?? null), fifth, choice, selectedFifth: records.get(choice) };
 }

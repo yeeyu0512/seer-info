@@ -11,16 +11,21 @@ export const MAX_BUILD_LENGTH = 2048;
 const keys = TRAINING_STATS.map(([key]) => key);
 const fail = message => { throw new Error(message); };
 export function validateShareConfig(value) {
-    if (!value || typeof value !== "object" || Array.isArray(value) || ![1,2].includes(value.v)) fail("分享配置版本不支援。");
+    if (!value || typeof value !== "object" || Array.isArray(value) || ![1,2,3].includes(value.v)) fail("分享配置版本不支援。");
     const fields = ["v","pet","skin","nature","iv","ev","team","hp","year","mint","suit","eye","title","mode","awakened"];
-    if (value.v === 2) fields.push("skills");
+    if (value.v >= 2) fields.push("skills");
+    if (value.v === 3) fields.push("fifthSkill");
     if (Object.keys(value).length !== fields.length || fields.some(key => !Object.hasOwn(value,key))) fail("分享配置格式不完整。");
     const integer = (n,max,min = 0) => Number.isSafeInteger(n) && n >= min && n <= max;
-    if (value.v === 2) {
+    if (value.v >= 2) {
         const { skills } = value;
         if (!Array.isArray(skills) || skills.length !== 4 ||
             [...skills].some(id => id !== null && !integer(id,99999999,1))) fail("技能欄位無效。");
         const ids = skills.filter(id => id !== null);
+        if (value.v === 3 && value.fifthSkill !== "auto" && value.fifthSkill !== null) {
+            if (!integer(value.fifthSkill,99999999,1)) fail("第五技能欄位無效。");
+            ids.push(value.fifthSkill);
+        }
         if (new Set(ids).size !== ids.length) fail("技能不可重複。");
     }
     if (!integer(value.pet,99999999,1) || !integer(value.nature,99999999)) fail("分享配置 ID 無效。");

@@ -1,3 +1,4 @@
+import { appendSkillIcon, skillCategoryName } from "../lookup/skill-card.js";
 import { createSelectionToolbar } from "../shared/selection-toolbar.js";
 import { trainingBuilds as store } from "./training-builds.js";
 import { requireMember, setMemberAccess } from "./member-access.js";
@@ -189,8 +190,9 @@ export function initLibrary(options) {
     async function preview(row) {
         const {body} = modal(row.name);
         const config = row.config, content = el("div","正在計算能力值…","build-preview");
-        const toolbar = actions();
-        toolbar.append(button("載入模擬培養", () => location.assign("./training.html?privateBuild=" + encodeURIComponent(row.id)), "dialog-primary"),
+        const loadBuild = button("載入模擬培養", () => location.assign("./training.html?privateBuild=" + encodeURIComponent(row.id)), "dialog-primary");
+        const toolbar = actions(loadBuild);
+        toolbar.append(
             button("編輯名稱及備註", () => edit(row,false)),button("複製配置", () => edit(row,true)),
             button("分享配置", async () => {
                 try {
@@ -200,23 +202,23 @@ export function initLibrary(options) {
             }),button("刪除配置", () => confirmDelete([row.id],row),"dialog-danger"));
         const times = el("div", "", "build-times");
         times.append(el("span", "建立於 " + date(row.created_at)), el("span", "最後更新 " + date(row.updated_at)));
-        body.append(toolbar, content);
+        body.append(content, toolbar);
         if (row.note) body.append(el("p", row.note, "build-note"));
         body.append(times);
         try {
             const owner = session;
             const data = await waitForRestore(resolveShareConfig(config,resources));
             if (owner !== session || !content.isConnected) return;
-            const fifth = [...data.skills.fifth.values()];
+            const fifth = data.skills.choice === "auto" ? [...data.skills.fifth.values()] : [];
             const records = await waitForRestore(skillRecords(repository, fifth)).catch(() => null);
             if (owner !== session || !content.isConnected) return;
-            renderPreview(content, config, data, records);
+            renderPreview(content, config, data, records, loadBuild);
         } catch {
             content.textContent = "配置或圖鑑資料不完整，暫時無法預覽。仍可編輯名稱及備註或刪除。";
         }
     }
 
-    function renderPreview(content, config, data, records) {
+    function renderPreview(content, config, data, records, loadBuild) {
         const { pet, skin, mint, stats } = data;
         const stage = el("section", "", "training-card");
         const identity = el("div", "", "training-section-heading");
@@ -225,7 +227,8 @@ export function initLibrary(options) {
         art.alt = name(skin || pet);
         frame.append(art);
         const slots = el("div", "", "training-mintmarks");
-        stage.append(identity, el("p", skin ? name(skin) : "原始外觀"), frame, el("h3", "刻印"), slots);
+        stage.classList.add("build-identity");
+        stage.append(identity, el("p", skin ? name(skin) : "原始外觀"), frame);
         mint.forEach((item, index) => {
             const slot = el("div", "", "training-mint-slot");
             const icon = el("span", item ? "" : "—", "training-mint-icon");
@@ -234,38 +237,85 @@ export function initLibrary(options) {
             if (item) observeMintmarkImage(icon, item.id);
         });
 
-        const results = el("section", "", "training-card training-results");
-        results.dataset.mode = config.mode;
-        const heading = el("div", "", "training-section-heading");
-        heading.append(el("h3", "能力值"), el("span", modeName(config.mode), "build-mode"));
-        const grid = el("div", "", "training-ability-grid");
+        const results = el("section", "", "training-card build-results");
+        const overview = el("div"), skills = el("div"), equipment = el("div");
+        const tabs = el("div", "", "build-tabs");
+        tabs.setAttribute("role", "tablist");
+        tabs.setAttribute("aria-label", "配置詳情");
+        const panels = [overview, skills, equipment];
+        function activate(index) {
+            panels.forEach((panel, i) => {
+                panel.hidden = i !== index;
+                tabs.children[i].tabIndex = i === index ? 0 : -1;
+                tabs.children[i].setAttribute("aria-selected", String(i === index));
+            });
+        }
+        ["培養總覽", "技能配置", "裝備刻印"].forEach((label, i) => {
+            const tab = button(label, () => activate(i));
+            const panel = panels[i];
+            tab.id = "build-tab-" + i;
+            panel.id = "build-panel-" + i;
+            tab.setAttribute("role", "tab");
+            tab.setAttribute("aria-controls", panel.id);
+            panel.setAttribute("role", "tabpanel");
+            panel.setAttribute("aria-labelledby", tab.id);
+            panel.tabIndex = 0;
+            tab.onkeydown = event => {
+                const last = panels.length - 1;
+                const next = {ArrowLeft:i ? i-1 : last, ArrowRight:i === last ? 0 : i+1, Home:0, End:last}[event.key];
+                if (next === undefined) return;
+                event.preventDefault();
+                activate(next);
+                tabs.children[next].focus();
+            };
+            tabs.append(tab);
+        });
+        results.append(tabs, ...panels);
+        activate(0);
+
+        const table = el("table", "", "build-stats");
+        const head = table.createTHead().insertRow();
+        for (const text of ["能力", "能力值", "學習力", "戰隊加成"]) head.append(el("th", text));
+        head.cells[1].prepend(el("span", modeName(config.mode), "build-mode"));
+        const body = table.createTBody();
         for (const [key, label] of TRAINING_STATS) {
-            const stat = el("div", "", "training-ability");
-            stat.dataset.ability = key;
-            const effort = el("small", "學習力", "build-effort");
-            effort.append(el("span", String(config.ev[key])));
-            stat.append(el("span", label), el("output", String(stats[config.mode][key])), effort);
-            grid.append(stat);
+            const row = body.insertRow();
+            row.append(el("th", label));
+            row.insertCell().append(el("output", String(stats[config.mode][key])));
+            row.insertCell().textContent = config.ev[key];
+            row.insertCell().textContent = "+" + config.team[key];
         }
-        results.append(heading, grid);
-        function group(title, entries) {
-            const fields = el("div", "", "build-fields");
-            for (const [label, value] of entries) {
-                const field = el("div");
-                field.append(el("small", label), el("strong", String(value)));
-                fields.append(field);
-            }
-            results.append(el("h4", title), fields);
+        const fields = el("div", "", "build-fields");
+        for (const [label, value] of [["個性", name(data.nature)], ["天賦", config.iv], ["覺醒", config.awakened ? "已覺醒" : "未覺醒"],
+            ["體力培養", "+" + config.hp], ["年費加成", config.year ? "開啟" : "關閉"]]) {
+            const field = el("div");
+            field.append(el("small", label), el("strong", String(value)));
+            fields.append(field);
         }
-        group("基本培養", [["個性", name(data.nature)], ["天賦", config.iv], ["覺醒", config.awakened ? "已覺醒" : "未覺醒"],
-            ["體力培養", "+" + config.hp], ["年費加成", config.year ? "開啟" : "關閉"]]);
-        group("技能配置", [
-            ...data.skills.slots.map((skill, i) => ["技能 " + (i + 1), skill ? name(skill) : "空欄位"]),
-            ["第五技能", [...data.skills.fifth.keys()].map(id => records?.has(id) ? name(records.get(id)) + " #" + id : "#" + id).join(" / ") || (pet.skill ? "無" : "資料不足")]
-        ]);
-        group("戰隊加成", TRAINING_STATS.map(([key, label]) => [label, "+" + config.team[key]]));
+        overview.append(table, fields);
+
+        function skillRow(label, skill, fallback) {
+            const row = el("div", "", "build-skill");
+            row.append(el("small", label));
+            if (skill) {
+                appendSkillIcon(row, skill);
+                const info = el("div");
+                info.append(el("strong", name(skill) + " #" + skill.id),
+                    el("small", [skillCategoryName(skill), "PP " + (skill.max_pp ?? "—"), "威力 " + (skill.power ?? "—")].join("　")));
+                row.append(info);
+            } else row.append(el("span", fallback));
+            skills.append(row);
+        }
+        data.skills.slots.forEach((skill, i) => skillRow("技能 " + (i + 1), skill, "未選擇"));
+        const { choice, selectedFifth, fifth } = data.skills;
+        skills.append(el("h4", choice === "auto" && fifth.size > 1 ? "第五技能（未指定）" : "第五技能"));
+        if (choice === "auto" && fifth.size) {
+            for (const id of fifth.keys()) skillRow("自動", records?.get(id), "#" + id);
+        } else skillRow("技能 5", selectedFifth, choice === null ? "不攜帶" : pet.skill ? "無第五技能" : "資料不足");
+
         const gear = el("div", "", "build-gear");
-        results.append(el("h4", "裝備與稱號"), gear);
+        equipment.append(el("h4", "裝備與稱號"), gear, el("h4", "刻印"), slots);
+        stage.append(actions(loadBuild));
         content.replaceChildren(stage, results);
         images.set(art, {...appearance(pet.id, skin), kind:"body", onUnavailable: () => frame.replaceChildren("暫無立繪")});
         for (const [key, label] of [["suit", "套裝"], ["eye", "目鏡"], ["title", "稱號"]]) {
