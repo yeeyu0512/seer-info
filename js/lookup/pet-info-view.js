@@ -1,6 +1,7 @@
 import { pageFile } from "../app/pages.js";
 import { skillLearningLabel } from "../shared/skill-learning.js";
 import { createTermRenderer } from "./glossary.js";
+import { showImageLoading } from "./skin-image.js";
 import { renderSoulmark, soulmarkVersions } from "./soulmark.js";
 import { typeIconUrl, genderIconUrl, ASSETS } from "../shared/assets.js";
 import { SEER_TYPE_DATA } from "../seer-type-data.js";
@@ -399,18 +400,22 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
                 image.className = "seer-pet-soulmark-image";
                 image.alt = `魂印 ${soulmarkId}`;
                 image.loading = "lazy";
+                showImageLoading(image);
+                function finishLoading(loaded) {
+                    image.hidden = !loaded;
+                    image.removeAttribute("data-seer-image-loading");
+                }
+                image.addEventListener("load", () => finishLoading(true), { once: true });
+                image.addEventListener("error", () => finishLoading(false), { once: true });
                 resolveSeerWikiSoulmarkImage(soulmarkId)
                     .then((imageUrl) => {
                         if (imageUrl) image.src = imageUrl;
-                        else image.hidden = true;
+                        else finishLoading(false);
                     })
                     .catch((error) => {
                         console.warn(`Load wiki soulmark image ${soulmarkId} error:`, error);
-                        image.hidden = true;
+                        finishLoading(false);
                     });
-                image.addEventListener("error", () => {
-                    image.hidden = true;
-                }, { once: true });
                 card.append(image);
             }
             renderSoulmark(card, version, convertToTraditionalChinese, renderTerms);
