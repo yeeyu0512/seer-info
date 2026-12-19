@@ -6,6 +6,7 @@
 | 成品 | 內容來源 |
 | --- | --- |
 | index.html、about.html | home.html、about.html |
+| builds.html、favorites.html | builds.html、favorites.html |
 | changelog.html、privacy.html | changelog.html、privacy.html |
 | pet.html、skin.html | catalog/pet-skin.html |
 | mintmark.html、suit.html、abnormal.html | catalog/ 同名檔案 |

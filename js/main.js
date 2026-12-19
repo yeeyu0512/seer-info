@@ -163,6 +163,15 @@ async function startPage() {
         const { initHome } = await import("./app/home.js");
         initHome({ seerLookup: petActions, activateTab });
     }
+    if (page === "builds") {
+        const [{ initLibrary }, converters] = await Promise.all([
+            import("./account/build-library.js"),
+            loadChineseConverters().catch(() => ({
+                convertToTraditionalChinese: value => value, convertToSimplifiedChinese: value => value
+            }))
+        ]);
+        initLibrary({ fetchSeerJson, ...converters });
+    }
     if (page === "favorites") (await import("./account/favorite-center.js")).initFavorites(petActions);
     if (page === "changelog") void (await import("./app/changelog.js")).initChangelog();
     if (page === "about") (await import("./app/about.js")).initAbout();

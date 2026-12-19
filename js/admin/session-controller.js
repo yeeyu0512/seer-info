@@ -1,3 +1,4 @@
+import { renderAccountMenu } from "../account/account-menu.js";
 import { toast } from "../shared/toast.js";
 import { saveAuthNotice, welcome, signedOut } from "../account/auth-notice.js";
 
@@ -118,7 +119,7 @@ export function createAdminSession({
         document.body.classList.remove("admin-login-active");
         accessDenied.hidden = true;
         adminWorkspace.hidden = false;
-        logoutButton.hidden = false;
+        renderAccountMenu(document, true, true, { inAdmin: true });
         await loadWorkspace();
     }
     return { loadAdminPage, showAdminWorkspace };

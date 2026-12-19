@@ -1,3 +1,4 @@
+import { createAccountSecurity } from "./account/account-security.js";
 import { createMemberProfile } from "./account/member-profile.js";
 import { supabaseClient } from "./supabase.js";
 import { createAdminDialogs } from "./admin/confirm-dialog.js";
@@ -118,6 +119,7 @@ preloadSeerIcons();
 // Discard privileged data when another tab signs out or switches accounts.
 const accountMenu = document.getElementById("admin-tools");
 const profile = createMemberProfile(document, supabaseClient, accountMenu, accountMenu.querySelector("summary"));
+const security = createAccountSecurity(document, supabaseClient, accountMenu, accountMenu.querySelector("summary"), profile);
 let activeUser;
 supabaseClient.auth.onAuthStateChange((event, session) => {
     if (!document.getElementById("admin-workspace").hidden &&
@@ -126,6 +128,7 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
     }
     activeUser = session?.user.id;
     profile.invalidate(activeUser);
+    security.connect(activeUser);
     if (activeUser) setTimeout(() => {
         if (activeUser === session.user.id) profile.connect(session.user);
     }, 0);

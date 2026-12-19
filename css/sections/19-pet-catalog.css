@@ -595,7 +595,7 @@
     border-radius: 10px;
     margin-left: auto;
 }
-:is(#seer-lookup-section, #favorites-section) :is(#pet-view-switch, #fav-view-switch) button {
+:is(#seer-lookup-section, #favorites-section, #builds-section) :is(#pet-view-switch, #fav-view-switch) button {
     min-height: 28px;
     border-radius: 7px;
     font-size: 13px;

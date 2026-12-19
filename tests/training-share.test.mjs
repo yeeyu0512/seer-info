@@ -53,6 +53,7 @@ test("full restore resolves skin, slot order, equipment, awakening and recompute
     const restorer=createShareRestorer({resolve:c => resolveShareConfig(c,dependencies(data)),onStatus:m => messages.push(m),apply:(c,r) => {
         applied.push({c,r});
         const result=calculateTraining({race:r.advance.base_stats,ev:c.ev,iv:c.iv,nature:r.nature.attributes,sources:[{stats:stats(50),modes:["PVE","PVP"]}],suit:{stats:r.suit.bonus.attribute,modes:["PVE","PVP"]},hpTraining:c.hp});
+        assert.deepEqual(r.stats,result);
         assert.equal(result.PVP.hp,494);
         c.ev.atk=0;
         assert.ok(calculateTraining({race:r.advance.base_stats,ev:c.ev,iv:c.iv,nature:r.nature.attributes}).base.atk < result.base.atk);

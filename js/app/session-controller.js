@@ -1,3 +1,5 @@
+import { renderAccountMenu } from "../account/account-menu.js";
+import { trainingBuilds } from "../account/training-builds.js";
 import { takeAuthNotice, welcome, signedOut } from "../account/auth-notice.js";
 import { setMemberAccess } from "../account/member-access.js";
 import { toast } from "../shared/toast.js";
@@ -20,33 +22,18 @@ export function createSessionController({
     const avatar = adminTools.querySelector("summary");
     const profile = createMemberProfile(document, supabaseClient, adminTools, avatar);
     const security = createAccountSecurity(document, supabaseClient, adminTools, avatar, profile);
-    const adminLink = document.getElementById("admin-link");
     const logoutButton = document.getElementById("logout-button");
-    const staffLoginTrigger = document.getElementById("staff-login-trigger");
     let administrator = false;
     let revision = 0;
     let notice = takeAuthNotice();
 
     function renderAccess(allowed, signedIn = false) {
         setMemberAccess(signedIn);
-        const entry = document.getElementById("favorites-link");
-        if (entry) entry.hidden = !signedIn;
+        if (!signedIn) trainingBuilds.connect(supabaseClient);
         if (!signedIn) { favorites.connect(supabaseClient); profile?.reset(); security?.connect(); }
         if (!signedIn || administrator !== allowed) adminTools.open = false;
-        avatar.title = signedIn ? (allowed ? "管理員選單" : "會員選單") : "帳號登入";
-        avatar.setAttribute("aria-label", avatar.title);
-        if (signedIn) {
-            avatar.removeAttribute("aria-haspopup");
-            avatar.removeAttribute("aria-controls");
-        } else {
-            avatar.setAttribute("aria-haspopup", "dialog");
-            avatar.setAttribute("aria-controls", "login-modal");
-        }
         administrator = allowed;
-        adminLink.hidden = !allowed;
-        logoutButton.hidden = !signedIn;
-        document.getElementById("account-role").textContent = allowed ? "管理員" : signedIn ? "一般會員" : "";
-        if (staffLoginTrigger) staffLoginTrigger.hidden = signedIn;
+        renderAccountMenu(document, allowed, signedIn);
     }
 
     async function checkSession() {
@@ -58,6 +45,7 @@ export function createSessionController({
             userId = session?.user?.id;
             if (currentRevision !== revision) return;
             setMemberAccess(signedIn);
+            trainingBuilds.connect(supabaseClient, userId);
             void favorites.connect(supabaseClient, session?.user?.id);
             profile?.connect(session?.user);
             security?.connect(session?.user?.id);
@@ -87,6 +75,7 @@ export function createSessionController({
             toast("登出失敗，請檢查連線後重試。", "error");
             return;
         }
+        trainingBuilds.connect(supabaseClient, undefined, "logout");
         signedOut();
         revision += 1;
         renderAccess(false);
@@ -105,6 +94,7 @@ export function createSessionController({
         } else if (["SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) {
             // Query auth/RPC after the Supabase callback releases its auth lock.
             const pending = ++revision;
+            trainingBuilds.connect(supabaseClient, session?.user?.id);
             profile?.invalidate(session?.user?.id);
             security?.connect(session?.user?.id);
             if (favorites.state.user !== session?.user?.id) favorites.connect(supabaseClient);

@@ -1,0 +1,425 @@
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+
+(async () => {
+    const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+    const page = await browser.newPage({ viewport: { width: 1440, height: 850 }, reducedMotion: "reduce", serviceWorkers: "block" });
+    page.setDefaultTimeout(6000);
+    const user = crypto.randomUUID(), rows = [], errors = [];
+    let calls = 0, partial = false, expired = false, details = 0, offline = false;
+    page.on("pageerror", error => { errors.push(error.message); console.error(error); });
+    try {
+        await page.addInitScript(id => {
+            localStorage.setItem("sb-fytveoihtxudmqxqjbqf-auth-token", JSON.stringify({
+                access_token: "mock", refresh_token: "mock", expires_at: Date.now()/1000 + 3600, token_type: "bearer", user: { id }
+            }));
+            Object.defineProperty(navigator, "clipboard", { value: { writeText: text => window.shared = text } });
+        }, user);
+        await page.route("**/*", route => {
+            const request = route.request(), url = new URL(request.url()), file = path.basename(url.pathname);
+            if (url.hostname === "localhost") return route.fulfill({ path: "." + url.pathname }).catch(() => route.abort());
+            if (file === "supabase.js") return route.fulfill({ path: process.env.SUPABASE_SDK_PATH });
+            if (["newseer.61.com","wsrv.nl"].includes(url.hostname)) return file === "9999999.png" ? route.abort() : route.fulfill({
+                path:"assets/site/export-logo.png", headers:{"access-control-allow-origin":"*"}
+            });
+            if (url.pathname.includes("opencc-js")) return route.fulfill({
+                contentType: "text/javascript", body: "export const Converter = () => value => value;"
+            });
+            if (url.hostname === "api.seerapi.com") {
+                if (file === "nature") details++;
+                if (offline && file === "nature") return route.abort();
+                if (file === "nature") return route.fulfill({ json: {results:[{id:1,name:"固執",des:"攻擊",attributes:{}}]} });
+                if (file === "1") return route.fulfill({ json: {id:1,name:"測試精靈",base_stats:{atk:100,def:100,sp_atk:100,sp_def:100,spd:100,hp:100}} });
+                return route.fulfill({ json: {count:0,results:[]} });
+            }
+            if (!url.hostname.endsWith(".supabase.co")) return route.abort();
+            if (!["user_training_builds","update_training_build"].includes(file))
+                return route.fulfill({ json: file === "is_admin" ? false : [] });
+            calls++;
+            if (expired) return route.fulfill({status:401,json:{code:"PGRST301"}});
+            const filter = url.searchParams.get("id");
+            if (request.method() === "GET") {
+                if (filter) assert.equal(url.searchParams.get("user_id"),"eq." + user);
+                return route.fulfill({ json: filter ? rows.find(row => filter === "eq." + row.id) : rows });
+            }
+            if (request.method() === "DELETE" && filter.startsWith("in.")) {
+                assert.equal(url.searchParams.get("user_id"),"eq." + user);
+                const deleted = [];
+                for (const row of [...rows]) if (filter.includes(row.id)) {
+                    deleted.push(...rows.splice(rows.indexOf(row),1));
+                    if (partial) break;
+                }
+                return route.fulfill({json:deleted.map(({id}) => ({id}))});
+            }
+            if (request.method() === "DELETE") {
+                const index = rows.findIndex(row => "eq." + row.id === url.searchParams.get("id"));
+                return route.fulfill({ json: index < 0 ? [] : rows.splice(index,1) });
+            }
+            const body = request.postDataJSON();
+            if (file === "update_training_build") {
+                const row = rows.find(row => row.id === body.p_id);
+                if (body.p_expected_revision !== row.revision) return route.fulfill({status:409,json:{code:"40001"}});
+                Object.assign(row,{name:body.p_name,note:body.p_note,config:body.p_config,revision:row.revision+1});
+                return route.fulfill({json:row});
+            }
+            rows.unshift({...body,id:crypto.randomUUID(),revision:1,user_id:user,created_at:new Date().toISOString(),updated_at:new Date().toISOString()});
+            return route.fulfill({json:rows[0]});
+        });
+
+        const click = selector => page.locator(selector).click();
+        const visible = selector => page.locator(selector).waitFor();
+        const closed = selector => page.locator(selector).waitFor({state:"hidden"});
+        const checkForm = async selector => {
+            const form = page.locator(selector);
+            await form.locator(".dialog-primary:visible").focus();
+            const styles = await form.locator("input,textarea").evaluateAll(fields => fields.map(field => {
+                const css = getComputedStyle(field);
+                return [css.backgroundColor, css.border, css.borderRadius, css.padding, css.font, css.color];
+            }));
+            assert.deepEqual(styles[0], styles[1]);
+            assert.equal(styles[0][2], "10px");
+            assert.equal(styles[0][3], "10px 12px");
+            await form.locator("textarea").focus();
+            assert.equal(await form.locator("textarea").evaluate(el => getComputedStyle(el).outlineStyle), "solid");
+            assert.equal(await form.locator(".dialog-primary:visible").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(0, 123, 141)");
+            assert.ok(await form.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+        };
+        const checkConfirm = async selector => {
+            const bar = page.locator(selector + " .dialog-actions");
+            assert.ok(await bar.evaluate(el => {
+                const [cancel, confirm] = el.children;
+                return document.activeElement === cancel && cancel.offsetTop === confirm.offsetTop
+                    && cancel.offsetLeft < confirm.offsetLeft && confirm.offsetWidth < el.clientWidth
+                    && getComputedStyle(cancel).color !== getComputedStyle(confirm).color;
+            }));
+        };
+        const iv = page.locator("[data-iv]");
+        await page.goto("http://localhost:5500/training.html?pet=1");
+        await visible(".training-pet");
+        await page.waitForSelector("#logout-button:not([hidden])",{state:"attached"});
+        assert.equal(calls,0);
+        await click("[data-save-build]");
+        await page.fill("[data-build-save] input","<b>方案</b>");
+        await page.fill("[data-build-save] textarea","私人備註");
+        await checkForm("[data-build-save]");
+        assert.equal(await page.textContent("[data-build-save] .note-count"), "4 / 200");
+        await click("[data-create]");
+        await closed("[data-build-save]");
+        assert.equal(rows.length,1);
+        await iv.fill("18");
+        await visible("[data-build-status] .unsaved");
+        assert.match(await page.textContent("[data-build-status] strong"), /方案/);
+        assert.ok(await page.locator(".training-heading p").isVisible());
+        assert.equal(await page.textContent("[data-build-status] small"), "目前配置");
+        await click("[data-load-build]");
+        const pick = "[data-build-list] button:first-child";
+        await click(pick);
+        await click("[data-build-confirm] [data-dismiss]");
+        assert.equal(await iv.inputValue(),"18");
+        await page.keyboard.press("Escape");
+        await click("[data-save-build]");
+        await click("[data-update]");
+        await closed("[data-build-save]");
+        assert.equal(rows[0].revision,2);
+        rows[0].revision++;
+        await page.setViewportSize({width:320,height:720});
+        assert.ok(await page.locator(".training-heading").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+        await click("[data-save-build]");
+        await click("[data-update]");
+        await visible("[data-latest]");
+        const warning = page.locator('.site-toast[data-type="warning"]').last();
+        assert.equal(await warning.evaluate(node => {
+            const range = document.createRange();
+            range.selectNodeContents(node.lastChild);
+            return new Set([...range.getClientRects()].filter(rect => rect.width).map(rect => rect.top)).size;
+        }),2);
+        assert.ok(await page.locator("[data-build-save]").evaluate(el => el.scrollWidth <= el.clientWidth+1));
+        await click("[data-create]");
+        await closed("[data-build-save]");
+        assert.equal(rows.length,2);
+        rows[0].revision++;
+        rows[0].config.iv = 16;
+        await click("[data-save-build]");
+        await click("[data-update]");
+        await click("[data-latest]");
+        await checkConfirm("[data-build-confirm]");
+        await click("[data-proceed]");
+        await closed("[data-build-save]");
+        assert.equal(await iv.inputValue(),"16");
+        await iv.fill("12");
+        rows[0].config.v = 2;
+        await click("[data-load-build]");
+        await page.locator(pick).first().click();
+        await click("[data-proceed]");
+        await visible('.site-toast[data-type="error"]');
+        assert.equal(await iv.inputValue(),"12");
+        await click("[data-build-load] [data-dismiss]");
+        rows[0].config.v = 1;
+        await page.evaluate(() => document.documentElement.dataset.theme = "dark");
+        for (const width of [390,320]) {
+            await page.setViewportSize({width,height:720});
+            await click("[data-load-build]");
+            await visible("[data-build-list] strong:first-of-type >> nth=0");
+            await page.fill("[data-build-load] input","布布");
+            await visible("[data-build-list] strong:first-of-type >> nth=0");
+            await page.fill("[data-build-load] input","方案");
+            assert.equal(await page.locator("[data-build-list] b").count(),0);
+            assert.ok(await page.evaluate(() => [document.documentElement,document.querySelector("[data-build-load]"),document.querySelector("[data-build-list]")].every(el => el.scrollWidth <= el.clientWidth+1)));
+            const summary = page.locator(pick).first();
+            await summary.locator("img:not([hidden])").evaluate(image => image.decode());
+            assert.ok(await summary.evaluate(el => {
+                const image = el.querySelector("img"), title = el.querySelector("strong");
+                const before = title.getBoundingClientRect();
+                image.hidden = true;
+                const after = title.getBoundingClientRect();
+                image.hidden = false;
+                return image.naturalWidth && before.x === after.x && before.width === after.width
+                    && after.width > 100 && after.height < 30;
+            }));
+            if (width === 390) {
+                await click("[data-build-load] [data-dismiss]");
+                const originalPet = rows[0].config.pet;
+                rows[0].config.pet = 9999999;
+                await click("[data-load-build]");
+                await visible("[data-build-list] .build-meta:has-text('9999999')");
+                await summary.locator("img[hidden]").waitFor({state:"attached"});
+                assert.ok(await summary.locator("strong").evaluate(el => el.clientWidth > 100 && el.clientHeight < 30));
+                rows[0].config.pet = originalPet;
+                await click("[data-build-load] [data-dismiss]");
+            }
+        }
+        await page.locator(pick).first().click();
+        await click("[data-proceed]");
+        await closed("[data-build-load]");
+        assert.equal(await iv.inputValue(),"16");
+        await click("[data-share-config]");
+        const link = await page.evaluate(() => window.shared);
+        const config = JSON.parse(Buffer.from(new URL(link).searchParams.get("build"),"base64url"));
+        assert.deepEqual(config,rows[0].config);
+        await click("[data-export-image]");
+        await visible(".training-export-dialog");
+        await page.locator(".training-export-preview img:not([hidden])").waitFor({timeout: 15000});
+        await page.keyboard.press("Escape");
+        await click("#admin-tools summary");
+        await click("#logout-button");
+        await closed(".training-pet");
+        assert.equal(await page.inputValue("[data-build-save] textarea"),"");
+        assert.equal(await page.textContent("[data-build-status]"),"");
+        await click("[data-load-build]");
+        await visible("#login-modal");
+        await page.goto("http://localhost:5500/training.html");
+        await page.waitForSelector("#logout-button:not([hidden])",{state:"attached"});
+        await click("[data-load-build]");
+        await page.locator("[data-build-list] button:last-child").first().click();
+        await click("[data-proceed]");
+        await page.getByText("1/100",{exact:true}).waitFor();
+        assert.equal(rows.length,1);
+        await click("[data-build-load] [data-dismiss]");
+        const loader = page.locator("[data-build-load]");
+        const results = loader.locator(".build-card");
+        const filter = loader.locator("input");
+        rows.push(...Array.from({length:99}, (_,i) => ({
+            ...rows[0], id:crypto.randomUUID(), name:(i < 9 ? "測試分頁" : "多筆配置") + i
+        })));
+        await click("[data-load-build]");
+        await loader.getByText("1 / 13",{exact:true}).waitFor();
+        assert.equal(await results.count(),8);
+        await loader.getByText("下一頁").click();
+        await filter.fill("多筆配置98");
+        assert.equal(await results.count(),1);
+        assert.equal(await loader.locator("nav").isVisible(),false);
+        await filter.fill("無匹配內容");
+        assert.equal(await results.count(),0);
+        await filter.fill("測試分頁");
+        await loader.getByText("下一頁").click();
+        assert.equal(await results.count(),1);
+        await loader.locator(".build-remove").click();
+        await click("[data-proceed]");
+        await loader.getByText("99/100",{exact:true}).waitFor();
+        assert.equal(await results.count(),8);
+        assert.equal(await loader.locator("nav").isVisible(),false);
+        await click("[data-build-load] [data-dismiss]");
+        rows.splice(1);
+        const original = rows[0];
+        original.name = "Z方案" + "測".repeat(27);
+        original.note = "";
+        original.config.mode = "PVP";
+        Object.assign(original.config.ev, {atk:252, spd:254, hp:4});
+        rows.push({...original,id:crypto.randomUUID(),name:"A方案",config:{...original.config,mode:"base"}});
+        await click("#admin-tools summary");
+        details = 0;
+        await click("#builds-link");
+        await visible(".build-card:has-text('布布') >> nth=0");
+        assert.equal(details,0);
+        const cards = page.locator(".build-card");
+        const action = text => page.getByRole("button",{name:text,exact:true}).click();
+        const search = page.locator(".fav-search input");
+        const fits = () => page.evaluate(() => [...document.querySelectorAll("html,#builds-section,dialog[open],dialog[open] fieldset,.selection-toolbar")].every(el => el.scrollWidth <= el.clientWidth + 1));
+        assert.equal(await cards.count(),2);
+        await page.setViewportSize({width:1440,height:850});
+        assert.ok(await fits());
+        const createLink = page.locator(".fav-heading a");
+        for (const theme of ["dark", "light"]) {
+            await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
+            for (const hover of [false, true]) {
+                if (hover) await createLink.hover();
+                else await page.mouse.move(0, 0);
+                await page.waitForFunction(() => getComputedStyle(document.querySelector(".fav-heading a")).color === "rgb(255, 255, 255)");
+            }
+        }
+        assert.ok(await cards.first().evaluate(el => el.clientHeight < 140 && el.querySelector("img").clientWidth >= 64));
+        await page.locator(".fav-check").first().click();
+        assert.ok(await page.getByLabel("全選", {exact:true}).evaluate(box => box.indeterminate));
+        assert.equal(await page.locator("#build-dialog[open]").count(),0);
+        assert.equal(await page.locator(".fav-check:checked").evaluate(node => getComputedStyle(node,"::before").backgroundColor),"rgb(37, 99, 235)");
+        await search.fill("布布");
+        assert.equal(await cards.count(),2);
+        assert.equal(await page.locator(".fav-check:checked").count(),0);
+        await page.setViewportSize({width:320,height:720});
+        await search.fill("Z方案");
+        assert.equal(await cards.count(),1);
+        await search.fill("#1");
+        await page.getByRole("checkbox", {name:"全選", exact:true}).click();
+        await page.getByRole("checkbox", {name:"全選", exact:true}).click();
+        await page.getByRole("checkbox", {name:"全選", exact:true}).click();
+        await action("清單");
+        assert.ok(await page.evaluate(() => {
+            const center = selector => {
+                const rect = document.querySelector(selector).getBoundingClientRect();
+                return rect.left + rect.width / 2;
+            };
+            return Math.abs(center(".selection-toolbar input") - center(".fav-check")) < 0.1;
+        }));
+        await page.selectOption("#fav-sort","name",{force:true});
+        assert.equal(await page.locator(".fav-check:checked").count(),2);
+        assert.match(await cards.first().innerText(),/A方案/);
+        await action("基礎");
+        assert.equal(await cards.count(),1);
+        assert.equal(await page.locator(".fav-check:checked").count(),0);
+        await action("PVE");
+        assert.equal(await cards.count(),0);
+        await action("PVP");
+        await cards.first().click();
+        await visible(".build-preview output >> nth=0");
+        const stats = await page.locator(".build-preview output").allTextContents();
+        assert.equal(stats.length,6);
+        assert.equal(await page.locator("#build-dialog .build-note").count(), 0);
+        for (const width of [1440, 1024, 390, 320]) {
+            await page.setViewportSize({width,height:850});
+            assert.ok(await page.locator(".build-preview").evaluate((el, width) => {
+                const columns = getComputedStyle(el).gridTemplateColumns.split(" ").length;
+                const aligned = new Map();
+                for (const stat of el.querySelectorAll(".training-ability")) {
+                    const x = stat.getBoundingClientRect().left;
+                    const right = node => {
+                        const range = document.createRange();
+                        range.selectNodeContents(node);
+                        return range.getBoundingClientRect().right;
+                    };
+                    const edges = [right(stat.querySelector("output")), stat.querySelector(".build-effort").getBoundingClientRect().left,
+                        right(stat.querySelector(".build-effort span"))];
+                    if (aligned.has(x) && edges.some((edge,i) => Math.abs(edge - aligned.get(x)[i]) > 1)) return false;
+                    aligned.set(x, edges);
+                }
+                return columns === (width > 880 ? 2 : 1) && el.scrollWidth <= el.clientWidth + 1
+                    && el.querySelectorAll(".training-mint-slot").length === 3;
+            }, width));
+            assert.ok(await fits());
+        }
+        for (const theme of ["light","dark"]) {
+            await page.evaluate(theme => document.documentElement.dataset.theme = theme,theme);
+            assert.ok(await fits());
+        }
+        await action("分享配置");
+        await page.waitForFunction(() => window.shared);
+        const shared = new URL(await page.evaluate(() => window.shared));
+        assert.deepEqual([...shared.searchParams.keys()],["build"]);
+        assert.deepEqual(JSON.parse(Buffer.from(shared.searchParams.get("build"),"base64url")),original.config);
+        await action("編輯名稱及備註");
+        await page.fill("#build-dialog input","改名");
+        await page.fill("#build-dialog textarea","新備註");
+        await checkForm("#build-dialog");
+        await action("儲存變更");
+        await closed("#build-dialog");
+        assert.equal(original.note,"新備註");
+        original.revision++;
+        await cards.first().click();
+        await action("編輯名稱及備註");
+        await page.fill("#build-dialog input","過期變更");
+        await action("儲存變更");
+        await action("重新讀取清單");
+        await closed("#build-dialog");
+        assert.equal(original.name,"改名");
+        await cards.first().click();
+        await action("複製配置");
+        assert.match(await page.inputValue("#build-dialog input"),/副本/);
+        await action("確認複製");
+        await closed("#build-dialog");
+        assert.equal(rows.length,3);
+        await page.getByRole("checkbox", {name:"全選", exact:true}).click();
+        partial = true;
+        await action("刪除配置");
+        await checkConfirm("#build-dialog");
+        await action("確認刪除");
+        await closed("#build-dialog");
+        assert.equal(rows.length,2);
+        assert.equal(await page.locator(".fav-check:checked").count(),1);
+        await page.getByRole("checkbox", {name:"全選", exact:true}).uncheck();
+        await cards.first().click();
+        const revision = original.revision;
+        await action("載入模擬培養");
+        await visible("[data-build-status]:has-text('改名')");
+        assert.ok(!page.url().includes(original.id));
+        assert.deepEqual(await page.locator("[data-result]").allTextContents(),stats);
+        await iv.fill("17");
+        await click("[data-save-build]");
+        await click("[data-update]");
+        await closed("[data-build-save]");
+        assert.equal(original.revision,revision+1);
+        assert.equal(original.config.iv,17);
+        await iv.fill("13");
+        expired = true;
+        await click("[data-load-build]");
+        await visible('.site-toast[data-type="error"]');
+        assert.equal(await iv.inputValue(),"13");
+        assert.equal(await page.textContent("[data-build-status]"),"");
+        await page.evaluate(async () => (await import("./js/account/training-builds.js")).trainingBuilds.connect(null,"other"));
+        await closed(".training-pet");
+        expired = false;
+        partial = false;
+        original.config.pet = 9999999;
+        await page.goto("http://localhost:5500/builds.html");
+        await cards.filter({hasText:"改名"}).click();
+        await visible(".build-preview:has-text('無法預覽')");
+        await action("編輯名稱及備註");
+        await page.fill("#build-dialog input","缺失");
+        await action("儲存變更");
+        await closed("#build-dialog");
+        await cards.filter({hasText:"缺失"}).click();
+        await page.locator("#build-dialog").getByRole("button", {name:"刪除配置"}).click();
+        await action("確認刪除");
+        await closed("#build-dialog");
+        assert.equal(rows.length,1);
+        rows.push(...Array.from({length:99},(_,i) => ({...rows[0],id:crypto.randomUUID(),name:"配置" + i})));
+        offline = true;
+        await page.reload();
+        await visible("#fav-total:has-text('100/100')");
+        await cards.first().click();
+        await visible(".build-preview:has-text('無法預覽')");
+        const beforeCopy = calls;
+        await action("複製配置");
+        await visible(".site-toast[data-type=warning]:has-text('100 筆')");
+        assert.equal(calls,beforeCopy);
+        await page.keyboard.press("Escape");
+        await click("#admin-tools summary");
+        await click("#logout-button");
+        await visible(".fav-message button");
+        assert.equal(await cards.count(),0);
+        assert.deepEqual(errors,[]);
+        console.log("Training builds smoke passed");
+    } catch (error) {
+        console.error(page.url(),(await page.locator("body").innerText()).slice(-650));
+        throw error;
+    } finally { await browser.close(); }
+})();

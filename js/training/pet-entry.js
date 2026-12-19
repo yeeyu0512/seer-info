@@ -18,6 +18,7 @@ export function trainingPetHref(pet) {
 export function createTrainingPetEntry({ fetchPet, selectPet, onStatus }) {
     let version = 0, pending = false;
     return {
+        get pending() { return pending; },
         cancel() {
             version++;
             if (pending) onStatus("已停止帶入精靈。", "cancelled");

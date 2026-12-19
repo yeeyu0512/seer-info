@@ -1,0 +1,125 @@
+body[data-page="builds"] main.container > #builds-section {
+    grid-template-columns: minmax(0,1fr);
+    .fav-heading a.dialog-primary { margin-left: auto; min-height: 36px; gap: 4px; padding-inline: 11px; color: white; display: inline-flex; align-items: center; font-size: 14px; font-weight: 700; text-decoration: none; }
+    .fav-grid { gap: 12px; grid-template-columns: repeat(auto-fill,minmax(min(100%,310px),1fr)); }
+    &[data-layout=grid] .fav-check { top: 5px; right: 5px; }
+    .build-card {
+        height: 100%; color: inherit; border-color: var(--border);
+        background: var(--night-panel,white);
+        &:hover { border-color: var(--ink); background: var(--night-field,#f6f9fb); }
+        strong { font-size: 16px; }
+        .build-info { display: contents; }
+        .build-meta { color: inherit; }
+        .build-number, small { color: var(--muted); font-size: 12px; }
+        .build-mode { justify-self: start; }
+        .build-note { grid-column: 1/-1; }
+    }
+    .fav-item:has(:checked) .build-card {
+        border-color: #2563eb;
+        background: color-mix(in srgb,#2563eb 6%,var(--night-panel,white));
+    }
+    &[data-layout=grid] .build-card {
+        --thumb: 64px;
+        grid-template-columns: var(--thumb) minmax(0,1fr);
+        grid-template-rows: 32px 32px 1fr auto;
+        padding: 12px; gap: 0 12px;
+        .build-thumb { grid-row: 1/3; }
+        strong { padding-right: 25px; align-self: end; font-size: 17px; }
+        .build-meta { align-self: start; padding-top: 4px; font-size: 14px; }
+        .build-mode, .build-updated { grid-row: 4; margin-top: 10px; }
+        .build-updated { justify-self: end; }
+        .build-note { grid-row: 3; margin-top: 7px; }
+        @media (max-width: 380px) {
+            --thumb: 54px; padding: 9px; column-gap: 8px;
+            grid-template-rows: 27px 27px 1fr auto;
+            .build-meta { font-size: 13px; }
+        }
+    }
+    #fav-view-switch { margin-left: 0; }
+    @media (max-width: 670px) {
+        #fav-type { grid-column: 1; }
+        #fav-view-switch { grid-area: 1/2; justify-content: center; }
+        #fav-view-switch button { flex: 1; padding-inline: 4px; }
+    }
+    @media (max-width: 380px) {
+        .fav-heading { gap: 5px; }
+        h1 { font-size: 17px; }
+        .fav-heading a.dialog-primary { padding-inline: 6px; font-size: 13px; }
+        .fav-heading svg { display: none; }
+        #fav-type button { font-size: 12px; padding: 0; }
+    }
+    &[data-layout=list] {
+        .fav-grid { grid-template-columns: minmax(0,1fr); }
+        .build-card {
+            --thumb: 42px;
+            grid-template-columns: var(--thumb) minmax(0,1fr) minmax(0,1fr) 58px 162px;
+            padding: 8px 10px 8px calc(var(--check-column) - 1px); gap: 3px 12px;
+            border-color: transparent; border-radius: 8px;
+            .build-updated { justify-self: end; }
+            .build-note { grid-column: 2; grid-row: 2; }
+            @media (min-width: 741px) {
+                strong { grid-area: 1/2; }
+                &:has(.build-note) :is(.build-thumb,.build-meta,.build-mode,.build-updated) { grid-row: 1/3; }
+            }
+        }
+        @media (max-width: 740px) {
+            .build-card {
+                grid-template-columns: var(--thumb) minmax(0,1fr) auto;
+                padding: 8px 3px 8px calc(var(--check-column) - 1px); gap: 2px 6px;
+                .build-thumb { grid-row: 1/4; }
+                .build-meta { grid-area: 2/2/3/4; }
+                .build-mode { grid-area: 1/3; }
+                .build-updated { grid-area: 3/2/4/4; justify-self: start; }
+                .build-note { grid-area: 4/2/5/4; }
+            }
+        }
+    }
+}
+.action-dialog:has(.build-preview) {
+    --dialog-width: 1000px;
+    .dialog-actions { justify-content: flex-start; padding: 0; border: none; gap: 8px; }
+    .dialog-primary { margin-right: auto; }
+    .build-note { white-space: pre-wrap; padding: 14px; background: var(--night-field, #f3f8fb); border-radius: 10px; }
+    .build-times { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 12px; color: var(--text-secondary); }
+    @media (max-width: 600px) {
+        .dialog-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+        .dialog-actions button { font-size: 13px; padding-inline: 4px; }
+        .dialog-primary { grid-column: 1/-1; margin: 0; }
+    }
+}
+.build-preview {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px;
+    .training-section-heading { margin-bottom: 6px; }
+    h3 { font-size: 18px; }
+    h4 { margin: 16px 0 8px; font-size: 14px; }
+    small { color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+    .build-effort {
+        display: grid; grid-template-columns: auto 3ch; align-items: baseline; gap: 6px;
+        font-variant-numeric: tabular-nums;
+        span { text-align: right; }
+    }
+    .training-art { height: clamp(220px, 34vh, 340px); }
+    .training-mint-slot { border-radius: 10px; text-align: center; font-size: 13px; align-content: start; box-sizing: border-box; }
+    .training-mint-slot strong { white-space: normal; font-size: 12px; }
+    .training-mint-icon[data-mintmark-image-id]:empty::before { content: "◇"; font-size: 24px; }
+    .training-mint-icon:has(img), .training-mint-icon[data-mintmark-image-id] { font-size: 11px; }
+    .build-fields, .build-gear { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px 14px; }
+    .build-fields > div { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 3px; }
+    .build-gear > div {
+        display: grid; grid-template-columns: 42px minmax(0,1fr); align-items: center; gap: 0 6px;
+        span { grid-row: span 2; display: grid; place-items: center; width: 42px; height: 42px;
+            background: var(--night-accent-bg,#def4f6); color: var(--night-accent,#006675); border-radius: 10px; }
+        img { width: 100%; height: 100%; object-fit: contain; }
+        strong { font-size: 13px; }
+    }
+    @media (max-width: 880px) {
+        grid-template-columns: minmax(0,1fr);
+        .training-art { height: 210px; }
+    }
+    @media (max-width: 560px) {
+        .training-card { padding: 12px; }
+        .training-ability-grid, .build-gear { grid-template-columns: minmax(0,1fr); }
+        .build-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+        .training-mintmarks { gap: 4px; }
+    }
+}

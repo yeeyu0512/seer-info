@@ -1,0 +1,26 @@
+        <section id="builds-section" class="panel" aria-labelledby="fav-title" data-layout="grid">
+            <div class="fav-heading">
+                <h1 id="fav-title">我的培養配置</h1>
+                <small id="fav-total"></small>
+                <a class="dialog-primary" href="./training.html">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    建立新配置
+                </a>
+            </div>
+            <div class="fav-content">
+                <div class="fav-tools">
+                    <div id="fav-type" role="group" aria-label="計算模式"></div>
+                    <label class="fav-search">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                        <input type="search" autocomplete="off" placeholder="搜尋名稱或編號" aria-label="搜尋名稱或編號">
+                    </label>
+                    <div class="fav-sort"><select id="fav-sort" aria-label="排序"><option value="recent">最後更新</option><option value="old">建立時間</option><option value="name">名稱排序</option><option value="id">精靈編號</option></select></div>
+                    <div class="fav-mode" id="fav-view-switch" role="group" aria-label="瀏覽模式">
+                        <button type="button" aria-pressed="true">縮圖</button>
+                        <button type="button" aria-pressed="false">清單</button>
+                    </div>
+                </div>
+                <div class="fav-message" role="status"></div>
+                <div class="fav-grid" id="fav-results"></div>
+            </div>
+        </section>

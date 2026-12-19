@@ -1,5 +1,5 @@
 /* Public dialogs shared by the portal and its subpages. */
-:is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #damage-maintenance, #member-profile, #favorite-dialog, #account-security),
+:is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #damage-maintenance, #member-profile, .action-dialog, #account-security),
 #seer-external-link-modal .admin-confirm-dialog {
     --text: var(--night-ink, #193852);
     --text-secondary: var(--night-muted, #506d83);
@@ -13,12 +13,12 @@
     &, * { scrollbar-color: #b4cbd9 transparent; scrollbar-width: thin; }
     :focus-visible { outline: 2px solid #007b8d; outline-offset: 2px; }
 }
-:is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #damage-maintenance, #member-profile, #favorite-dialog, #account-security)::backdrop,
+:is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #damage-maintenance, #member-profile, .action-dialog, #account-security)::backdrop,
 #seer-external-link-modal {
     background: #102c4966;
     backdrop-filter: blur(5px);
 }
-:is(#favorite-dialog, #account-security) .security-close,
+:is(.action-dialog, #account-security) .security-close,
 #member-profile #profile-close,
 body[data-page] :is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #seer-external-link-modal)
 :is(#close-bot-guide, #home-search-close, #seerapi-status-dismiss, #seer-external-link-close) {
@@ -41,7 +41,9 @@ body[data-page] :is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #se
     &:focus-visible { outline: 2px solid #bf253b; outline-offset: 2px; }
 }
 
-:is(#favorite-dialog, #account-security) .changelog-dialog-body button,
+#account-security .changelog-dialog-body button,
+.dialog-actions button.dialog-primary,
+a.dialog-primary,
 #member-profile footer button,
 #seer-external-link-modal .admin-confirm-actions > *,
 #seerapi-status-dialog .seerapi-status-actions button {
@@ -59,5 +61,52 @@ body[data-page] :is(#bot-guide, #home-search-dialog, #seerapi-status-dialog, #se
         background: var(--night-field, #f3f8fb);
         border-color: var(--border);
         &:hover { background: var(--night-field, #e5eff5); }
+    }
+}
+
+.action-dialog {
+    --gutter: clamp(14px, 4vw, 22px);
+    --danger: var(--night-danger, #b52b42);
+    --accent: var(--night-accent, #007383);
+    box-sizing: border-box;
+    width: min(var(--dialog-width, 448px), calc(100vw - 28px));
+    max-height: 90dvh;
+    margin: auto;
+    font-size: 14px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+
+    .changelog-dialog-header { padding: 14px var(--gutter); border-color: var(--border); }
+    h2, h3 { min-width: 0; color: var(--text); }
+    .changelog-dialog-body { padding: 0 var(--gutter); overscroll-behavior: contain; }
+    fieldset { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; min-width: 0; margin: 0; border: none; padding: 18px 0; }
+    p { margin: 0; color: var(--text-secondary); }
+    [role=status]:not(:empty) { color: var(--danger); margin-bottom: 14px; }
+    label { display: grid; min-width: 0; gap: 6px; font-weight: 600; }
+    :is(input:not([type=checkbox]), textarea) {
+        display: block; box-sizing: border-box; width: 100%; min-width: 0;
+        padding: 10px 12px; margin: 0; border: 1px solid var(--border); border-radius: 10px;
+        background: var(--night-field, #f3f8fb); color: var(--text);
+        font-family: inherit; font-size: 15px; font-weight: 400; line-height: 1.5;
+        &:focus { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent); outline-offset: 1px; }
+    }
+    textarea { resize: vertical; min-height: 90px; }
+    .note-count { justify-self: end; color: var(--text-secondary); font-size: 12px; font-weight: 400; }
+    .over-limit { color: var(--danger); }
+}
+.dialog-actions {
+    display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap;
+    gap: 10px; padding-top: 14px; border-top: 1px solid var(--border);
+}
+.dialog-actions button, .action-dialog .dialog-inline button {
+    width: auto; min-height: 42px; padding: 0 13px; margin: 0; border-radius: 10px;
+    background: var(--night-field, #f3f8fb); border: 1px solid var(--border);
+    color: var(--night-secondary, #38576e); font: inherit; font-weight: 600; box-shadow: none;
+    &:enabled:hover { border-color: currentColor; }
+    &:disabled { opacity: .55; cursor: default; }
+    &.dialog-danger {
+        color: var(--danger); background: var(--night-danger-bg, #fff1f3);
+        border-color: color-mix(in srgb, currentColor 35%, transparent);
+        &:enabled:hover { color: white; background: #b52b42; }
     }
 }

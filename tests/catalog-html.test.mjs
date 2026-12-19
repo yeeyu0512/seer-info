@@ -51,6 +51,11 @@ for (const [file, page] of files) {
         const activeHtml = preview ? html.replace(preview[0], '') : html;
         const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
         assert.equal(new Set(ids).size, ids.length);
+        if (page === 'admin') {
+            assert.ok(ids.includes('admin-workspace'));
+            assert.ok(!ids.includes('staff-login-trigger'));
+            return;
+        }
         if (page === 'effect-redirect') {
             assert.ok(html.includes('location.replace("./effect.html" + location.search + location.hash)'));
             assert.equal(ids.length, 0);

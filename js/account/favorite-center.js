@@ -1,6 +1,8 @@
+import { createSelectionToolbar } from "../shared/selection-toolbar.js";
 import { closeDialog } from "../shared/dialog-motion.js";
 import { favorites, types } from "./favorites.js";
-import { element, button, modal, login } from "./favorite-ui.js";
+import { element, button, actions, confirmActions } from "../shared/action-dialog.js";
+import { modal, login } from "./favorite-ui.js";
 import { fetchSeerJson } from "../shared/http.js";
 import { loadChineseConverters } from "../shared/chinese.js";
 import { getSharedLookupRepository } from "../lookup/repository.js";
@@ -110,12 +112,13 @@ function edit(folder) {
     input.value = favorites.state.folders.get(folder) || "";
     const save = () => run(folder ? "rename" : "create", { folder, name: input.value });
     input.onkeydown = e => { if (!e.isComposing && e.key === "Enter") save(); };
-    body.append(input, button(folder ? "儲存名稱" : "建立收藏夾", save));
-    if (folder) body.append(button("刪除收藏夾", () => {
+    const bar = actions(button(folder ? "儲存名稱" : "建立收藏夾", save, "dialog-primary"));
+    body.append(input, bar);
+    if (folder) bar.append(button("刪除收藏夾", () => {
         const confirm = modal("刪除收藏夾");
         confirm.body.append(element("p", "刪除「" + favorites.state.folders.get(folder) + "」後，原收藏仍會保留。"),
-            button("取消", confirm.close), button("確認刪除", () => confirm.run("delete", { folder }), "fav-danger"));
-    }, "fav-danger"));
+            confirmActions(button("取消", confirm.close), button("確認刪除", () => confirm.run("delete", { folder }), "fav-danger")));
+    }, "fav-danger dialog-danger"));
     input.select();
 }
 
@@ -123,6 +126,7 @@ function manage(keys, submit, name) {
     const { body, run, close } = modal(name || "加入收藏夾");
     const chosen = new Set();
     const save = button("確認加入", () => submit("add", keys, [...chosen], { body, close }));
+    save.className = "dialog-primary";
     save.disabled = true;
     body.append(element("strong", "將 " + keys.length + " 項加入收藏夾（可複選）"));
     function choice(folder, title) {
@@ -140,7 +144,7 @@ function manage(keys, submit, name) {
     }
     for (const [folder, title] of favorites.state.folders) body.append(choice(folder, title));
     if (favorites.state.folders.size < 10) {
-        const row = element("div", "", "fav-create");
+        const row = element("div", "", "fav-create dialog-inline");
         const input = element("input");
         input.placeholder = "新增收藏夾";
         input.setAttribute("aria-label", input.placeholder);
@@ -162,14 +166,15 @@ function manage(keys, submit, name) {
         row.append(input, button("新增", create));
         body.append(row);
     }
-    body.append(save);
-    if (name) body.append(button("取消收藏", () => confirmRemoval(keys, submit), "fav-danger"));
+    const bar = actions(save);
+    body.append(bar);
+    if (name) bar.prepend(button("取消收藏", () => confirmRemoval(keys, submit), "fav-danger dialog-danger"));
 }
 
 function confirmRemoval(keys, submit) {
     const dialog = modal("取消收藏");
     dialog.body.append(element("p", "確定取消 " + keys.length + " 項收藏？這些項目也會從所有收藏夾移除。"),
-        button("保留", dialog.close), button("確認取消收藏", () => submit("unfavorite", keys, [], dialog), "fav-danger"));
+        confirmActions(button("保留", dialog.close), button("確認取消收藏", () => submit("unfavorite", keys, [], dialog), "fav-danger")));
 }
 
 export function initFavorites(petActions) {
@@ -179,37 +184,19 @@ export function initFavorites(petActions) {
     let type = "", skins = [], updateGallery;
 
     const selected = new Set();
-    const bar = element("div", "", "fav-batch"), count = element("strong");
-    count.setAttribute("aria-live", "polite");
-    const all = button("全選", () => {
-        const allChecked = selected.size === grid.children.length;
-        selected.clear();
-        if (!allChecked) for (const row of grid.children) selected.add(row.dataset.key);
-        syncSelection();
-    });
-    const clear = button("清除選取", () => {
-        selected.clear();
-        syncSelection();
-        all.focus();
-    });
     const assign = button("加入收藏夾", () => manage([...selected], submit));
-    const cancel = button("取消收藏", () => confirmRemoval([...selected], submit), "fav-danger");
+    const cancel = button("取消收藏", () => confirmRemoval([...selected], submit), "dialog-danger");
     const detach = button("從此收藏夾移除", () => submit("remove", [...selected], [folder]));
-    bar.append(all, count, clear, assign, detach, cancel);
-    find(".fav-tools").append(bar);
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("viewBox", "0 0 24 24");
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = folderPath;
+    assign.prepend(icon);
+    const { all, sync } = createSelectionToolbar(grid, selected, item => item.dataset.key, [assign, detach, cancel]);
 
     function syncSelection() {
-        const { busy, status } = favorites.state;
-        const active = selected.size > 0;
-        bar.hidden = status !== "ready";
-        bar.classList.toggle("active", active);
-        count.textContent = "已選取 " + selected.size + " 項";
-        all.textContent = active && selected.size === grid.children.length ? "取消全選" : "全選";
-        for (const control of bar.children) {
-            control.hidden = control !== all && (!active || control === detach && !folder);
-            if (control !== count) control.disabled = busy || !grid.children.length;
-        }
-        for (const row of grid.children) row.lastElementChild.checked = selected.has(row.dataset.key);
+        detach.hidden = !folder;
+        sync(favorites.state.busy);
     }
 
     async function submit(action, keys, destinations, dialog) {

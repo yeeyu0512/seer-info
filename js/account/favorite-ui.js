@@ -1,38 +1,13 @@
-import { enableDialogBackdropClose } from "../shared/dialog-backdrop.js";
 import { requireMember } from "./member-access.js";
 import { toast } from "../shared/toast.js";
 import { favorites, types } from "./favorites.js";
-import { openDialog, closeDialog } from "../shared/dialog-motion.js";
+import { closeDialog } from "../shared/dialog-motion.js";
 
-export function element(tag, text, className) {
-    const node = document.createElement(tag);
-    if (text) node.textContent = text;
-    if (className) node.className = className;
-    return node;
-}
-export function button(text, action, style) {
-    const node = element("button", text, style);
-    node.type = "button";
-    node.onclick = action;
-    return node;
-}
+import { element, button, showActionDialog, confirmActions } from "../shared/action-dialog.js";
 
-let dialog, owner;
+let owner;
 export function modal(title) {
-    if (!dialog) {
-        dialog = element("dialog", "", "changelog-dialog");
-        dialog.id = "favorite-dialog";
-        dialog.setAttribute("aria-labelledby", "favorite-title");
-        document.body.append(dialog);
-        enableDialogBackdropClose(dialog);
-        dialog.onclose = () => { if (!dialog.open) dialog.replaceChildren(); };
-    }
-    dialog.innerHTML = '<div class="changelog-dialog-header"><h2 id="favorite-title"></h2><button class="security-close" aria-label="關閉">×</button></div><div class="changelog-dialog-body"><fieldset></fieldset><p role="status"></p></div>';
-    dialog.querySelector("h2").textContent = title;
-    dialog.querySelector(".changelog-dialog-body").scrollTop = 0;
-    const close = () => closeDialog(dialog);
-    dialog.querySelector("button").onclick = close;
-    const body = dialog.querySelector("fieldset"), status = dialog.querySelector("p");
+    const { body, close, status } = showActionDialog("favorite-dialog", title);
     const run = async (action, args, stay = false) => {
         if (favorites.state.busy) return;
         body.disabled = true;
@@ -42,8 +17,6 @@ export function modal(title) {
         status.textContent = error || "";
         if (!error && !stay) close();
     };
-    openDialog(dialog);
-    dialog.querySelector("button").focus();
     return { body, close, run };
 }
 
@@ -52,7 +25,7 @@ export async function removeFavorite(key, label) {
     if (count) {
         const { body, run, close } = modal("取消收藏");
         body.append(element("p", label + " 將同時從 " + count + " 個收藏夾移除。"),
-            button("保留", close), button("確認取消收藏", () => run("favorite", { key, confirmed: true }), "fav-danger"));
+            confirmActions(button("保留", close), button("確認取消收藏", () => run("favorite", { key, confirmed: true }), "fav-danger")));
         return;
     }
     await favorites.change("favorite", { key });
@@ -70,6 +43,7 @@ function syncHeart(node, state) {
 
 if (typeof document !== "undefined") {
     favorites.subscribe(state => {
+        const dialog = document.getElementById("favorite-dialog");
         if (owner !== state.user && dialog?.open) {
             dialog.replaceChildren();
             closeDialog(dialog);

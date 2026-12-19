@@ -1,10 +1,11 @@
+import { trainingResources } from "./training/resources.js";
+import { buildDialogs, initBuildDialogs } from "./training/build-dialogs.js";
 import { hasAdvanceStats } from "./data/pet-advance.js";
 import { createTrainingPetEntry } from "./training/pet-entry.js";
-import {getSharedLookupRepository} from "./lookup/repository.js";
 import { createArtworkProgress } from "./shared/art-progress.js";
 import { openDialog, closeDialog } from "./shared/dialog-motion.js";
 import { enableDialogBackdropClose } from "./shared/dialog-backdrop.js";
-import { createShareUrl, resolveShareConfig, createShareRestorer } from "./training/share-config.js";
+import { validateShareConfig, createShareUrl, resolveShareConfig, createShareRestorer } from "./training/share-config.js";
 import {trainingDescription as description, trainingSource} from "./training/model.js";
 import { fillLearningEffort } from "./training/learning-effort.js";
 import {initTrainingSearchPickers} from "./training/search-picker.js";
@@ -17,16 +18,14 @@ import { TRAINING_STATS as STATS } from "./seer-training-core.js";
 import { initTrainingSelectors, skinImageId } from "./seer-training-selectors.js";
 import { initTrainingExportPreview } from "./training/export-preview.js";
 import { initTrainingPetPicker } from "./training/pet-picker.js";
-import { createTrainingImages } from "./training/images.js";
 import { initEquipmentPresets } from "./training/equipment-presets.js";
-import { createSuitEyeDetector } from "./training/suit-equipment.js";
 
 const API = "https://api.seerapi.com/v1/";
 
 export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChinese: traditional, convertToSimplifiedChinese: simplified }) {
-    const selected = new Map(), cache = new Map();
+    const selected = new Map();
     let natures = [], naturePending, advancedStats = null, petVersion = 0, resultMode = "PVP", selectedSkin = null;
-    root.innerHTML = trainingTemplate();
+    root.innerHTML = trainingTemplate() + buildDialogs;
     const query = selector => root.querySelector(selector);
     const placeholderLabel = query('[data-art-placeholder] p');
     const emptyPetLabel = placeholderLabel.textContent;
@@ -66,9 +65,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     const vector = element => Object.fromEntries([...element.querySelectorAll("[data-stat]")].map(input => [input.dataset.stat, input.value === "" ? NaN : Number(input.value)]));
     const name = record => traditional(record.name);
     const source = (record, kind) => trainingSource(record, kind, name);
-    const repository = getSharedLookupRepository({fetchSeerJson,convertToTraditionalChinese:traditional,convertToSimplifiedChinese:simplified});
-    const images = createTrainingImages({fetchCached, simplified, getSnapshot:repository.getPetCatalogSnapshot});
-    const suitHasEye = createSuitEyeDetector(fetchCached);
+    const {repository, images, fetchCached, suitHasEye} = trainingResources({fetchSeerJson, convertToTraditionalChinese:traditional, convertToSimplifiedChinese:simplified});
     let eyeState = "free", suitEyeVersion = 0, restoring = false;
     async function updateSuitEye(suit) {
         const request = ++suitEyeVersion; eyeState = "pending";
@@ -101,12 +98,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         query("[data-appearance-name]").textContent = selectedSkin ? name(selectedSkin) : "原始外觀";
         images.set(query(".training-pet img"),appearance);
     }
-    async function fetchCached(url) {
-        if (!cache.has(url)) cache.set(url, fetchSeerJson(url, {signal: AbortSignal.timeout(20000)}).catch(error => { cache.delete(url); throw error; }));
-        return cache.get(url);
-    }
-    
-    
+
     function activeRace() {
         return query("[data-race-mode]").value === "advance" && advancedStats ? advancedStats : selected.get("pet")?.base_stats;
     }
@@ -157,7 +149,9 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
             query("[data-race-retry]").hidden = false;
         }
     }
-    const {recalculate} = createTrainingResultView({query, vector, selected, name, source, description, activeRace, getNatures:() => natures, getAdvancedStats:() => advancedStats, getResultMode:() => resultMode,getEyeState:() => eyeState});
+    let builds;
+    function recalculate() { calculate(); builds?.refresh(); }
+    const {recalculate: calculate} = createTrainingResultView({query, vector, selected, name, source, description, activeRace, getNatures:() => natures, getAdvancedStats:() => advancedStats, getResultMode:() => resultMode,getEyeState:() => eyeState});
     function choose(id, record, { restored = false } = {}) {
         selected.set(id, record);
         if (id === "pet") {
@@ -188,7 +182,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     query("[data-pet-select]").addEventListener("click",openPet);
     query("[data-pet-dialog-close]").addEventListener("click",() => closeDialog(petDialog));
     petDialog.addEventListener("close",() => { const target = petInvoker?.hidden ? query("[data-pet-select]") : petInvoker; target?.focus({preventScroll:true}); });
-    const choiceWindows = initTrainingSelectors(root,{fetchJson:fetchCached,fetchSkins:repository.fetchSeerSkinCatalog,traditional,simplified,getPet:() => selected.get("pet"),getSkin:() => selectedSkin,onSuit:record => choose("suit",record),onSkin:skin => { selectedSkin = skin; updateAppearance(); },images});
+    const choiceWindows = initTrainingSelectors(root,{fetchJson:fetchCached,fetchSkins:repository.fetchSeerSkinCatalog,traditional,simplified,getPet:() => selected.get("pet"),getSkin:() => selectedSkin,onSuit:record => choose("suit",record),onSkin:skin => { selectedSkin = skin; updateAppearance(); builds?.refresh(); },images});
     query("[data-suit-select]").addEventListener("click",event => choiceWindows.open("suit",event.currentTarget));
     query("[data-skin-select]").addEventListener("click",event => choiceWindows.open("skin",event.currentTarget));
     query("[data-suit-remove]").addEventListener("click",() => { selected.delete("suit"); suitEyeVersion++; eyeState = "free"; equipmentPickers.setAvailability("eye",true,""); query("[data-suit-select]").textContent = "選擇套裝 ›"; query("[data-suit-remove]").hidden = true; query('[data-effect="suit"]').textContent = ""; recalculate(); });
@@ -289,37 +283,50 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         status.textContent = message;
         status.hidden = false;
     };
+    function paint(config, records, validate) {
+        selected.clear(); suitEyeVersion++; petVersion++;
+        eyeState = "free"; equipmentPickers.setAvailability("eye",true,"");
+        query("[data-suit-select]").textContent = "選擇套裝 ›"; query("[data-suit-remove]").hidden = true;
+        for (const kind of ["suit","eye","title"]) { query(`[data-effect="${kind}"]`).textContent = ""; equipmentPickers.sync(kind); }
+        for (let i=0;i<3;i++) renderMintSlot(i);
+        if (records.pet) choose("pet",records.pet,{restored:true}); else clearPet();
+        advancedStats = records.advance?.base_stats || null;
+        selectedSkin = records.skin; if (records.pet) updateAppearance();
+        for (const kind of ["suit","title"]) if (records[kind]) choose(kind,records[kind],{restored:true});
+        eyeState = records.includedEye ? "included" : "free";
+        equipmentPickers.setAvailability("eye",!records.includedEye,records.includedEye ? "套裝已包含目鏡，無法另外裝備目鏡。" : "");
+        if (records.eye) choose("eye",records.eye);
+        records.mint.forEach((record,i) => { if (record) choose(`mint${i}`,record); });
+        for (const [field,selector] of [["ev","[data-ev]"],["team","[data-extra]"]])
+            for (const [key] of STATS) query(`${selector} [data-stat="${key}"]`).value = config[field][key];
+        query("[data-iv]").value = config.iv; query("[data-hp-training]").value = config.hp;
+        query("[data-year-bonus]").checked = config.year;
+        query("[data-nature]").value = config.nature; query("[data-nature]").dispatchEvent(new Event("change"));
+        query("[data-race-mode]").value = config.awakened ? "advance" : "normal";
+        renderRace(); query(`[data-result-mode="${config.mode}"]`).click(); recalculate();
+        if (validate && query("[data-error]").textContent) throw new Error(query("[data-error]").textContent);
+    }
     const restorer = createShareRestorer({
         resolve: async config => { await load(); if (!natures.some(item => item.id === config.nature)) throw new Error("個性資料載入失敗或不存在。"); return resolveShareConfig(config,{fetchCached,suitHasEye,repository,natures}); },
         onStatus: feedback,
-        apply: async (config,records,active) => {
+        apply: (config,records) => {
             restoring = true;
             try {
                 // Close pending picker requests before replacing the current selections.
                 for (const dialog of root.querySelectorAll("dialog[open]")) closeDialog(dialog);
-                selected.clear(); suitEyeVersion++; petVersion++;
-                eyeState = "free"; equipmentPickers.setAvailability("eye",true,"");
-                query("[data-suit-select]").textContent = "選擇套裝 ›"; query("[data-suit-remove]").hidden = true;
-                for (const kind of ["suit","eye","title"]) { query(`[data-effect="${kind}"]`).textContent = ""; equipmentPickers.sync(kind); }
-                for (let i=0;i<3;i++) renderMintSlot(i);
-                choose("pet",records.pet,{restored:true});
-                advancedStats = records.advance?.base_stats || null;
-                selectedSkin = records.skin; updateAppearance();
-                for (const kind of ["suit","title"]) if (records[kind]) choose(kind,records[kind],{restored:true});
-                eyeState = records.includedEye ? "included" : "free";
-                equipmentPickers.setAvailability("eye",!records.includedEye,records.includedEye ? "套裝已包含目鏡，無法另外裝備目鏡。" : "");
-                if (!active()) return;
-                if (eyeState === "unknown") throw new Error("套裝部件尚未確認，請重試。");
-                if (records.eye) choose("eye",records.eye);
-                records.mint.forEach((record,i) => { if (record) choose(`mint${i}`,record); });
-                for (const [field,selector] of [["ev","[data-ev]"],["team","[data-extra]"]])
-                    for (const [key] of STATS) query(`${selector} [data-stat="${key}"]`).value = config[field][key];
-                query("[data-iv]").value = config.iv; query("[data-hp-training]").value = config.hp;
-                query("[data-year-bonus]").checked = config.year;
-                query("[data-nature]").value = config.nature; query("[data-nature]").dispatchEvent(new Event("change"));
-                query("[data-race-mode]").value = config.awakened ? "advance" : "normal";
-                renderRace(); query(`[data-result-mode="${config.mode}"]`).click(); recalculate();
-                if (query("[data-error]").textContent) throw new Error(query("[data-error]").textContent);
+                const previous = capture(), offense = autoOffense, eye = eyeState;
+                const recordsBefore = {
+                    pet: selected.get("pet"), skin: selectedSkin, advance: { base_stats: advancedStats },
+                    suit: selected.get("suit"), title: selected.get("title"), eye: selected.get("eye"),
+                    includedEye: eyeState === "included", mint: [0,1,2].map(i => selected.get("mint" + i))
+                };
+                try { paint(config, records, true); }
+                catch (error) {
+                    paint(previous, recordsBefore, false);
+                    autoOffense = offense;
+                    eyeState = eye;
+                    throw error;
+                }
             } finally { restoring = false; }
         }
     });
@@ -331,22 +338,50 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     function cancelRestore() { petEntry.cancel(); restorer.cancel(); }
     // User edits supersede pending URL presets, including selections in dialogs.
     for (const type of ["input", "change", "click"]) {
-        root.addEventListener(type, event => { if (!restoring && event.isTrusted) cancelRestore(); }, true);
+        root.addEventListener(type, event => { if (!restoring && event.isTrusted && !event.target.closest(".build-dialog, [data-save-build], [data-load-build]")) cancelRestore(); }, true);
     }
+    function capture() {
+        const id = kind => selected.get(kind)?.id ?? null;
+        return {
+            v: 1, pet: id("pet"), skin: selectedSkin?.id ?? null,
+            nature: Number(query("[data-nature]").value), iv: query("[data-iv]").valueAsNumber,
+            ev: vector(query("[data-ev]")), team: vector(query("[data-extra]")),
+            hp: query("[data-hp-training]").valueAsNumber, year: query("[data-year-bonus]").checked,
+            mint: [0,1,2].map(i => id(`mint${i}`)), suit: id("suit"), eye: id("eye"), title: id("title"),
+            mode: resultMode, awakened: query("[data-race-mode]").value === "advance"
+        };
+    }
+    function read() {
+        recalculate();
+        if (restoring || restorer.pending || petEntry.pending || !natures.length ||
+            (selected.get("pet")?.advance?.id != null && !advancedStats) || ["pending","unknown"].includes(eyeState))
+            throw new Error("資料檢查中，請稍後再試。");
+        if (!selected.has("pet")) throw new Error("請先選擇精靈。");
+        if (query("[data-error]").textContent) throw new Error(query("[data-error]").textContent);
+        return validateShareConfig(capture());
+    }
+    const defaults = capture();
+    builds = initBuildDialogs({
+        query, read, capture, repository, images, name, selected, cancel: cancelRestore,
+        restore: (config, active) => {
+            petEntry.cancel();
+            return restorer.restore(config, () => {}, active);
+        },
+        reset: () => {
+            for (const dialog of root.querySelectorAll("dialog[open]")) closeDialog(dialog);
+            paint(defaults, { mint: [] }, false);
+        }
+    });
     query("[data-share-config]").addEventListener("click",async () => {
         try {
-            recalculate();
-            if (restoring || (selected.get("pet")?.advance?.id != null && !advancedStats) || ["pending","unknown"].includes(eyeState)) throw new Error("資料仍在載入或檢查中，請完成後再分享。");
-            if (!selected.has("pet") || query("[data-error]").textContent) throw new Error(query("[data-error]").textContent || "請先選擇精靈並完成有效配置。");
-            const id = kind => selected.get(kind)?.id ?? null;
-            const url = createShareUrl(window.location.href,{v:1,pet:id("pet"),skin:selectedSkin?.id ?? null,nature:Number(query("[data-nature]").value),iv:Number(query("[data-iv]").value),ev:vector(query("[data-ev]")),team:vector(query("[data-extra]")),hp:Number(query("[data-hp-training]").value),year:query("[data-year-bonus]").checked,mint:[0,1,2].map(i => id(`mint${i}`)),suit:id("suit"),eye:id("eye"),title:id("title"),mode:resultMode,awakened:query("[data-race-mode]").value === "advance"});
+            const url = createShareUrl(window.location.href, read());
             await navigator.clipboard.writeText(url); feedback("分享連結已複製到剪貼簿。");
         } catch(error) { feedback(`無法分享配置：${error.message}`); }
     });
     root.querySelectorAll("dialog").forEach(enableDialogBackdropClose);
     return {
         load,
-        restoreBuild: encoded => { petEntry.cancel(); return restorer.restore(encoded); },
+        restoreBuild: encoded => { petEntry.cancel(); return restorer.restore(encoded).then(result => { if (result === "success") builds.forget(); return result; }); },
         restorePet: id => { restorer.cancel(); return petEntry.restore(id); },
         cancelRestore
     };

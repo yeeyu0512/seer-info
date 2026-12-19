@@ -84,29 +84,36 @@ export async function resolveShareConfig(config,{fetchCached,suitHasEye,reposito
     if (config.year) sources.push({stats:Object.fromEntries(keys.map(key => [key,10])),modes:["PVE","PVP"]});
     for (const source of sources) if (!source.stats || keys.some(key => !Number.isInteger(source.stats[key]) || source.stats[key] < 0 || source.stats[key] > 9999)) fail("加成能力值需為 0～9999 的整數。");
     const eligible = !suit?.bonus?.effective_pets?.length || suit.bonus.effective_pets.some(item => Number(item.id ?? item) === pet.id);
-    calculateTraining({race:config.awakened ? advance.base_stats : pet.base_stats,ev:config.ev,iv:config.iv,nature:nature.attributes || {},sources,suit:suit?.bonus?.attribute && eligible ? {stats:suit.bonus.attribute,modes:trainingModes(suit,trainingDescription(suit,"suit"))} : null,hpTraining:config.hp});
-    return {pet,skin,nature,suit,eye,title,mint,advance,includedEye};
+    const stats = calculateTraining({race:config.awakened ? advance.base_stats : pet.base_stats,ev:config.ev,iv:config.iv,nature:nature.attributes || {},sources,suit:suit?.bonus?.attribute && eligible ? {stats:suit.bonus.attribute,modes:trainingModes(suit,trainingDescription(suit,"suit"))} : null,hpTraining:config.hp});
+    return {pet,skin,nature,suit,eye,title,mint,advance,includedEye,stats};
 }
 
 export function createShareRestorer({resolve,apply,onStatus}) {
-    let version = 0, pending = false;
+    let version = 0, pending = false, notify = onStatus;
     return {
+        get pending() { return pending; },
         cancel() {
             version++;
-            if (pending) onStatus("已停止還原分享配置。", "cancelled");
+            if (pending) notify("已停止還原分享配置。", "cancelled");
             pending = false;
         },
-        async restore(encoded) {
+        async restore(input, status = onStatus, active = () => true) {
             const request = ++version;
+            notify = status;
             pending = true;
-            onStatus("正在還原分享配置…", "loading");
+            status("正在還原分享配置…", "loading");
             try {
-                const config = decodeShareConfig(encoded), records = await resolve(config);
-                if (request !== version) return;
+                const config = typeof input === "string" ? decodeShareConfig(input) : validateShareConfig(input);
+                const records = await resolve(config);
+                if (request !== version || !active()) return "cancelled";
                 await apply(config,records,() => request === version);
-                if (request === version) onStatus("分享配置已還原，可以繼續修改。", "success");
+                if (request !== version) return "cancelled";
+                status("分享配置已還原，可以繼續修改。", "success");
+                return "success";
             } catch(error) {
-                if (request === version) onStatus(`分享配置還原失敗：${error.message}`, "error");
+                if (request !== version) return "cancelled";
+                status(`分享配置還原失敗：${error.message}`, "error");
+                return "error";
             } finally {
                 if (request === version) pending = false;
             }

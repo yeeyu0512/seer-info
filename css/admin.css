@@ -92,21 +92,6 @@ body.admin-console {
             background: var(--night-accent-bg, #e2f6f8);
             color: var(--night-accent, #006273);
         }
-        .admin-nav-menu {
-            background: var(--night-panel, white);
-            border-color: var(--border);
-            box-shadow: 0 8px 24px #07132126;
-        }
-        #logout-button {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 7px;
-            border: none;
-            border-radius: 7px;
-            margin: 0;
-            &:not(:hover) { background: transparent; }
-        }
     }
     .main-tab:not(.is-active) { background: transparent; color: var(--text-secondary); }
     .secondary-button, .competitive-pool-type-tab:not(.is-active) { background: var(--night-field, #eef5f9); color: var(--night-secondary, #284e66); border-color: var(--border); }
@@ -119,8 +104,8 @@ body.admin-console {
     .admin-login-form button[type="submit"]:hover:not(:disabled) {
         background: var(--primary); color: white; border-color: var(--night-edge, #70c3cd);
     }
-    .danger-button, #logout-button { background: var(--night-danger-bg, #fff3f4); border-color: var(--night-edge, #f7d9de); color: var(--danger); }
-    :is(.danger-button,#logout-button):hover:not(:disabled) { color: var(--night-danger, #b32439); background: var(--night-danger-bg, #ffe6ea); border-color: var(--night-edge, #f5b1bd); }
+    .danger-button { background: var(--night-danger-bg, #fff3f4); border-color: var(--night-edge, #f7d9de); color: var(--danger); }
+    .danger-button:hover:not(:disabled) { color: var(--night-danger, #b32439); background: var(--night-danger-bg, #ffe6ea); border-color: var(--night-edge, #f5b1bd); }
     #close-competitive-pool-preview-button { color: white; background: #ce4052; }
     #close-competitive-pool-preview-button:hover { background: #bf253b; color: white; border-color: transparent; }
     #close-competitive-pool-preview-button { width: 36px; min-height: 36px; padding: 0; font-size: 22px; }

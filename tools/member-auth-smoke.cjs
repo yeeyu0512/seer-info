@@ -217,6 +217,16 @@ const { mockProfiles, exerciseProfile } = require('./member-profile-smoke.cjs');
             await page.click('#admin-link');
             await page.waitForSelector('#admin-workspace');
             await page.click(avatar);
+            await page.waitForSelector('#admin-tools[open] #favorites-link');
+            assert.equal(await page.isVisible('#admin-link'), false);
+            for (const id of ['favorites-link', 'builds-link', 'profile-settings', 'security-settings', 'logout-button']) {
+                assert.ok(await page.isVisible('#' + id), id);
+            }
+            await page.click('#security-settings');
+            await page.waitForSelector('#account-security[open]');
+            await page.keyboard.press('Escape');
+            await page.waitForSelector('#account-security', { state: 'hidden' });
+            await page.click(avatar);
             await page.click('#profile-settings');
             await page.waitForSelector('#member-profile input[name=nickname]');
             assert.equal(await page.inputValue('#member-profile input[name=nickname]'), '新手賽爾');

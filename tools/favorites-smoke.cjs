@@ -90,14 +90,23 @@ const path = require("node:path");
         await visible('nav button[title="改名"]');
         await click("#fav-edit");
         await click("#favorite-dialog .fav-danger");
+        assert.ok(await page.locator("#favorite-dialog .dialog-actions").evaluate(bar => {
+            const [cancel, confirm] = bar.children;
+            return document.activeElement === cancel && cancel.offsetTop === confirm.offsetTop
+                && confirm.offsetLeft > cancel.offsetLeft && confirm.offsetWidth < bar.clientWidth;
+        }));
         await click("#favorite-dialog .fav-danger");
         await visible('#favorites-section h2:text-is("全部收藏")');
         const box = id => ".fav-item:has(" + card(id) + ") .fav-check";
-        const batch = text => '.fav-batch button:text-is("' + text + '")';
+        const batch = text => text === "全選" ? ".selection-toolbar input" : '.selection-toolbar button:text-is("' + text + '")';
         const checked = () => page.locator(".fav-check:checked").count();
         const before = await page.locator(card(4677)).boundingBox();
         await page.locator(box(4677)).press("Space");
         assert.equal(await checked(), 1);
+        assert.ok(await page.locator(batch("全選")).evaluate(box => box.indeterminate));
+        await page.getByRole("button", { name: "清除選取" }).click();
+        assert.equal(await checked(), 0);
+        await page.locator(box(4677)).press("Space");
         assert.deepEqual(await page.locator(card(4677)).boundingBox(), before);
         await click(card(4677));
         await visible("#seer-pet-info-modal");
@@ -105,6 +114,13 @@ const path = require("node:path");
         assert.equal(await checked(), 1);
         await click(box(999999));
         await click(".fav-mode button:last-child");
+        assert.ok(await page.evaluate(() => {
+            const center = selector => {
+                const rect = document.querySelector(selector).getBoundingClientRect();
+                return rect.left + rect.width / 2;
+            };
+            return Math.abs(center(".selection-toolbar input") - center(".fav-check")) < 0.1;
+        }));
         await page.selectOption("#fav-sort", "id", { force: true });
         assert.equal(await checked(), 2);
         await click(batch("加入收藏夾"));
@@ -168,7 +184,7 @@ const path = require("node:path");
             await click(batch("全選"));
             await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
             const layout = await page.evaluate(() => {
-                const bar = document.querySelector(".fav-batch").getBoundingClientRect();
+                const bar = document.querySelector(".selection-actions").getBoundingClientRect();
                 const last = document.querySelector(".fav-item:last-child").getBoundingClientRect();
                 const box = document.querySelector(".fav-check");
                 return [document.documentElement.scrollWidth <= innerWidth,
@@ -176,7 +192,7 @@ const path = require("node:path");
                     getComputedStyle(box, "::before").borderRadius, getComputedStyle(box, "::after").borderRightColor];
             });
             assert.deepEqual(layout, [true, true, "50%", "rgb(255, 255, 255)"]);
-            await click(batch("清除選取"));
+            await click(batch("全選"));
         }
         await click(box(898));
         await click(".fav-mode button:last-child");
@@ -185,9 +201,9 @@ const path = require("node:path");
         await page.fill(".fav-search input", "89");
         await click(batch("全選"));
         assert.equal(await checked(), 3);
-        assert.equal(await page.locator(".fav-batch").evaluate(el => getComputedStyle(el).position), "fixed");
+        assert.equal(await page.locator(".selection-actions").evaluate(el => getComputedStyle(el).position), "fixed");
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-        await click(batch("取消全選"));
+        await click(batch("全選"));
         await click(box(898));
         await page.fill(".fav-search input", "896");
         assert.equal(await checked(), 0);
@@ -220,7 +236,7 @@ const path = require("node:path");
             await favorites.connect(supabaseClient, crypto.randomUUID());
         });
         await visible('.fav-message:has-text("尚無收藏")');
-        assert.equal(await page.locator(".fav-batch.active").count(), 0);
+        assert.equal(await page.locator(".selection-toolbar.active").count(), 0);
         await page.locator("#skin-gallery").waitFor({ state: "hidden" });
         assert.equal(await page.locator(".fav-item").count(), 0);
         assert.equal(await page.locator(".fav-mobile option").count(), 1);

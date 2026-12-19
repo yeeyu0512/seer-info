@@ -9,6 +9,7 @@ function setup({ signedIn = false, admin = false, loadError = null } = {}) {
         getElementById(id) {
             if (!nodes.has(id)) nodes.set(id, {
                 hidden: true, value: '', textContent: '', innerHTML: '',
+                querySelector: () => ({ setAttribute() {}, removeAttribute() {} }),
                 addEventListener() {}
             });
             return nodes.get(id);
@@ -51,6 +52,10 @@ test('confirmed admins load only the configured website workspace', async () => 
         const admin = setup({ signedIn: true, admin: true });
         await admin.loadAdminPage();
         assert.deepEqual(admin.calls, ['load']);
+        assert.equal(admin.nodes.get('admin-link').hidden, true);
+        for (const id of ['favorites-link', 'builds-link', 'logout-button']) {
+            assert.equal(admin.nodes.get(id).hidden, false);
+        }
         assert.equal(admin.nodes.get('admin-workspace').hidden, false);
         assert.equal(admin.nodes.get('admin-login-panel').hidden, true);
     } finally { globalThis.document = previous; }

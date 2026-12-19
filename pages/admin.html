@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>賽爾號資訊站｜管理後台</title>
+    <link rel="icon" href="./favicon.ico?v=20261104" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128">
+    <link rel="icon" href="./assets/site/favicon-32.png?v=20261104" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="./assets/site/apple-touch-icon.png?v=20261104" sizes="180x180">
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/theme.css">
+    <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+    <link rel="stylesheet" href="./css/style.css?v=20261216_progress">
+    <link rel="stylesheet" href="./css/admin.css">
+    <link rel="stylesheet" href="./css/public-dialogs.css">
+    <link rel="stylesheet" href="./css/member-profile.css">
+</head>
+<body class="admin-console">
+    <header class="site-header">
+        <div class="header-inner">
+            <a href="./index.html" class="logo" aria-label="返回首頁">
+                <img class="logo-mark" src="./assets/site/site-icon.png?v=20261104" width="128" height="128" alt="">
+                <span>賽爾號資訊站</span>
+                <span class="console-badge">後台</span>
+            </a>
+            <nav class="main-tabs primary-main-tabs" aria-label="管理後台導覽">
+                <a class="nav-action" href="./index.html" aria-label="返回前台" title="返回前台">
+                    <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v10H15v-7H9v7H3Z"/></svg>
+                    <span>返回前台</span>
+                </a>
+                <button id="theme-toggle" type="button" title="切換至黑暗模式" aria-label="黑暗模式" aria-pressed="false">
+                    <svg class="theme-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+                    </svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20.9 13.4A9 9 0 0 1 10.6 3.1a9 9 0 1 0 10.3 10.3Z"/>
+                    </svg>
+                </button>
+{{accountMenu}}
+            </nav>
+        </div>
+    </header>
+
+    <main class="container admin-page">
+        <section id="admin-login-panel" class="panel admin-login-panel" aria-labelledby="admin-login-title" hidden>
+            <div class="admin-login-heading">
+                <div class="admin-login-emblem" aria-hidden="true">
+                    <img src="./assets/site/admin-login-artwork.png" alt="">
+                </div>
+                <div class="panel-header">
+                    <div>
+                        <span class="admin-login-kicker">站務登入</span>
+                        <h2 id="admin-login-title" class="panel-title">歡迎回來</h2>
+                        <p class="panel-description">使用既有管理員帳號登入後台。</p>
+                    </div>
+                </div>
+            </div>
+            <form id="admin-login-form" class="admin-login-form">
+                <label class="admin-login-field" for="admin-login-email">
+                    <span>Email</span>
+                    <input id="admin-login-email" type="email" autocomplete="username" placeholder="name@example.com" required>
+                </label>
+                <label class="admin-login-field" for="admin-login-password">
+                    <span>密碼</span>
+                    <input id="admin-login-password" type="password" autocomplete="current-password" placeholder="輸入管理員密碼" required>
+                </label>
+                <button id="admin-login-button" type="submit"><span>登入管理後台</span><span aria-hidden="true">→</span></button>
+                <p id="admin-login-message" class="form-message" aria-live="polite"></p>
+            </form>
+            <p class="admin-login-footnote"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 4 6v6q0 6 8 10 8-4 8-10V6zM9 12l2 2 4-4"/></svg> 僅管理員帳號可進入控制台</p>
+        </section>
+
+        <section id="admin-workspace" hidden>
+            <header class="workspace-heading">
+                <div>
+                    <h1>管理後台</h1>
+                    <p>管理遊戲內競技池與台服實裝進度。</p>
+                </div>
+                <nav class="main-tabs admin-tool-tabs" aria-label="後台管理功能" role="tablist">
+
+                    <button id="admin-competitive-pool-tab" class="main-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="admin-competitive-tools" data-admin-tab="admin-competitive-tools"><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v5a6 6 0 0 1-12 0zM6 6H2q0 6 5 6m11-6h4q0 6-5 6m-5 3v5m-4 0h8"/></svg>遊戲內競技池</button>
+                    <button id="admin-edition-settings-tab" class="main-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-edition-settings-tools" data-admin-tab="admin-edition-settings-tools"><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6h4V4zM13 14v6h4v-6z"/></svg>台服設定</button>
+                </nav>
+            </header>
+
+        <div id="admin-competitive-tools" class="admin-tool-panel" role="tabpanel" aria-labelledby="admin-competitive-pool-tab">
+        <section id="competitive-pool-admin" class="panel competitive-pool-admin">
+            <div class="pool-toolbar">
+                <div class="competitive-server-control">
+                    <label for="admin-competitive-pool-server">伺服器</label>
+                    <select id="admin-competitive-pool-server"><option value="tw">台服</option><option value="cn">陸服</option></select>
+                </div>
+                <button id="create-competitive-pool-button" class="admin-action-button" type="button"><svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></svg>新增期間</button>
+            </div>
+            <div id="competitive-pool-admin-list" class="competitive-pool-admin-list">
+                <p class="empty-state">正在載入競技池資料…</p>
+            </div>
+            <section id="competitive-pool-editor" class="competitive-pool-editor" hidden>
+                <div class="editor-divider"></div>
+                <div class="panel-header">
+                    <div>
+                        <h3 id="competitive-pool-editor-title" class="panel-title">新增競技池期間</h3>
+                        <p class="panel-description">開始與結束時間統一以 UTC+8 輸入與顯示；建立後固定所屬伺服器。</p>
+                    </div>
+                    <div class="editor-header-actions">
+                        <button id="delete-competitive-pool-button" class="danger-button admin-action-button" type="button" hidden>刪除期間</button>
+                        <button id="preview-competitive-pool-button" class="secondary-button compact-button" type="button">預覽首頁</button>
+                        <button id="cancel-competitive-pool-button" class="secondary-button compact-button" type="button">取消</button>
+                    </div>
+                </div>
+                <form id="competitive-pool-form" class="admin-form">
+                    <label>賽季名稱<input id="competitive-pool-season-name" type="text" maxlength="100" placeholder="例如：帝皇賽季" required></label>
+                    <label>第幾池<input id="competitive-pool-number" type="number" min="1" max="9999" step="1" value="1" required></label>
+                    <label class="competitive-pool-generated-title">自動標題<input id="competitive-pool-name" type="text" placeholder="填寫賽季名稱與期數後自動產生" readonly></label>
+                    <label class="pool-date-field"><span>開始時間</span><div class="pool-date-time-control"><input id="competitive-pool-start" class="pool-datetime" type="text" required><select id="competitive-pool-start-time" class="pool-time-select" aria-label="競技池開始時間"></select></div></label>
+                    <label class="pool-date-field"><span>結束時間</span><div class="pool-date-time-control"><input id="competitive-pool-end" class="pool-datetime" type="text" required><select id="competitive-pool-end-time" class="pool-time-select" aria-label="競技池結束時間"></select></div></label>
+                    <div class="form-actions"><button id="save-competitive-pool-button" class="admin-action-button" type="submit">建立期間</button></div>
+                </form>
+                <p id="competitive-pool-form-message" class="form-message" aria-live="polite"></p>
+                <section id="competitive-pool-character-manager" hidden>
+                    <div class="editor-divider"></div>
+                    <div class="panel-header competitive-pool-character-manager-header">
+                        <div>
+                            <h3 class="panel-title">設定精靈名單</h3>
+                            <p class="panel-description">名單可匯出為 CSV，包含池種、精靈 ID 與名稱。</p>
+                        </div>
+                        <button id="export-competitive-pool-csv-button" class="secondary-button compact-button" type="button" disabled>匯出競技池 CSV</button>
+                    </div>
+                    <form id="competitive-pool-character-form" class="competitive-pool-character-form">
+                        <label>精靈名稱／ID<input id="competitive-pet-id" type="search" maxlength="100" placeholder="例如：聖靈譜尼 或 5000" autocomplete="off" aria-controls="competitive-pet-search-results competitive-pet-preview" aria-describedby="competitive-pet-message" required></label>
+                        <label>池種
+                            <select id="competitive-pet-type" required>
+                                <option value="banned">禁止池（禁止攜帶）</option>
+                                <option value="restricted">限制池（最多攜帶 2 隻）</option>
+                                <option value="semi_restricted">準限制池（最多攜帶 3 隻）</option>
+                            </select>
+                        </label>
+                        <div class="competitive-pet-actions">
+                            <button id="lookup-competitive-pet-button" class="secondary-button compact-button" type="button">查詢精靈</button>
+                            <button id="add-competitive-pet-button" class="admin-action-button" type="submit" disabled>加入名單</button>
+                        </div>
+                    </form>
+                    <div id="competitive-pet-search-results" class="competitive-pet-search-results" role="group" aria-label="精靈名稱搜尋結果，請選擇精靈" hidden></div>
+                    <div id="competitive-pet-preview" class="seer-pet-preview" hidden>
+                        <img id="competitive-pet-avatar" alt="" loading="lazy">
+                        <div class="seer-pet-preview-content">
+                            <span class="seer-preview-label">SeerAPI 查詢結果</span>
+                            <strong id="competitive-pet-name"></strong>
+                            <span id="competitive-pet-id-preview" class="seer-pet-meta"></span>
+                        </div>
+                    </div>
+                    <p id="competitive-pet-message" class="form-message" aria-live="polite"></p>
+                    <form id="competitive-pool-import-form" class="character-import-form competitive-pool-import-form">
+                        <label for="competitive-pool-import-ids">批次加入精靈
+                            <span>貼上精靈 ID（可用換行、空格或逗號分隔），選擇本批池種；SeerAPI 會自動補上名稱，每批最多 100 隻。</span>
+                        </label>
+                        <select id="competitive-pool-import-type" required>
+                            <option value="banned">禁止池（禁止攜帶）</option>
+                            <option value="restricted">限制池（最多攜帶 2 隻）</option>
+                            <option value="semi_restricted">準限制池（最多攜帶 3 隻）</option>
+                        </select>
+                        <textarea id="competitive-pool-import-ids" rows="5" placeholder="例如：&#10;5001&#10;5002&#10;5003"></textarea>
+                        <div class="character-import-actions">
+                            <span id="competitive-pool-import-count">尚未輸入精靈 ID。</span>
+                            <button id="competitive-pool-import-button" class="admin-action-button" type="submit">批次加入</button>
+                        </div>
+                    </form>
+                    <div id="competitive-pool-import-progress" class="character-import-progress" hidden aria-live="polite">
+                        <div class="character-import-progress-label">
+                            <span id="competitive-pool-import-progress-text"></span>
+                            <span id="competitive-pool-import-progress-percent">0%</span>
+                        </div>
+                        <div class="character-import-progress-bar" role="progressbar" aria-label="競技池精靈匯入進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                            <span id="competitive-pool-import-progress-fill"></span>
+                        </div>
+                    </div>
+                    <p id="competitive-pool-import-message" class="form-message" aria-live="polite"></p>
+                    <div id="removal-notice" hidden>
+                        <span role="status" id="removal-status"></span>
+                        <button type="button" class="secondary-button" id="restore-removal-confirm">恢復確認</button>
+                    </div>
+                    <div id="competitive-pool-character-list" class="competitive-pool-character-list"></div>
+                </section>
+            </section>
+            </section>
+            </div>
+            <div id="admin-edition-settings-tools" class="admin-tool-panel" role="tabpanel" aria-labelledby="admin-edition-settings-tab" hidden>
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2 class="panel-title">台服進度設定</h2>
+                            <p class="panel-description">管理精靈、皮膚、刻印與套裝的台服進度及未實裝內容。</p>
+                        </div>
+                    </div>
+                    <form id="edition-seer-settings-form" class="admin-form edition-seer-settings-form">
+                        <section class="edition-progress-settings" aria-labelledby="edition-progress-title">
+                            <div class="edition-progress-copy">
+                                <h3 id="edition-progress-title">最新實裝編號</h3>
+                                <p id="edition-progress-help">台服篩選僅顯示至此進度，刻印與套裝可留空。</p>
+                            </div>
+                            <div class="edition-progress-fields" aria-describedby="edition-progress-help">
+                                <label>精靈<input id="edition-latest-pet-id" aria-label="台服最新精靈編號" type="number" min="1" step="1" inputmode="numeric" required></label>
+                                <label>皮膚<input id="edition-latest-skin-id" aria-label="台服最新皮膚編號" type="number" min="1" step="1" inputmode="numeric" required></label>
+                                <label>刻印<input id="edition-latest-mintmark-id" aria-label="台服最新刻印編號" type="number" min="1" step="1" inputmode="numeric" placeholder="未設定"></label>
+                                <label>套裝<input id="edition-latest-suit-id" aria-label="台服最新套裝編號" type="number" min="1" step="1" inputmode="numeric" placeholder="未設定"></label>
+                            </div>
+                        </section>
+                        <fieldset class="edition-exclusions" id="edition-exclusions-fields" disabled aria-describedby="edition-exclusions-help edition-exclusions-schema">
+                            <legend>台服未實裝內容排除清單</legend>
+                            <p id="edition-exclusions-help">每行填一個編號或一段範圍（含起訖），可在 # 後加上合作名稱。只在勾選台服進度時排除；留空表示不額外排除。</p>
+                            <p id="edition-exclusions-schema" role="status"></p>
+                            <div class="edition-exclusions-grid">
+                                <label>精靈排除編號<textarea id="edition-exclusions-pet" rows="5" spellcheck="false" placeholder="例：100-120 # 合作名稱&#10;150"></textarea><small data-exclusions-summary="pet" aria-live="polite"></small></label>
+                                <label>皮膚排除編號<textarea id="edition-exclusions-skin" rows="5" spellcheck="false" placeholder="例：200-210 # 合作名稱&#10;230"></textarea><small data-exclusions-summary="skin" aria-live="polite"></small></label>
+                                <label>刻印排除編號<textarea id="edition-exclusions-mintmark" rows="5" spellcheck="false" placeholder="例：41001-41020 # 合作名稱&#10;41308"></textarea><small data-exclusions-summary="mintmark" aria-live="polite"></small></label>
+                                <label>套裝排除編號<textarea id="edition-exclusions-suit" rows="5" spellcheck="false" placeholder="例：300-310 # 合作名稱&#10;320"></textarea><small data-exclusions-summary="suit" aria-live="polite"></small></label>
+                            </div>
+                            <p class="edition-exclusions-note">以上僅為格式範例，請填寫已確認未實裝的編號。精靈排除後，對應皮膚也會被台服篩選隱藏；日後實裝可刪除該行或縮小範圍。</p>
+                        </fieldset>
+                        <div class="form-actions"><button id="save-edition-seer-settings-button" class="admin-action-button" type="submit">儲存台服設定</button></div>
+                    </form>
+                    <p id="edition-seer-settings-message" class="form-message" aria-live="polite"></p>
+                </section>
+            </div>
+            </section>
+
+        <section id="access-denied" class="panel access-denied" hidden>
+            <h1>無管理權限</h1>
+            <p class="panel-description">此帳號無法存取管理面板。</p>
+            <button id="admin-switch-account-button" class="secondary-button" type="button">登出並改用管理員帳號登入</button>
+            <a class="primary-button" href="./index.html">返回首頁</a>
+        </section>
+    </main>
+
+    <div id="competitive-pool-preview-modal" class="admin-confirm-modal competitive-pool-preview-modal" hidden>
+        <section class="admin-confirm-dialog competitive-pool-preview-dialog" role="dialog" aria-modal="true" aria-labelledby="competitive-pool-preview-title">
+            <div class="competitive-pool-preview-header">
+                <div>
+                    <h2 id="competitive-pool-preview-title">競技池首頁預覽</h2>
+                    <p id="competitive-pool-preview-period"></p>
+                </div>
+                <button id="close-competitive-pool-preview-button" class="secondary-button compact-button" type="button" aria-label="關閉競技池預覽">×</button>
+            </div>
+            <div class="competitive-pool-view competitive-pool-preview-view">
+                <div id="competitive-pool-preview-tabs" class="competitive-pool-type-tabs" role="tablist" aria-label="預覽競技池種類">
+                    <button id="competitive-pool-preview-tab-banned" class="competitive-pool-type-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="competitive-pool-preview-list" data-preview-pool-type="banned">禁止池<span class="competitive-pool-type-count" data-preview-pool-count="banned">0</span></button>
+                    <button id="competitive-pool-preview-tab-restricted" class="competitive-pool-type-tab" type="button" role="tab" aria-selected="false" aria-controls="competitive-pool-preview-list" data-preview-pool-type="restricted" tabindex="-1">限制池<span class="competitive-pool-type-count" data-preview-pool-count="restricted">0</span></button>
+                    <button id="competitive-pool-preview-tab-semi-restricted" class="competitive-pool-type-tab" type="button" role="tab" aria-selected="false" aria-controls="competitive-pool-preview-list" data-preview-pool-type="semi_restricted" tabindex="-1">準限制池<span class="competitive-pool-type-count" data-preview-pool-count="semi_restricted">0</span></button>
+                </div>
+                <div id="competitive-pool-preview-list" class="competitive-pool-pet-list" role="tabpanel" aria-labelledby="competitive-pool-preview-tab-banned"></div>
+            </div>
+        </section>
+    </div>
+
+    <div id="admin-confirm-modal" class="admin-confirm-modal" hidden>
+        <section class="admin-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-message">
+            <h2 id="admin-confirm-title">請確認操作</h2>
+            <p id="admin-confirm-message"></p>
+            <label id="removal-preference" hidden>
+                <input type="checkbox" id="skip-removal-confirm">
+                一小時內移除精靈不再提示
+            </label>
+            <div class="admin-confirm-actions">
+                <button id="admin-confirm-cancel" class="secondary-button compact-button" type="button">取消</button>
+                <button id="admin-confirm-accept" class="admin-action-button" type="button">確定</button>
+            </div>
+        </section>
+    </div>
+
+    <footer class="site-footer">
+        <a class="footer-brand" href="./"><img src="./assets/site/site-icon.png?v=20261104" width="26" height="26" alt="">賽爾號資訊站</a>
+        <span class="footer-host">管理後台</span>
+        <nav aria-label="頁尾導覽">
+            <a href="./about.html">關於本站</a>
+            <a class="site-privacy-link" href="./privacy.html">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v5c0 5 3 8 8 11 5-3 8-6 8-11V6zM9 12l2 2 4-4"/></svg>隱私權政策
+            </a>
+        </nav>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/zh-tw.js"></script>
+    <script type="module" src="./js/admin-page.js"></script>
+</body>
+</html>

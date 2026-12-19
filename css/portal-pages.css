@@ -1,4 +1,4 @@
-body[data-page]:is([data-page="favorites"], [data-page="competitive"], [data-page="types"], [data-page="training"], [data-page="damage"], [data-page="changelog"], [data-page="result"], [data-page="download"], [data-page="privacy"], [data-page="about"], :has(#encyclopedia-sub-tabs:not([hidden]))) {
+body[data-page]:is([data-page="favorites"], [data-page="builds"], [data-page="competitive"], [data-page="types"], [data-page="training"], [data-page="damage"], [data-page="changelog"], [data-page="result"], [data-page="download"], [data-page="privacy"], [data-page="about"], :has(#encyclopedia-sub-tabs:not([hidden]))) {
     background: linear-gradient(#102b50a8, #24507933 100px, var(--night-page, #f5f8fb) 325px),
         url("../assets/site/background-scene-1634.png") center top / 100% 330px no-repeat,
         var(--night-page, #f5f8fb);
@@ -443,7 +443,7 @@ body[data-page]:not([data-page="home"]) {
 
 /* Floating pickers and dialogs keep their own theme. */
 @scope (main.container > .panel) to (dialog, [role="dialog"], [role="listbox"], .site-picker-options) {
-    :scope:is(#favorites-section, #seer-lookup-section, #seal-encyclopedia-section, #suit-encyclopedia-section,
+    :scope:is(#builds-section, #favorites-section, #seer-lookup-section, #seal-encyclopedia-section, #suit-encyclopedia-section,
         #abnormal-encyclopedia-section, #type-chart-section, #competitive-pool-section,
         #training-section, #damage-calculator-section, #about-section, #search-page, #effect-lookup-section) {
         color-scheme: var(--site-scheme, light);
@@ -818,7 +818,7 @@ body[data-page="competitive"] #competitive-pool-section {
     }
 }
 #member-profile > .site-picker-options,
-body[data-page="favorites"] > .site-picker-options,
+body:is([data-page="favorites"],[data-page="builds"]) > .site-picker-options,
 body[data-page="competitive"] > .site-picker-options {
     color-scheme: var(--site-scheme, light);
     background: var(--night-panel, white);
@@ -847,106 +847,6 @@ body[data-page] .primary-main-tabs > #admin-tools > summary {
     cursor: pointer;
     @media (max-width: 380px) { width: 30px; height: 30px; }
 }
-body[data-page] .site-header .primary-main-tabs #admin-tools {
-    align-self: center;
-    --staff-size: 34px;
-    @media (max-width: 380px) { --staff-size: 30px; }
-    &[open] > summary {
-        background: var(--night-accent-bg, #d5f2f4);
-        color: var(--night-accent, #006675);
-        border-color: var(--night-edge, #79c4c9);
-    }
-    @media (prefers-reduced-motion: no-preference) {
-        &::details-content {
-            transition: content-visibility 180ms allow-discrete;
-        }
-        .admin-nav-menu {
-            transform-origin: top right;
-            opacity: 0;
-            transform: translateY(-6px) scale(.97);
-            pointer-events: none;
-            transition: opacity 150ms ease, transform 180ms ease;
-        }
-        &[open] .admin-nav-menu {
-            opacity: 1;
-            transform: none;
-            pointer-events: auto;
-            @starting-style {
-                opacity: 0;
-                transform: translateY(-6px) scale(.97);
-            }
-        }
-    }
-    > summary {
-        position: relative;
-        z-index: 101;
-        display: grid;
-        place-items: center;
-        box-sizing: border-box;
-        width: var(--staff-size);
-        height: var(--staff-size);
-        &:focus-visible { outline: 2px solid #009eb1; outline-offset: 2px; }
-    }
-    .admin-nav-menu {
-        display: grid;
-        position: absolute;
-        top: calc(100% + 10px);
-        right: 0;
-        width: 172px;
-        box-sizing: border-box;
-        padding: 6px;
-        gap: 2px;
-        max-height: calc(100dvh - 88px);
-        overflow-y: auto;
-        border: 1px solid var(--night-edge, #dce7ee);
-        border-radius: 15px;
-        background: var(--night-panel, white);
-        box-shadow: 0 12px 32px #102c4933;
-        #account-role {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            margin: 0 6px 3px;
-            padding: 8px 5px 12px;
-            border-bottom: 1px solid var(--night-edge, #e1ebf0);
-            color: var(--night-ink, #193852);
-            font: 700 15px/1.5 Inter, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-            &::before {
-                content: "";
-                width: 8px;
-                height: 8px;
-                margin: 0 5px;
-                border-radius: 50%;
-                background: var(--night-accent, #008797);
-                box-shadow: 0 0 0 4px var(--night-accent-bg, #dcf5f6);
-            }
-        }
-        [hidden], #account-role:empty { display: none; }
-        :is(#staff-login-trigger, #favorites-link, #profile-settings, #security-settings, #admin-link, #logout-button):not([hidden]) {
-            display: flex;
-            align-items: center;
-            justify-content: flex-start;
-            min-height: 44px;
-            width: 100%;
-            gap: 9px;
-            font-size: 14px;
-            padding: 0 11px;
-            margin: 0;
-            border: 0;
-            border-radius: 10px;
-            svg { width: 18px; height: 18px; }
-            color: var(--night-accent, #006675);
-            background: transparent;
-            &:is(:hover, :focus-visible) { background: var(--night-accent-bg, #c9f0f3); }
-            &:focus-visible { outline: 2px solid currentColor; }
-            &#logout-button {
-                color: var(--night-danger, #b02d46);
-                &:is(:hover, :focus-visible) { background: var(--night-danger-bg, #ffdde2); }
-            }
-        }
-    }
-}
-
 #home-search-dialog {
     #home-search-scope-trigger { font-size: 13px; gap: 4px; }
     #home-search-scope-options button { padding-inline: 8px; }

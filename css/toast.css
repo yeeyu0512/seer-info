@@ -29,6 +29,8 @@
     border-radius: 12px;
     box-shadow: 0 6px 24px #102c491a, 0 2px 6px #102c490a;
     font: 600 14px/1.5 system-ui, sans-serif;
+    white-space: pre-line;
+    text-wrap: balance;
     overflow-wrap: anywhere;
     animation: toast-enter 200ms ease-out;
     transition: opacity 200ms ease, translate 200ms ease;
