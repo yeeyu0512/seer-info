@@ -6,7 +6,7 @@ import { createTrainingPetEntry } from "./training/pet-entry.js";
 import { createArtworkProgress } from "./shared/art-progress.js";
 import { openDialog, closeDialog } from "./shared/dialog-motion.js";
 import { enableDialogBackdropClose } from "./shared/dialog-backdrop.js";
-import { validateShareConfig, createShareUrl, resolveShareConfig, createShareRestorer } from "./training/share-config.js";
+import { validateShareConfig, resolveShareConfig, createShareRestorer } from "./training/share-config.js";
 import {trainingDescription as description, trainingSource} from "./training/model.js";
 import { fillLearningEffort } from "./training/learning-effort.js";
 import {initTrainingSearchPickers} from "./training/search-picker.js";
@@ -398,16 +398,26 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
             finally { restoring = false; }
         }
     });
-    query("[data-share-config]").addEventListener("click",async () => {
-        try {
-            const url = createShareUrl(window.location.href, read());
-            await navigator.clipboard.writeText(url); feedback("分享連結已複製到剪貼簿。");
-        } catch(error) { feedback(`無法分享配置：${error.message}`); }
-    });
+    query("[data-share-config]").addEventListener("click",() => builds.share(feedback));
     root.querySelectorAll("dialog").forEach(enableDialogBackdropClose);
+    function restoreBuild(input, short = false) {
+        let source;
+        const request = short ? async signal => {
+            const shared = await builds.shared(input,signal);
+            source = shared.source;
+            return shared;
+        } : input;
+        builds.cancelIncoming();
+        petEntry.cancel();
+        return restorer.restore(request).then(result => {
+            if (result === "success") builds.forget(true,source);
+            return result;
+        });
+    }
     return {
         load,
-        restoreBuild: encoded => { builds.cancelIncoming(); petEntry.cancel(); return restorer.restore(encoded).then(result => { if (result === "success") builds.forget(); return result; }); },
+        restoreShort: code => restoreBuild(code,true),
+        restoreBuild,
         restorePet: id => { builds.cancelIncoming(); restorer.cancel(); return petEntry.restore(id); },
         cancelRestore
     };

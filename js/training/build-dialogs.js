@@ -1,5 +1,7 @@
+import { button, element, actions, showActionDialog } from "../shared/action-dialog.js";
+import { createShareUrl } from "./share-config.js";
 import { appendSummary, countNote } from "./build-summary.js";
-import { trainingBuilds as store, fingerprint } from "../account/training-builds.js";
+import { trainingBuilds as store, shortUrl, restricted, fingerprint } from "../account/training-builds.js";
 import { requireMember, setMemberAccess } from "../account/member-access.js";
 import { openDialog, closeDialog, getDialogSession } from "../shared/dialog-motion.js";
 import { toast } from "../shared/toast.js";
@@ -29,6 +31,10 @@ export const buildDialogs = `
 </dialog>`;
 
 export const messages = {
+    limit_reached: "公開配置已達 20 筆。",
+    profile_required: "請先完成會員個人資料。",
+    hidden: "配置已被管理員限制分享。",
+    invalid_text: "公開名稱需為 1～30 字，心得最多 500 字。請確認文字格式。",
     limit: "已達 100 筆配置上限。\n請先刪除其他配置。",
     conflict: "其他裝置已更新此配置。\n請重新讀取或另存新配置。",
     missing: "配置已不存在或無法存取。\n已保留編輯內容。",
@@ -36,8 +42,101 @@ export const messages = {
     validation: "配置未通過伺服器驗證，尚未儲存。請檢查配置內容或稍後再試。",
     invalidConfig: "配置格式無效，請檢查後重試。",
     invalid: "名稱需為 1～30 字。\n備註最多 200 字。",
+    pending: "分享狀態待確認，請重新讀取後核對。",
     unconfirmed: "無法確認儲存結果。\n請重新讀取清單核對。"
 };
+
+export function initialAccess() {
+    const group = element("div","","initial-access");
+    group.append(element("strong","新配置分享權限"));
+    const options = actions();
+    function choose(value) {
+        group.dataset.visibility = value;
+        for (const option of options.children) option.setAttribute("aria-pressed",option.value === value);
+    }
+    for (const [value,label] of [["link","連結分享"],["private","僅限本人"]]) {
+        const option = button(label,() => choose(value));
+        option.value = value;
+        options.append(option);
+    }
+    group.append(options,element("p","連結分享讓持有連結者查看，不會發布至廣場或占用公開額度。私人備註不會公開。"));
+    choose("link");
+    return group;
+}
+
+const snapshotHint = "長網址是獨立快照，日後變更雲端權限也不會使它失效。";
+
+export function shareBuild({row,source,changed,read,feedback = message => toast(message,"success")}) {
+    const owner = store.state;
+    const share = row ? owner.shares.get(row.id) : source;
+    async function copy(item) {
+        try {
+            const url = item ? shortUrl(item) : createShareUrl(location.href,read());
+            if (!url || owner !== store.state) return;
+            await navigator.clipboard.writeText(url);
+            if (owner !== store.state) return;
+            closeDialogIfOpen();
+            feedback(!item ? "已複製快照。" + snapshotHint : item.visibility === "private" ?
+                "已複製私人短網址，僅限本人登入後開啟。" : "已複製專屬短網址。");
+        } catch { if (owner === store.state) toast("無法複製分享連結，請確認配置及剪貼簿權限。","error"); }
+    }
+    function closeDialogIfOpen() {
+        const dialog = document.getElementById("build-share-options");
+        if (dialog?.open) closeDialog(dialog);
+    }
+    if (restricted(share)) {
+        closeDialogIfOpen();
+        return toast(messages.hidden,"warning");
+    }
+    if (!row && !source) return copy();
+    if (shortUrl(share) && !changed && share.visibility !== "private") return copy(share);
+    const {body,status} = showActionDialog("build-share-options","分享配置");
+    const dialog = body.closest("dialog");
+    const clear = () => { dialog.replaceChildren(); closeDialog(dialog); };
+    owner.lifetime.signal.addEventListener("abort",clear,{once:true});
+    dialog.addEventListener("close",() => owner.lifetime.signal.removeEventListener("abort",clear),{once:true});
+    const options = actions();
+    body.append(options);
+    const retry = () => retryShares(body,status,() => shareBuild({row,source,changed,read,feedback}));
+    if (!shortUrl(share)) return retry();
+    if (changed) options.append(element("p","雲端短網址只顯示已儲存版本，不含目前未儲存的變更。"));
+    if (share.visibility === "private") {
+        options.append(element("p","私人短網址僅限本人登入後開啟。"));
+        if (row) {
+            options.append(element("p","開啟連結分享後，任何持有短網址的人都能查看雲端版本。"));
+            options.append(button("開啟連結分享並複製短網址",async () => {
+                body.disabled = true;
+                try {
+                    const result = await store.setSharing(row,"link");
+                    if (result && body.isConnected && dialog.open) await copy(result);
+                } catch (error) {
+                    if (error.kind === "pending") retry();
+                    else status.textContent = messages[error.kind] || "請稍後重試。";
+                } finally { body.disabled = false; }
+            },"dialog-primary"));
+        }
+        options.append(button("複製私人短網址",() => copy(share)));
+    } else options.append(button("分享雲端已儲存版本（短網址）",() => copy(share),"dialog-primary"));
+    options.append(element("p",snapshotHint),button(changed ? "分享目前編輯內容（長網址快照）" : "分享目前配置快照",() => copy()));
+}
+
+export function retryShares(body,status,resume) {
+    const loading = store.state.shareStatus === "loading";
+    status.textContent = loading ? "正在讀取分享資訊…" : store.state.error === "pending" ? messages.pending : "分享資訊讀取失敗，請重試。";
+    const retry = button("重新讀取分享資訊",async () => {
+        retry.disabled = true;
+        status.textContent = "正在讀取分享資訊…";
+        const ok = await store.refreshShares();
+        if (!body.isConnected || !body.closest("dialog").open) return;
+        if (ok) resume();
+        else {
+            status.textContent = "分享資訊讀取失敗，請重試。";
+            retry.disabled = false;
+        }
+    });
+    body.replaceChildren(actions(retry));
+    if (loading) retry.click();
+}
 
 export function initBuildDialogs({ query, read, capture, restore, cancel, reset, repository, images, name, selected }) {
     const save = query("[data-build-save]"), load = query("[data-build-load]");
@@ -52,29 +151,35 @@ export function initBuildDialogs({ query, read, capture, restore, cancel, reset,
     let page = 1;
     const update = query("[data-update]"), create = query("[data-create]"), latest = query("[data-latest]");
     let session = store.state, current, conflict, proceeding, restoring = false;
-    let draftOwner;
+    let draftOwner, sharedBaseline, source;
     const url = new URL(location.href);
     let incoming = url.searchParams.get("privateBuild");
     if (incoming) {
         url.searchParams.delete("privateBuild");
         history.replaceState(history.state, "", url);
-        if (url.searchParams.has("build") || url.searchParams.has("pet")) incoming = null;
+        if (url.searchParams.has("s") || url.searchParams.has("build") || url.searchParams.has("pet")) incoming = null;
     }
+    const access = initialAccess();
+    create.closest(".dialog-actions").before(access);
     const updateCount = countNote(note);
     let pets = new Map(), skins = new Map();
     const initial = fingerprint(capture());
     const dirty = () => fingerprint(capture()) !== (current ? fingerprint(current.config) : initial);
 
     function refresh() {
-        const changed = session.user && (current || selected.has("pet")) && dirty();
+        if (session.user && selected.has("pet")) draftOwner = session.user;
+        const changed = sharedBaseline ? fingerprint(capture()) !== sharedBaseline
+            : session.user && (current || selected.has("pet")) && dirty();
+        access.inert = !!session.busy;
+        access.querySelector("strong").textContent = current ? "另存新配置的權限（儲存變更時不適用）" : "新配置分享權限";
         update.hidden = !current || !!conflict;
         latest.hidden = conflict !== "conflict";
         create.classList.toggle("dialog-primary", update.hidden);
-        create.textContent = current ? "另存新配置" : "確認儲存";
+        create.textContent = sharedBaseline ? "儲存為我的配置" : current ? "另存新配置" : "確認儲存";
         const progress = restoring || session.busy === "read" ? "正在讀取配置…" : session.busy === "save" ? "正在儲存…" : "";
-        status.hidden = !progress && !current && !changed;
+        status.hidden = !progress && !current && !changed && !sharedBaseline;
         const label = current?.name || "";
-        const state = progress || (changed ? "尚未儲存" : "");
+        const state = progress || (changed ? "尚未儲存" : sharedBaseline ? "分享副本" : "");
         context.hidden = !label;
         context.textContent = label ? "目前配置" : "";
         if (buildName.textContent !== label) buildName.textContent = buildName.title = label;
@@ -88,7 +193,10 @@ export function initBuildDialogs({ query, read, capture, restore, cancel, reset,
         pager.inert = list.inert = !!session.busy || restoring;
     }
 
-    function forget() {
+    function forget(shared = false, origin) {
+        source = origin;
+        sharedBaseline = shared ? fingerprint(capture()) : null;
+        draftOwner = session.user;
         current = conflict = null;
         refresh();
     }
@@ -97,9 +205,12 @@ export function initBuildDialogs({ query, read, capture, restore, cancel, reset,
         if (next !== session) {
             // Expiry detaches the revision. Keep only the owner guard until logout or a different account.
             const clearEditor = draftOwner && (next.reason === "logout" || (next.user && next.user !== draftOwner));
-            if (clearEditor) draftOwner = null;
+            if (clearEditor) draftOwner = sharedBaseline = null;
+            else if (sharedBaseline && next.user) draftOwner = next.user;
+            source = null;
             session = next;
-            if (restoring) cancel();
+            if (restoring || clearEditor || next.reason === "logout") cancel();
+            if (next.reason === "logout") incoming = null;
             restoring = false;
             current = conflict = proceeding = null;
             for (const dialog of [confirm, save, load]) closeDialog(dialog);
@@ -144,6 +255,7 @@ export function initBuildDialogs({ query, read, capture, restore, cancel, reset,
         const pet = selected.get("pet");
         images.set(save.querySelector("img"), { id: pet.id });
         save.querySelector("strong").textContent = name(pet);
+        access.querySelector("button").click();
         title.value = current?.name ?? [...name(pet)].slice(0,30).join("");
         note.value = current?.note ?? "";
         updateCount();
@@ -156,9 +268,10 @@ export function initBuildDialogs({ query, read, capture, restore, cancel, reset,
         const config = valid();
         if (!config) return;
         try {
-            const row = await store.save({ name: title.value, note: note.value, config }, target);
+            const row = await store.save({ name: title.value, note: note.value, visibility:access.dataset.visibility, config }, target);
             if (!row) return;
             current = row;
+            source = sharedBaseline = null;
             draftOwner = session.user;
             conflict = null;
             refresh();
@@ -196,6 +309,7 @@ export function initBuildDialogs({ query, read, capture, restore, cancel, reset,
         if (owner !== session) return;
         restoring = false;
         if (result === "success") {
+            source = sharedBaseline = null;
             current = row;
             draftOwner = session.user;
             conflict = null;
@@ -299,8 +413,15 @@ export function initBuildDialogs({ query, read, capture, restore, cancel, reset,
     });
     refresh();
     if (session.user && incoming) void openIncoming(session);
-    return { refresh, forget, cancelIncoming() {
-        incoming = null;
-        if (session.busy === "read" && !save.open) store.cancelRead();
-    } };
+    return { refresh, forget, shared:store.shared,
+        share(feedback) {
+            const changed = current ? dirty() || conflict || session.rows.some(row => row.id === current.id && row.revision !== current.revision)
+                : fingerprint(capture()) !== sharedBaseline;
+            return shareBuild({row:current,source,changed,read,feedback});
+        },
+        cancelIncoming() {
+            incoming = null;
+            if (session.busy === "read" && !save.open) store.cancelRead();
+        }
+    };
 }

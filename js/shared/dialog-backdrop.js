@@ -1,7 +1,7 @@
 import { closeDialog } from "./dialog-motion.js";
 // A selection drag can produce a click on the dialog even when it began in an input.
 // Only a primary-pointer click that starts and finishes on the backdrop dismisses it.
-export function enableDialogBackdropClose(dialog) {
+export function enableDialogBackdropClose(dialog, dismissDialog = closeDialog) {
     let press = null;
     const outside = event => {
         if (event.target !== dialog) return false;
@@ -23,6 +23,6 @@ export function enableDialogBackdropClose(dialog) {
         const dismiss = press && event.button === 0 && event.detail > 0
             && outside(event) && distance(event) <= 8;
         press = null;
-        if (dismiss) closeDialog(dialog);
+        if (dismiss) dismissDialog(dialog);
     });
 }

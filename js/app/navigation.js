@@ -19,7 +19,7 @@ export function createNavigation(options) {
     primaryMainTabs.forEach((tab) => {
         tab.addEventListener("click", () => {
             const target = tab.dataset.mainTarget;
-            activateTab(target === "damage" ? "damage-calculator-section" : target === "home" ? "home-section" : target === "competitive"
+            activateTab(target === "plaza" ? "plaza-section" : target === "damage" ? "damage-calculator-section" : target === "home" ? "home-section" : target === "competitive"
                 ? "competitive-pool-section"
                 : target === "encyclopedia"
                     ? "seer-lookup-section"
@@ -82,7 +82,8 @@ export function createNavigation(options) {
         const isCompetitive = targetId === "competitive-pool-section";
         const isAbout = targetId === "about-section";
         const isHome = targetId === "home-section";
-        const mainTarget = isDamage ? "damage" : isHome ? "home" : isAbout
+        const isPlaza = targetId === "plaza-section";
+        const mainTarget = isPlaza ? "plaza" : isDamage ? "damage" : isHome ? "home" : isAbout
             ? "about"
             : isCompetitive
                 ? "competitive"
@@ -117,7 +118,7 @@ export function createNavigation(options) {
         if (encyclopediaSubTabs) encyclopediaSubTabs.hidden = mainTarget !== "encyclopedia";
         encyclopediaNavSummary?.classList.toggle("is-active", mainTarget === "encyclopedia");
         encyclopediaNavSummary?.setAttribute("aria-selected", String(mainTarget === "encyclopedia"));
-        const isTool = isTypeChart || isTraining || isCompetitive || isDamage;
+        const isTool = isPlaza || isTypeChart || isTraining || isCompetitive || isDamage;
         toolsNavSummary?.classList.toggle("is-active", isTool);
         toolsNavSummary?.setAttribute("aria-selected", String(isTool));
         const typeTabs = document.getElementById("type-chart-sub-tabs");
@@ -163,7 +164,7 @@ export function createNavigation(options) {
             if (!routeName) {
                 const url = new URL(window.location.href);
                 url.searchParams.delete("poolview");
-                url.searchParams.delete("build"); url.searchParams.delete("tab"); url.searchParams.delete("server");
+                url.searchParams.delete("build"); url.searchParams.delete("s"); url.searchParams.delete("tab"); url.searchParams.delete("server");
                 if (url.href !== window.location.href) window.history.pushState(null,"",url);
             }
             if (routeName) {
@@ -173,6 +174,7 @@ export function createNavigation(options) {
                 if (url.searchParams.get("tab") !== routeName) url.searchParams.delete("id");
 
                 if (routeName !== "training") {
+                    url.searchParams.delete("s");
                     url.searchParams.delete("build");
                     if (url.searchParams.get("tab") === "training") url.searchParams.delete("pet");
                 }
@@ -227,6 +229,7 @@ export function createNavigation(options) {
                 if (tab === "suit") void seerSuits.searchById(id);
             }
             if (tab === "training" && params.has("build")) seerTraining.restoreBuild(params.get("build"));
+            else if (tab === "training" && params.has("s")) seerTraining.restoreShort(params.get("s"));
             else if (tab === "training" && params.has("pet")) seerTraining.restorePet(params.get("pet"));
             else seerTraining?.cancelRestore?.();
         });

@@ -11,6 +11,7 @@ export const pages = {
     damage: { section: "damage-calculator-section", title: "傷害計算", maintenance: true },
     effect: { section: "effect-lookup-section", title: "技能圖鑑" },
     result: { section: "search-page", title: "搜尋結果" },
+    plaza: { section: "plaza-section", title: "配置廣場" },
     builds: { section: "builds-section", title: "我的培養配置" },
     favorites: { section: "favorites-section", title: "收藏中心" },
     changelog: { section: "changelog-section", title: "站內更新紀錄" },

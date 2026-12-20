@@ -1,3 +1,4 @@
+import { syncPublicAvatar } from "./public-avatars.js";
 import { toast } from "../shared/toast.js";
 import { cancelSkinImage, loadSkinImage, showImageLoading } from "../lookup/skin-image.js";
 import { createSelectionPicker } from "../shared/selection-picker.js";
@@ -94,7 +95,10 @@ export function createMemberProfile(doc, client, menu, avatar) {
             const { data, error } = await client.from("user_profiles")
                 .select("display_name,avatar_type,avatar_id").eq("user_id", state.user.id).maybeSingle();
             if (error) throw error;
-            if (current === state) display(state, data ?? initial);
+            if (current === state) {
+                display(state, data ?? initial);
+                if (["google","discord"].includes(data?.avatar_type)) void syncPublicAvatar(client, state.user.id);
+            }
         } catch {
             if (current === state) {
                 name.hidden = false;
@@ -133,7 +137,11 @@ export function createMemberProfile(doc, client, menu, avatar) {
             const { error } = await client.from("user_profiles")
                 .upsert({ user_id: state.user.id, ...draft }, { onConflict: "user_id" });
             if (error) throw error;
-            if (current === state) display(state, draft);
+            if (current === state) {
+                const changed = state.profile.avatar_type !== draft.avatar_type;
+                display(state, draft);
+                void syncPublicAvatar(client, state.user.id, changed);
+            }
         });
         if (!current.loading && !current.profile) load(current);
         editor.open(current);

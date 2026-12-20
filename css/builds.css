@@ -1,6 +1,36 @@
+.build-visibility {
+    flex: none; padding: 2px 6px; font-size: 12px; border-radius: 6px;
+    background: var(--night-field,#eaf3f6); color: var(--ink);
+}
+#sharing-dialog {
+    strong { overflow-wrap: anywhere; }
+    small { color: var(--muted); line-height: 1.6; }
+    .sharing-hint { white-space: pre-line; }
+    .sharing-fields:not([hidden]), .sharing-options { display: grid; gap: 8px; }
+    .sharing-options button {
+        text-align: left; font: inherit; color: inherit; min-height: 42px; padding: 8px 12px;
+        border: 1px solid var(--border); border-radius: 10px; background: var(--night-field,white);
+        &[aria-pressed=true] { background: #007b8d; border-color: transparent; color: white; font-weight: 700; }
+        &[aria-pressed=true]::after { content: "✓"; float: right; }
+        &:disabled { opacity: .55; }
+    }
+    .over-limit { color: var(--night-danger,#c33232); }
+}
 body[data-page="builds"] main.container > #builds-section {
     grid-template-columns: minmax(0,1fr);
-    .fav-heading a.dialog-primary { margin-left: auto; min-height: 36px; gap: 4px; padding-inline: 11px; color: white; display: inline-flex; align-items: center; font-size: 14px; font-weight: 700; text-decoration: none; }
+    .fav-heading { flex-wrap: wrap; }
+    .build-links {
+        display: flex; gap: 8px; margin-left: auto;
+        a {
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+            min-height: 36px; padding-inline: 11px; font-size: 14px; font-weight: 700; text-decoration: none;
+        }
+        .dialog-primary { color: white; }
+        .plaza-link {
+            color: var(--ink); background: var(--soft); border: 1px solid var(--border); border-radius: 10px;
+            &:is(:hover,:focus-visible) { border-color: currentColor; }
+        }
+    }
     .fav-grid { gap: 12px; grid-template-columns: repeat(auto-fill,minmax(min(100%,310px),1fr)); }
     &[data-layout=grid] .fav-check { top: 5px; right: 5px; }
     .build-card {
@@ -36,6 +66,10 @@ body[data-page="builds"] main.container > #builds-section {
         }
     }
     #fav-view-switch { margin-left: 0; }
+    @media (max-width: 640px) {
+        .build-links { width: 100%; }
+        .build-links a { flex: 1; min-height: 40px; padding-inline: 4px; }
+    }
     @media (max-width: 670px) {
         #fav-type { grid-column: 1; }
         #fav-view-switch { grid-area: 1/2; justify-content: center; }
@@ -44,8 +78,7 @@ body[data-page="builds"] main.container > #builds-section {
     @media (max-width: 380px) {
         .fav-heading { gap: 5px; }
         h1 { font-size: 17px; }
-        .fav-heading a.dialog-primary { padding-inline: 6px; font-size: 13px; }
-        .fav-heading svg { display: none; }
+        .build-links a { font-size: 13px; }
         #fav-type button { font-size: 12px; padding: 0; }
     }
     &[data-layout=list] {

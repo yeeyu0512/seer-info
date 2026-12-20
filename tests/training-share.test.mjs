@@ -42,7 +42,7 @@ test("lonely nature ID zero can be shared and restored",async () => {
     assert.equal(applied.length,1);
     assert.deepEqual(applied[0].value,c);
     assert.deepEqual(applied[0].resolved.nature,data["nature/0"]);
-    assert.match(messages.at(-1),/已還原/);
+    assert.match(messages.at(-1),/已開啟分享副本/);
 });
 test("malformed, oversized, unsupported and out-of-range configurations are rejected",() => {
     for (const encoded of ["", "%%%", "a".repeat(MAX_BUILD_LENGTH+1),btoa("null"),btoa("{")]) assert.throws(() => decodeShareConfig(encoded));
@@ -61,7 +61,7 @@ test("full restore resolves skin, slot order, equipment, awakening and recompute
     await restorer.restore(encodeShareConfig(config()));
     assert.equal(applied.length,1); assert.deepEqual(applied[0].r.mint.map(r => r?.id ?? null),[3,null,4]);
     assert.equal(applied[0].r.skin.id,2); assert.equal(applied[0].r.eye.id,6); assert.equal(applied[0].r.title.id,7);
-    assert.match(messages.at(-1),/已還原/);
+    assert.match(messages.at(-1),/已開啟分享副本/);
 });
 test("API failures and special restrictions fail before applying any state",async () => {
     for (const mutate of [d=>delete d["pet/1"],d=>d["pet_skin/2"].pet.id=9,d=>d["equip/8"].part_type.id=1,d=>d["equip/6"].part_type.id=2,d=>d["mintmark/3"].pet=[{id:9}],d=>delete d["pet/1"].advance,d=>delete d["pet_advance/9"].base_stats,d=>d["title/7"].attr_bonus.percent=true]) {

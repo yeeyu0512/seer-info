@@ -163,9 +163,9 @@ async function startPage() {
         const { initHome } = await import("./app/home.js");
         initHome({ seerLookup: petActions, activateTab });
     }
-    if (page === "builds") {
+    if (page === "builds" || page === "plaza") {
         const [{ initLibrary }, converters] = await Promise.all([
-            import("./account/build-library.js"),
+            page === "plaza" ? import("./training/plaza.js") : import("./account/build-library.js"),
             loadChineseConverters().catch(() => ({
                 convertToTraditionalChinese: value => value, convertToSimplifiedChinese: value => value
             }))

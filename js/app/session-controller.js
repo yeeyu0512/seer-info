@@ -67,6 +67,13 @@ export function createSessionController({
         return currentRevision === revision && signedIn;
     }
 
+    function clearSession() {
+        notice = undefined;
+        revision += 1;
+        trainingBuilds.connect(supabaseClient, undefined, "logout");
+        renderAccess(false);
+    }
+
     logoutButton.addEventListener("click", async () => {
         try {
             const { error } = await logout();
@@ -75,10 +82,8 @@ export function createSessionController({
             toast("登出失敗，請檢查連線後重試。", "error");
             return;
         }
-        trainingBuilds.connect(supabaseClient, undefined, "logout");
+        clearSession();
         signedOut();
-        revision += 1;
-        renderAccess(false);
         closeLogin?.();
         document.getElementById("email").value = "";
         document.getElementById("password").value = "";
@@ -88,9 +93,7 @@ export function createSessionController({
 
     supabaseClient.auth.onAuthStateChange((event, session) => {
         if (event === "SIGNED_OUT") {
-            notice = undefined;
-            revision += 1;
-            renderAccess(false);
+            clearSession();
         } else if (["SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) {
             // Query auth/RPC after the Supabase callback releases its auth lock.
             const pending = ++revision;

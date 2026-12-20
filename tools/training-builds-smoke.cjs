@@ -7,11 +7,17 @@ const path = require("node:path");
     const page = await browser.newPage({ viewport: { width: 1440, height: 850 }, reducedMotion: "reduce", serviceWorkers: "block" });
     page.setDefaultTimeout(6000);
     const user = crypto.randomUUID(), rows = [], errors = [];
+    const shares = new Map(), code = "test-code_123456";
+    let sharedConfig, writes = 0;
     const api = [], slowSuit = Promise.withResolvers();
     let suitDownloads = 0, calls = 0, partial = false, expired = false, details = 0, offline = false;
     page.on("pageerror", error => { errors.push(error.message); console.error(error); });
     try {
         await page.addInitScript(id => {
+            if (location.search === "?s=test-code_123456") {
+                localStorage.clear();
+                return;
+            }
             localStorage.setItem("sb-fytveoihtxudmqxqjbqf-auth-token", JSON.stringify({
                 access_token: "mock", refresh_token: "mock", expires_at: Date.now()/1000 + 3600, token_type: "bearer", user: { id }
             }));
@@ -41,7 +47,26 @@ const path = require("node:path");
                 return route.fulfill({ json: {count:0,results:[]} });
             }
             if (!url.hostname.endsWith(".supabase.co")) return route.abort();
-            if (!["user_training_builds","update_training_build"].includes(file))
+            if (file === "get_training_build_shares") return route.fulfill({json:rows.map(row => {
+                if (!shares.has(row.id)) shares.set(row.id,{build_id:row.id,share_code:crypto.randomUUID().slice(0,16),visibility:"private",publication:null});
+                return shares.get(row.id);
+            })});
+            if (file === "get_shared_training_build") {
+                const requested = request.postDataJSON().p_code;
+                const ok = [code,"member_link_1234"].includes(requested);
+                return route.fulfill({contentType:"application/json",body:JSON.stringify(ok ? {share_code:requested,visibility:"link",config:sharedConfig} : null)});
+            }
+            if (file === "set_training_build_sharing") {
+                const args = request.postDataJSON(), share = shares.get(args.p_id);
+                assert.equal(args.p_expected_revision,rows.find(row => row.id === args.p_id).revision);
+                share.visibility = args.p_visibility;
+                if (share.visibility === "public") share.publication = {status:"published",public_name:args.p_public_name,description:args.p_description};
+                else if (share.publication) share.publication.status = "withdrawn";
+                writes++;
+                if (writes === 1) return route.fulfill({status:503,json:{message:"response lost"}});
+                return route.fulfill({json:share});
+            }
+            if (!["user_training_builds","create_training_build","update_training_build"].includes(file))
                 return route.fulfill({ json: file === "is_admin" ? false : [] });
             calls++;
             if (expired) return route.fulfill({status:401,json:{code:"PGRST301"}});
@@ -70,8 +95,14 @@ const path = require("node:path");
                 Object.assign(row,{name:body.p_name,note:body.p_note,config:body.p_config,revision:row.revision+1});
                 return route.fulfill({json:row});
             }
-            rows.unshift({...body,id:crypto.randomUUID(),revision:1,user_id:user,created_at:new Date().toISOString(),updated_at:new Date().toISOString()});
-            return route.fulfill({json:rows[0]});
+            assert.equal(file,"create_training_build");
+            const build = {name:body.p_name,note:body.p_note,config:body.p_config,pet_id:body.p_config.pet,
+                quota_slot:rows.length+1,id:crypto.randomUUID(),revision:1,user_id:user,
+                created_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+            const share = {build_id:build.id,share_code:crypto.randomUUID().slice(0,16),visibility:body.p_visibility,publication:null};
+            shares.set(build.id,share);
+            rows.unshift(build);
+            return route.fulfill({json:{build,share}});
         });
 
         const click = selector => page.locator(selector).click();
@@ -148,13 +179,61 @@ const path = require("node:path");
         await page.fill("[data-build-save] textarea","私人備註");
         await checkForm("[data-build-save]");
         assert.equal(await page.textContent("[data-build-save] .note-count"), "4 / 200");
+        for (const width of [320,390,1440]) {
+            await page.setViewportSize({width,height:850});
+            await page.evaluate(w => document.documentElement.dataset.theme = w === 320 ? "dark" : "light",width);
+            await checkForm("[data-build-save]");
+            assert.equal(await page.locator(".initial-access [aria-pressed=true]").getAttribute("value"),"link");
+            if (process.env.SHARE_SHOTS) await page.screenshot({path:process.env.SHARE_SHOTS + "save-" + width + ".png"});
+        }
+        await click('.initial-access [value="private"]');
+        const assigned = page.waitForResponse("**/rpc/create_training_build");
         await click("[data-create]");
+        await assigned;
         await closed("[data-build-save]");
         assert.equal(rows.length,1);
         assert.equal(rows[0].config.v,4);
         assert.equal(rows[0].config.fifthSkill,"auto");
         assert.deepEqual(rows[0].config.skills,skills);
+        const firstShare = shares.get(rows[0].id);
+        assert.equal(firstShare.visibility,"private");
+        await click("[data-share-config]");
+        for (const width of [1440,390,320]) {
+            await page.setViewportSize({width,height:720});
+            await page.evaluate(w => document.documentElement.dataset.theme = w === 320 ? "dark" : "light",width);
+            assert.ok(await page.locator("#build-share-options").evaluate(el => el.scrollWidth <= el.clientWidth+1));
+            if (process.env.SHARE_SHOTS) await page.screenshot({path:process.env.SHARE_SHOTS + "private-" + width + ".png"});
+        }
+        await page.setViewportSize({width:1440,height:850});
+        await click("#build-share-options button:has-text('複製私人短網址')");
+        await closed("#build-share-options");
+        assert.equal(await page.evaluate(() => window.shared),"https://seerinfo.app/training.html?s=" + firstShare.share_code);
+        assert.equal(firstShare.visibility,"private");
+        await click("[data-share-config]");
+        assert.equal(writes,0);
+        await click("#build-share-options button:has-text('開啟連結分享並複製')");
+        await closed("#build-share-options");
+        assert.equal(firstShare.visibility,"link");
+        assert.equal(writes,1);
+        writes = 0;
+        const refreshed = page.waitForResponse("**/rpc/get_training_build_shares");
+        await click("[data-load-build]");
+        await refreshed;
+        await visible("[data-build-list] .build-card");
+        await page.keyboard.press("Escape");
+        await closed("[data-build-load]");
+        await click("[data-share-config]");
+        await page.waitForFunction(() => window.shared?.includes("?s="));
         await iv.fill("18");
+        await click("[data-share-config]");
+        await click("#build-share-options button:has-text('分享雲端')");
+        await closed("#build-share-options");
+        assert.ok((await page.evaluate(() => window.shared)).includes("?s="));
+        await click("[data-share-config]");
+        await click("#build-share-options button:has-text('分享目前編輯')");
+        await closed("#build-share-options");
+        assert.ok((await page.evaluate(() => window.shared)).includes("?build="));
+        firstShare.visibility = "private";
         await visible("[data-build-status] .unsaved");
         assert.match(await page.textContent("[data-build-status] strong"), /方案/);
         assert.ok(await page.locator(".training-heading p").isVisible());
@@ -194,6 +273,8 @@ const path = require("node:path");
         await click("[data-create]");
         await closed("[data-build-save]");
         assert.equal(rows.length,2);
+        assert.equal(shares.get(rows[0].id).visibility,"link");
+        assert.notEqual(shares.get(rows[0].id).share_code,firstShare.share_code);
         rows[0].revision++;
         rows[0].config.iv = 16;
         await click("[data-save-build]");
@@ -250,14 +331,14 @@ const path = require("node:path");
         await closed("[data-build-load]");
         assert.equal(await iv.inputValue(),"16");
         await click("[data-share-config]");
-        const link = await page.evaluate(() => window.shared);
-        const config = JSON.parse(Buffer.from(new URL(link).searchParams.get("build"),"base64url"));
-        assert.deepEqual(config,rows[0].config);
+        assert.equal(await page.evaluate(() => window.shared),"https://seerinfo.app/training.html?s=" + shares.get(rows[0].id).share_code);
+        const config = rows[0].config;
+        const link = "http://localhost:5500/training.html?build=" + Buffer.from(JSON.stringify(config)).toString("base64url");
         await click("[data-export-image]");
         assert.ok(await page.isChecked("[data-export-skills]"));
         await visible(".training-export-dialog");
         const preview = page.locator(".training-export-preview img:not([hidden])");
-        const height = () => preview.evaluate(async image => { await image.decode(); return image.naturalHeight; });
+        const height = () => preview.evaluate(async image => { await image.decode(); return image.naturalHeight; },undefined,{timeout:25000});
         const expanded = await height();
         await click("[data-export-skills]");
         const compact = await height();
@@ -265,8 +346,19 @@ const path = require("node:path");
         await click("[data-export-skills]");
         assert.equal(await height(), expanded);
         await page.keyboard.press("Escape");
-        await click("#admin-tools summary");
-        await click("#logout-button");
+        await click("[data-save-build]");
+        const authEvent = event => page.evaluate(event => {
+            const key = "sb-fytveoihtxudmqxqjbqf-auth-token";
+            const channel = new BroadcastChannel(key);
+            channel.postMessage({event,session:event === "SIGNED_OUT" ? null : JSON.parse(localStorage.getItem(key))});
+            channel.close();
+        },event);
+        await Promise.all([page.waitForResponse("**/rpc/is_admin"),authEvent("TOKEN_REFRESHED")]);
+        assert.ok(await page.isVisible("[data-build-save]"));
+        assert.equal(await iv.inputValue(),"16");
+        await authEvent("SIGNED_OUT");
+        await closed("[data-build-save]");
+        await authEvent("SIGNED_OUT");
         await closed(".training-pet");
         assert.equal(await page.inputValue("[data-build-save] textarea"),"");
         assert.equal(await page.textContent("[data-build-status]"),"");
@@ -291,6 +383,52 @@ const path = require("node:path");
             const saved = JSON.parse(Buffer.from(shared.searchParams.get("build"),"base64url"));
             assert.deepEqual(saved,{...config,skills:url === oldLink.href ? [null,null,null,null] : skills});
         }
+        const v3 = {...config,v:3};
+        delete v3.skillStone;
+        const v3Link = new URL(link);
+        v3Link.searchParams.set("build",Buffer.from(JSON.stringify(v3)).toString("base64url"));
+        await page.goto(v3Link.href);
+        await visible('[data-share-status][data-state="success"]');
+        for (sharedConfig of [legacy,{...legacy,v:2,skills},v3,config]) {
+            await page.goto("http://localhost:5500/training.html?s=" + code);
+            await visible('[data-share-status][data-state="success"]');
+            assert.equal(await page.textContent("[data-build-status] strong"),"");
+        }
+        sharedConfig = config;
+        await page.goto("http://localhost:5500/training.html?s=member_link_1234");
+        await visible("[data-build-status]:has-text('分享副本')");
+        assert.equal(await page.locator("[data-build-status] .unsaved").count(),0);
+        async function checkStatusLines(label) {
+            const status = page.locator("[data-share-status]");
+            for (const width of [1440,390,320]) {
+                await page.setViewportSize({width,height:720});
+                const lines = await status.evaluate(el => {
+                    const css = getComputedStyle(el);
+                    return Math.round((el.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom)) / parseFloat(css.lineHeight));
+                });
+                assert.equal(lines,width === 1440 ? 1 : 2);
+                if (process.env.SHARE_SHOTS) await status.screenshot({path:process.env.SHARE_SHOTS + label + width + ".png"});
+            }
+        }
+        await checkStatusLines("copy");
+        await click("[data-share-config]");
+        assert.equal(await page.evaluate(() => window.shared),"https://seerinfo.app/training.html?s=member_link_1234");
+        await iv.fill("19");
+        await visible("[data-build-status] .unsaved");
+        await click("[data-save-build]");
+        await visible("[data-create]:has-text('儲存為我的配置')");
+        assert.ok(await page.isHidden("[data-update]"));
+        assert.equal(await page.inputValue("[data-build-save] textarea"),"");
+        const beforeSave = structuredClone(rows);
+        await click("[data-create]");
+        await closed("[data-build-save]");
+        assert.equal(rows.length,beforeSave.length + 1);
+        assert.equal(rows.shift().config.iv,19);
+        assert.deepEqual(rows,beforeSave);
+        await page.goto("http://localhost:5500/training.html?s=0000000000000000");
+        await visible('[data-share-status][data-state="error"]');
+        assert.match(await page.innerText("[data-share-status]"),/私人或刪除/);
+        await checkStatusLines("unavailable");
         await page.goto("http://localhost:5500/training.html?pet=2780");
         await visible(".training-pet");
         await click('[aria-controls="training-skills"]');
@@ -377,6 +515,7 @@ const path = require("node:path");
         await selectFifth("none");
         await visible("[data-build-status] .unsaved");
         await click("[data-share-config]");
+        await click("#build-share-options button:has-text('分享目前編輯')");
         await page.waitForFunction(() => window.shared);
         const noFifth = await page.evaluate(() => window.shared);
         assert.equal(JSON.parse(Buffer.from(new URL(noFifth).searchParams.get("build"),"base64url")).fifthSkill,null);
@@ -384,8 +523,25 @@ const path = require("node:path");
         await visible(".training-pet");
         await click('[aria-controls="training-skills"]');
         await visible(fifth + ':has-text("不攜帶")');
-        await page.goto("http://localhost:5500/builds.html");
+        await page.goto("http://localhost:5500/plaza.html");
+        await visible("#plaza-section [data-publish]");
+        await page.goto("http://localhost:5500/builds.html#publish");
+        await visible("#fav-title:has-text('選擇要分享的配置')");
         await click('.build-card:has-text("第五技能測試")');
+        await visible('#sharing-dialog [value="link"][aria-pressed=true]');
+        await click('#sharing-dialog [value="public"]');
+        await visible('#sharing-dialog textarea');
+        await page.keyboard.press("Escape");
+        await closed("#sharing-dialog");
+        await page.route("**/rpc/get_training_build_shares",route => route.fulfill({status:503,json:{message:"offline"}}),{times:1});
+        await page.goto("http://localhost:5500/builds.html");
+        await visible(".build-card:has-text('第五技能測試') .build-visibility:has-text('讀取失敗')");
+        await click('.build-card:has-text("第五技能測試")');
+        await click("#build-dialog button:has-text('分享設定')");
+        await click("#sharing-dialog button:has-text('重新讀取分享資訊')");
+        await visible('#sharing-dialog [value="link"][aria-pressed=true]');
+        await page.keyboard.press("Escape");
+        await closed("#sharing-dialog");
         await click("#build-tab-1");
         await visible('.build-preview strong:has-text("#17494")');
         if (process.env.SKILL_SCREENSHOTS) await page.locator("#build-panel-1").screenshot({path:"tmp/stone-preview.png"});
@@ -473,13 +629,13 @@ const path = require("node:path");
         assert.equal(await cards.count(),2);
         await page.setViewportSize({width:1440,height:850});
         assert.ok(await fits());
-        const createLink = page.locator(".fav-heading a");
+        const createLink = page.locator(".fav-heading a.dialog-primary");
         for (const theme of ["dark", "light"]) {
             await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
             for (const hover of [false, true]) {
                 if (hover) await createLink.hover();
                 else await page.mouse.move(0, 0);
-                await page.waitForFunction(() => getComputedStyle(document.querySelector(".fav-heading a")).color === "rgb(255, 255, 255)");
+                await page.waitForFunction(() => getComputedStyle(document.querySelector(".fav-heading a.dialog-primary")).color === "rgb(255, 255, 255)");
             }
         }
         assert.ok(await cards.first().evaluate(el => el.clientHeight < 140 && el.querySelector("img").clientWidth >= 64));
@@ -547,11 +703,49 @@ const path = require("node:path");
             await page.evaluate(theme => document.documentElement.dataset.theme = theme,theme);
             assert.ok(await fits());
         }
-        await action("分享配置");
+        await action("複製網址");
+        await action("複製私人短網址");
         await page.waitForFunction(() => window.shared);
         const shared = new URL(await page.evaluate(() => window.shared));
-        assert.deepEqual([...shared.searchParams.keys()],["build"]);
-        assert.deepEqual(JSON.parse(Buffer.from(shared.searchParams.get("build"),"base64url")),original.config);
+        assert.deepEqual([...shared.searchParams.keys()],["s"]);
+        assert.equal(shared.searchParams.get("s"),shares.get(original.id).share_code);
+        await visible(".site-toast");
+        if (process.env.SHARE_SHOTS) await page.locator(".site-toast").last().screenshot({path:process.env.SHARE_SHOTS + "toast.png"});
+        await closed(".site-toast");
+        await action("分享設定");
+        const settings = page.locator("#sharing-dialog");
+        await settings.locator('[value="public"]').click();
+        assert.equal(await settings.locator("textarea").inputValue(),"");
+        assert.equal(writes,0);
+        await settings.locator("input").fill("速度優先");
+        await settings.locator("textarea").fill("先手配招與速度分配");
+        for (const width of [1440,320]) {
+            await page.setViewportSize({width,height:850});
+            await page.evaluate(width => document.documentElement.dataset.theme = width === 320 ? "dark" : "light",width);
+            await checkForm("#sharing-dialog");
+            if (process.env.SHARE_SHOTS) await page.screenshot({animations:"disabled",path:process.env.SHARE_SHOTS + width + ".png"});
+        }
+        await action("確認設定");
+        await closed("#sharing-dialog");
+        await page.evaluate(() => window.shared = "");
+        await action("複製網址");
+        await page.waitForFunction(() => window.shared.includes("?s="));
+        const stable = await page.evaluate(() => window.shared);
+        assert.equal(stable,"https://seerinfo.app/training.html?s=" + shares.get(original.id).share_code);
+        for (const visibility of ["link","private","public","public"]) {
+            await action("分享設定");
+            await settings.locator('[value="' + visibility + '"]').click();
+            assert.equal(await settings.locator("textarea").inputValue(),"先手配招與速度分配");
+            if (writes === 4) {
+                await settings.locator("input").fill("新版");
+                await settings.locator("textarea").fill("<b>純文字</b>");
+            }
+            await action("確認設定");
+            await closed("#sharing-dialog");
+            assert.equal(shares.get(original.id).visibility,visibility);
+        }
+        assert.equal(writes,5);
+        assert.equal(shares.get(original.id).publication.description,"<b>純文字</b>");
         await action("編輯名稱及備註");
         await page.fill("#build-dialog input","改名");
         await page.fill("#build-dialog textarea","新備註");
@@ -572,6 +766,8 @@ const path = require("node:path");
         assert.match(await page.inputValue("#build-dialog input"),/副本/);
         await action("確認複製");
         await closed("#build-dialog");
+        assert.equal(shares.get(rows[0].id).visibility,"link");
+        assert.notEqual(shares.get(rows[0].id).share_code,shares.get(original.id).share_code);
         assert.equal(rows.length,3);
         assert.deepEqual(rows.find(row => row.name.includes("副本")).config.skills,skills);
         await page.getByRole("checkbox", {name:"全選", exact:true}).click();

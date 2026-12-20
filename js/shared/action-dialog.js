@@ -27,14 +27,14 @@ export function confirmActions(cancel, confirm) {
     return bar;
 }
 
-export function showActionDialog(id, title) {
+export function showActionDialog(id, title, onDismiss) {
     let dialog = document.getElementById(id);
     if (!dialog) {
         dialog = element("dialog", "", "changelog-dialog action-dialog");
         dialog.id = id;
         dialog.setAttribute("aria-labelledby", id + "-title");
         document.body.append(dialog);
-        enableDialogBackdropClose(dialog);
+        enableDialogBackdropClose(dialog, onDismiss ? () => dialog.querySelector(".security-close")?.click() : closeDialog);
         dialog.onclose = () => { if (!dialog.open) dialog.replaceChildren(); };
     }
     dialog.innerHTML = '<div class="changelog-dialog-header"><h2></h2><button class="security-close" aria-label="關閉">×</button></div><div class="changelog-dialog-body"><fieldset></fieldset><p role="status"></p></div>';
@@ -42,7 +42,7 @@ export function showActionDialog(id, title) {
     dialog.querySelector("h2").textContent = title;
     dialog.querySelector(".changelog-dialog-body").scrollTop = 0;
     const close = () => closeDialog(dialog);
-    dialog.querySelector("button").onclick = close;
+    dialog.querySelector("button").onclick = onDismiss || close;
     const body = dialog.querySelector("fieldset"), status = dialog.querySelector("p");
     openDialog(dialog);
     dialog.querySelector("button").focus();

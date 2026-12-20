@@ -48,4 +48,4 @@ async function initSeerApiStatus() {
 
 // Independent of main.js and its external imports, including direct feature links.
 // Snapshot-backed pages report errors on demand.
-if (!["training","builds","suit"].includes(document.body?.dataset.page)) void initSeerApiStatus();
+if (!["training","builds","plaza","suit"].includes(document.body?.dataset.page)) void initSeerApiStatus();

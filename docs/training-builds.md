@@ -1,6 +1,6 @@
 # 會員培養配置介接
 
-模擬培養透過現有會員 Session 按需存取 `public.user_training_builds`。清單依 `updated_at` 降冪排列，每人上限 100 筆。同一精靈可以有多個方案，識別時使用配置 UUID。新增只傳 `name`、`note`、`config`，使用 `.select().single()` 取得初版。刪除依 UUID 篩選並取回 id，必須恰好一筆且符合原 UUID。
+模擬培養透過現有會員 Session 按需存取 `public.user_training_builds`。清單依 `updated_at` 降冪排列，每人上限 100 筆。同一精靈可以有多個方案，識別時使用配置 UUID。新增使用有效會員工作階段呼叫 `create_training_build`。刪除依 UUID 篩選並取回 id，必須恰好一筆且符合原 UUID。
 
 ## 培養配置 v1 至 v4
 
@@ -54,6 +54,46 @@ v4 新增必填欄位 `skillStone`，共 18 個欄位。配置上限 2048 bytes�
 
 已由站長唯讀查證正式資料庫外鍵 `user_training_builds_user_id_fkey`，由 `public.user_training_builds.user_id` 參照 `auth.users(id) ON DELETE CASCADE`（confdeltype = c）。成功刪除會員帳號會自動移除全部配置，前端無須另行刪除。
 
+## 固定短網址與公開發布
+
+資料庫為每筆配置分配固定短碼，舊配置保留原碼與權限。新配置預設 link，持有連結者可讀取，不列入廣場也不占公開額度。另可選 private（僅本人），public 另公開名稱、心得與作者。會員最多儲存 100 筆，其中最多公開 20 筆。修改配置、改名、撤下和重新發布都沿用原碼。
+
+| RPC | 參數與結果 |
+| --- | --- |
+| create_training_build | 傳 p_name、p_note、p_config、p_visibility（預設 link，亦可選 private）。同一交易建立配置、分配短碼及權限，回傳 { build, share }。 |
+| get_training_build_shares() | 登入後一次取得陣列，以 build_id 對應清單。每筆含 build_id、share_code、visibility、publication。清單與跨頁讀取共用進行中的查詢。 |
+| set_training_build_sharing | 明確確認後送 p_id、p_expected_revision、p_visibility、p_public_name、p_description。公開需會員資料、1～30 字名稱及 0～500 字心得，其餘模式後兩項傳 null。回傳單筆分享資訊，不寫 config 或增加 revision。 |
+| get_shared_training_build | 匿名或登入傳 p_code，回傳 share_code、visibility、name、config、description、published_at、updated_at、author。author 為 null 或含 id、display_name、avatar_type、avatar_id、is_admin。無法存取一律回傳 null。 |
+| moderate_training_publication | 管理員以 p_code、p_hidden=true 隱藏發布。本階段前端不呼叫。 |
+
+首次儲存、另存、儲存分享副本與配置庫複製均使用建立 RPC。核對會員、配置欄位、版號 1、配置 UUID、短碼、初始權限及空 publication 後，直接更新本機配置與分享資訊。建立結果不明時先重新讀取清單，不自動重送、不退回 INSERT。既有配置更新只呼叫 update_training_build，不傳分享權限。公開發布另由分享設定確認。
+
+分享寫入逾時、斷線或回應不符時，捨棄舊查詢並以 get_training_build_shares 重新核對配置、短碼與權限。公開時還須符合 published、公開名稱和心得。無法確認時顯示待確認，可手動重新讀取，不重送寫入。讀取失敗不影響配置增刪改查。建立、變更權限及刪除後作廢過期批次，部分刪除只移除已確認項目。
+
+publication 為 null 或含 status、public_name、description、published_at、updated_at。published 表示已發布，withdrawn 保留上次公開文字以供重新發布，hidden 禁止切換至 link 或 public。私人備註不帶入心得。23514 依訊息區分額度、文字與其他驗證失敗。分享資料獨立載入，登出或換人時清除並中止請求。
+
+短址格式為 `https://seerinfo.app/training.html?s={share_code}`，短碼須符合 `^[A-Za-z0-9_-]{16}$`。靜態頁等待會員初始化，再透過 RPC 取得 config，沿用 v1～v4 驗證、快照及還原流程。成功後顯示「分享副本」，即使本人開啟也解除編輯綁定。儲存只會新增到目前會員名下。要更新原配置，須從本人的配置庫讀取。無效、無權限及不存在共用同一提示。原有 `?build=` 優先，未修改的 link 或 public 配置直接複製短址。私人配置可確認開啟連結分享、複製僅限本人登入的短址或分享快照。編輯中可選雲端已儲存版本的短址，或僅含目前 config 的長網址，不自動儲存。長網址是獨立快照，撤回短址權限不會使它失效。
+
+## 配置廣場（Phase 5.3）
+
+訪客與會員都能透過首頁、工具選單、模擬培養及配置庫開啟 `plaza.html`。河道以作者和心得為主，配置以附件呈現。列表摘要呼叫 `list_public_training_builds`。每次 24 筆，p_page 限 1 至 10000。p_sort 用 latest 或 updated，p_mode 用 null、PVP 或 PVE，p_author_id 只傳公開作者識別碼或 null。篩選變更回到第一頁，末頁縮減時重取最後有效頁。
+
+廣場初始化時獨立呼叫一次無參數的 `get_training_plaza_summary`，匿名與登入共用。右欄顯示有效公開配置及作者總數，兩組探索清單各取最近 7 天發布且仍公開的配置數量前五名，空組省略。統計失敗只保留底部連結。搜尋、排序和翻頁不重查，重新進入廣場或發布成功後更新。精靈名稱沿用圖鑑快照，點選帶入 #編號及單一 p_pet_ids。作者沿用河道的頭像批次與快取，點選套用 p_author_id。
+
+會員從河道開啟 `js/training/plaza-composer.js` 撰寫心得。開啟附件選擇器時才讀取本人配置和分享狀態，排除受限制的配置。每篇須附加一筆配置，沿用 `setSharing` 與版本檢查，已公開配置會更新原貼文。草稿只留在本次視窗，關閉前確認捨棄，切換帳號時清除。詳情頁在作者下方顯示公開心得，超過四行可展開。設定 `PLAZA_COMPOSER_ONLY=1` 可單獨執行廣場腳本中的模擬會員測試。
+
+搜尋等待 300 毫秒。p_query 最多 80 個 Unicode 碼點，另用模擬培養的精靈索引從共用快照比對繁簡名稱與別名，p_pet_ids 最多 10000 筆。快照讀取失敗仍可用編號、作者或配置名稱搜尋。清單只讀摘要，切換條件會中止前一次請求。
+
+點配置附件以短碼呼叫 `get_shared_training_build`，只接受相符短碼與 public 權限。失效時可重新整理。共用 `js/training/build-preview.js` 呈現能力、技能及裝備，廣場只顯示公開文字。作者頭像分為 default、pet、skin 和 external。前三種沿用本站圖示或圖鑑，只有 external 需要取得簽名網址。
+
+匿名訪客和會員都能呼叫 Edge Function `public-author-avatars`。請求只帶 author_ids，每批最多 24 個不重複的公開作者 UUID。回應含 items（author_id、url、updated_at）和 expires_in（300 秒）。只接受本站 HTTPS Storage 私有桶 `public-author-avatars` 的簽名路徑。網址僅在記憶體快取，預留 5 秒，過期後按需合併重取。圖片使用 no-referrer，下載失敗保留本站圖示，過期失敗最多補取一次。
+
+第三方頭像登入初始化、儲存個人設定和公開發布時，以空物件呼叫 `sync-public-avatar`。後端驗證身分、取得圖片並按需清理，結果可為 synced、fresh、not_applicable 或 profile_changed。同步失敗不阻擋會員操作。後端限制 64 KiB，每 24 小時刷新，資料庫只存路徑與中繼資料。公開介面不接收第三方帳號或原圖網址。
+
+載入模擬培養沿用 s 參數及分享副本流程，不帶配置 UUID。
+
 ## 本機驗證
 
-執行 `node --test tests/training-builds.test.mjs tests/training-share.test.mjs`。設定 PLAYWRIGHT_MODULE 和 SUPABASE_SDK_PATH（與 js/supabase.js 同版 UMD）後，執行 `node tools/training-builds-smoke.cjs`。瀏覽器腳本攔截網路請求並模擬會員與資料表，涵蓋配招、v1 至 v4 分享、技能石替換與效果還原、指定及不攜帶第五技能、圖片提示、快速讀取、配置庫、跨頁更新、部分刪除失敗、額度、圖鑑異常及工作階段切換。登入暫時失效時清除名稱、備註和編輯綁定，保留未儲存的培養參數。主動登出或換人登入則清除原會員的培養草稿。
+以相同的 Playwright 與 SDK 環境執行 `node tools/training-plaza-smoke.cjs`。腳本攔截網路，以匿名訪客測試入口、列表參數、競態、失效、純文字預覽及分享副本。設定 PLAZA_SHOTS 可輸出明暗主題及各寬度的測試截圖。測試資料只存在於瀏覽器腳本。
+
+執行 `node --test tests/training-builds.test.mjs tests/training-share.test.mjs`。設定 PLAYWRIGHT_MODULE 和 SUPABASE_SDK_PATH（與 js/supabase.js 同版 UMD）後，執行 `node tools/training-builds-smoke.cjs`。瀏覽器腳本攔截網路請求並模擬會員與資料表，涵蓋配招、v1 至 v4 分享、技能石替換與效果還原、指定及不攜帶第五技能、圖片提示、快速讀取、配置庫、跨頁更新、部分刪除失敗、額度、圖鑑異常及工作階段切換。登入暫時失效時清除名稱、備註和編輯綁定，保留未儲存的培養參數。主動登出、跨分頁 SIGNED_OUT 或換人登入則清除原會員的培養草稿。同帳號更新 token 保留編輯內容。

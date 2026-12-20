@@ -1,6 +1,6 @@
 @import url("./sections/19-pet-catalog.css");
 
-body:is([data-page="favorites"],[data-page="builds"]) main.container > :is(#favorites-section,#builds-section) {
+body:is([data-page="favorites"],[data-page="builds"],[data-page="plaza"]) main.container > :is(#favorites-section,#builds-section,#plaza-section) {
     --muted: var(--night-secondary, #526c80);
     --border: var(--night-edge, #dce7ef);
     --ink: var(--night-accent, #006675);

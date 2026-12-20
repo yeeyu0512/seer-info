@@ -153,21 +153,37 @@ export function createShareRestorer({resolve,apply,onStatus}) {
         async restore(input, status = onStatus, active = () => true) {
             const request = ++version;
             controller?.abort();
-            controller = new AbortController();
+            const requestController = controller = new AbortController();
             notify = status;
             pending = true;
             status("正在還原分享配置…", "loading");
+            let signal = requestController.signal;
             try {
+                if (typeof input === "function") {
+                    const shared = await waitForRestore(input(signal),signal);
+                    if (request !== version) return "cancelled";
+                    input = shared.config;
+                    signal = AbortSignal.any([signal,shared.lifetime]);
+                    signal.throwIfAborted();
+                }
                 const config = typeof input === "string" ? decodeShareConfig(input) : validateShareConfig(input);
-                const records = await waitForRestore(resolve(config),controller.signal);
+                const records = await waitForRestore(resolve(config),signal);
+                signal.throwIfAborted();
                 if (request !== version || !active()) return "cancelled";
                 await apply(config,records,() => request === version && active());
                 if (request !== version) return "cancelled";
-                status("分享配置已還原，可以繼續修改。", "success");
+                status("已開啟分享副本，\n修改或另存不影響原配置。", "success");
                 return "success";
             } catch(error) {
                 if (request !== version || !active()) return "cancelled";
-                status(`分享配置還原失敗：${error.message}`, "error");
+                if (signal.aborted || error.name === "AbortError") {
+                    status("已停止還原分享配置。","cancelled");
+                    return "cancelled";
+                }
+                requestController.abort();
+                status(error.kind === "unavailable"
+                    ? "無法開啟分享配置。\n連結有誤，或配置已設為私人或刪除。"
+                    : `分享配置還原失敗：${error.message}`, "error");
                 return "error";
             } finally {
                 if (request === version) pending = false;

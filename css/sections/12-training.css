@@ -577,6 +577,9 @@ body[data-page="training"] #training-section .training-results h3 {
 }
 
 body[data-page="training"] {
+    @media (max-width: 560px) {
+        #training-section [data-share-status] { white-space: pre-line; }
+    }
     #route-load-status:not([hidden]), #training-section [data-share-status]:not([hidden]) {
         margin: 0 0 16px;
         padding: 12px 16px;

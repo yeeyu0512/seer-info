@@ -1,4 +1,4 @@
-body[data-page]:is([data-page="favorites"], [data-page="builds"], [data-page="competitive"], [data-page="types"], [data-page="training"], [data-page="damage"], [data-page="changelog"], [data-page="result"], [data-page="download"], [data-page="privacy"], [data-page="about"], :has(#encyclopedia-sub-tabs:not([hidden]))) {
+body[data-page]:is([data-page="favorites"], [data-page="builds"],[data-page="plaza"], [data-page="competitive"], [data-page="types"], [data-page="training"], [data-page="damage"], [data-page="changelog"], [data-page="result"], [data-page="download"], [data-page="privacy"], [data-page="about"], :has(#encyclopedia-sub-tabs:not([hidden]))) {
     background: linear-gradient(#102b50a8, #24507933 100px, var(--night-page, #f5f8fb) 325px),
         url("../assets/site/background-scene-1634.png") center top / 100% 330px no-repeat,
         var(--night-page, #f5f8fb);
@@ -443,7 +443,7 @@ body[data-page]:not([data-page="home"]) {
 
 /* Floating pickers and dialogs keep their own theme. */
 @scope (main.container > .panel) to (dialog, [role="dialog"], [role="listbox"], .site-picker-options) {
-    :scope:is(#builds-section, #favorites-section, #seer-lookup-section, #seal-encyclopedia-section, #suit-encyclopedia-section,
+    :scope:is(#plaza-section, #builds-section, #favorites-section, #seer-lookup-section, #seal-encyclopedia-section, #suit-encyclopedia-section,
         #abnormal-encyclopedia-section, #type-chart-section, #competitive-pool-section,
         #training-section, #damage-calculator-section, #about-section, #search-page, #effect-lookup-section) {
         color-scheme: var(--site-scheme, light);
@@ -818,7 +818,7 @@ body[data-page="competitive"] #competitive-pool-section {
     }
 }
 #member-profile > .site-picker-options,
-body:is([data-page="favorites"],[data-page="builds"]) > .site-picker-options,
+body:is([data-page="favorites"],[data-page="builds"],[data-page="plaza"]) > .site-picker-options,
 body[data-page="competitive"] > .site-picker-options {
     color-scheme: var(--site-scheme, light);
     background: var(--night-panel, white);

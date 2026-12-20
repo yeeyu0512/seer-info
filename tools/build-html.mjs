@@ -29,7 +29,7 @@ const catalog = ['pet', 'skin', 'mintmark', 'suit', 'effect', 'abnormal'];
 const catalogStyle = '    <link rel="stylesheet" href="./css/catalog.css?v=20261218_list_badge">';
 const tools = ['competitive', 'types', 'training', 'damage'];
 const stylesBySection = {
-    11: ['types','damage'], 12: ['training','builds'], 14: ['about'], 15: ['damage'],
+    11: ['types','damage'], 12: ['training','builds','plaza'], 14: ['about'], 15: ['damage'],
     17: ['abnormal'], 18: ['competitive'], 19: ['pet','skin'], 23: ['changelog']
 };
 function styles(page) {
@@ -59,6 +59,13 @@ export function renderIndex(page = 'home') {
     if (page === 'preview') return '<link rel="stylesheet" href="./css/sections/19-pet-catalog.css">\n' +
         previewContent();
     const isCatalog = catalog.includes(page);
+    const libraryStyles = ['favorites','builds','plaza'].includes(page) && [
+        ...(page === 'plaza' ? [] : ['    <meta name="robots" content="noindex">']),
+        catalogStyle,
+        '    <link rel="stylesheet" href="./css/favorites.css">',
+        ...(page === 'favorites' ? [] : ['    <link rel="stylesheet" href="./css/builds.css">']),
+        ...(page === 'plaza' ? ['    <link rel="stylesheet" href="./css/plaza.css">'] : [])
+    ].join('\n');
     const content = isCatalog
         ? source('catalog/navigation') + source('catalog/' + (pages[page].mode ? 'pet-skin' : page))
         : source(tools.includes(page) ? 'tools/' + page : page);
@@ -73,7 +80,7 @@ export function renderIndex(page = 'home') {
     const slots = {
         snapshotImports: snapshotImports(), page, styles: styles(page), content, dialogs: (dialogs[page]?.() || '') + preview,
         skipLink: page === 'privacy' ? '    <a class="privacy-skip" href="#privacy-content">跳至隱私權政策內容</a>\n' : '',
-        pageStyle: ['builds','favorites'].includes(page) ? '    <meta name="robots" content="noindex">\n' + catalogStyle + '\n    <link rel="stylesheet" href="./css/favorites.css">' + (page === 'builds' ? '\n    <link rel="stylesheet" href="./css/builds.css">' : '') : page === 'download' ? '    <link rel="stylesheet" href="./css/download.css">' : page === 'privacy' ? '    <link rel="stylesheet" href="./css/privacy.css">' : page === 'effect' ? catalogStyle + '\n    <link rel="stylesheet" href="./css/effect-lookup.css?v=20261217_type_icons">' : isCatalog ? catalogStyle : page === 'result' ? '    <meta name="robots" content="noindex, follow">\n    <link rel="stylesheet" href="./css/result.css?v=20261214_catalog">' : '',
+        pageStyle: libraryStyles ? libraryStyles : page === 'download' ? '    <link rel="stylesheet" href="./css/download.css">' : page === 'privacy' ? '    <link rel="stylesheet" href="./css/privacy.css">' : page === 'effect' ? catalogStyle + '\n    <link rel="stylesheet" href="./css/effect-lookup.css?v=20261217_type_icons">' : isCatalog ? catalogStyle : page === 'result' ? '    <meta name="robots" content="noindex, follow">\n    <link rel="stylesheet" href="./css/result.css?v=20261214_catalog">' : '',
         header: withAccountMenu(components('header'), components('staff-login').trimEnd().replace(/^/gm, '                        ')),
         footer: components('scroll-actions', 'footer'),
         login: components('login'), player: components('player')

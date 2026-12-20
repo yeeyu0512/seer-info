@@ -110,3 +110,14 @@ a.dialog-primary,
         &:enabled:hover { color: white; background: #b52b42; }
     }
 }
+
+.initial-access, #build-share-options .dialog-actions {
+    display: grid; gap: 10px; min-width: 0;
+    padding: 0; border: none; grid-template-columns: minmax(0, 1fr);
+}
+.initial-access .dialog-actions {
+    padding: 0; border: none; flex-wrap: nowrap;
+    button { flex: 1; padding-inline: 4px; }
+    button[aria-pressed=true] { background: #007383; color: white; border-color: transparent; }
+    button[aria-pressed=true]::after { content: " ✓"; }
+}
