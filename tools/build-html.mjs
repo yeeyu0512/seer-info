@@ -15,6 +15,12 @@ export function moduleRevision(sourceText) {
 // Give changed modules distinct cache keys while keeping one shared instance per page.
 function snapshotImports() {
     return [
+        'shared/assets', 'seer-training', 'seer-training-export', 'seer-mintmarks',
+        'account/training-builds', 'data/training-snapshot', 'training/share-config',
+        'training/build-dialogs', 'training/build-preview', 'training/template', 'training/skill-editor',
+        'training/gems', 'training/gem-picker', 'training/mintmark-picker',
+        'training/export-data', 'training/export-layout', 'training/export-preview',
+        'training/plaza', 'training/plaza-composer',
         'app/home', 'app/home-weekly', 'app/effect-lookup', 'lookup/repository',
         'seer-lookup', 'lookup/pet-filters', 'shared/pet-search', 'training/pet-search', 'training/pet-picker',
         'data/skill-snapshot', 'data/pet-catalog-snapshot', 'data/weekly-updates', 'shared/weekly-badge'

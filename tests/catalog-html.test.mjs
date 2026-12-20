@@ -20,6 +20,17 @@ test('module revisions ignore checkout line endings but track code changes', () 
     assert.notEqual(moduleRevision('a\nb\n'), moduleRevision('a\nc\n'));
 });
 
+test('gem consumers and their shared assets use versioned URLs', () => {
+    for (const page of ['training', 'builds', 'plaza']) {
+        const { imports } = JSON.parse(renderIndex(page).match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+        for (const name of ['shared/assets', 'training/gems', 'seer-training-export']) {
+            const path = './js/' + name + '.js';
+            const source = readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+            assert.equal(imports[path], path + '?v=' + moduleRevision(source));
+        }
+    }
+});
+
 test('pet search modules get versioned URLs on all three search pages', () => {
     for (const page of ['home', 'pet', 'training']) {
         const { imports } = JSON.parse(renderIndex(page).match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
