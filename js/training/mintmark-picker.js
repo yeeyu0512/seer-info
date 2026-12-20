@@ -23,7 +23,7 @@ export function createTrainingMintmarkPicker({root, query, selected, name, tradi
         unobserveMintmarkImages(slot);
         const oldIcon = slot.querySelector(".training-mint-icon"), icon = document.createElement("span"); icon.className = "training-mint-icon"; oldIcon.replaceWith(icon);
         slot.querySelector("strong").textContent = record ? name(record) : "選擇刻印";
-        slot.querySelector("small").textContent = record ? `#${record.id}` : `刻印 ${index+1}`;
+        slot.querySelector("small").hidden = Boolean(record);
         slot.classList.toggle("has-mint",Boolean(record));
         query(`[data-mint-clear="${index}"]`).hidden = !record;
         if (record) observeMintmarkImage(icon,record.id); else icon.textContent = "＋";

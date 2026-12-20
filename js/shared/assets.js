@@ -21,3 +21,8 @@ export const ASSETS = Object.freeze({
     aboutArtwork: local('site/about-artwork.png'), adminLoginArtwork: local('site/admin-login-artwork.png'),
     seerBase: local('seer/base.png'), seerHead: local('seer/head.png'), attributeSkill: local('icons/skills/attribute.png')
 });
+
+export function gemIconUrl(id) {
+    const value = numericId(id, 1);
+    return value == null ? '' : local('icons/gems/' + value + '.png');
+}

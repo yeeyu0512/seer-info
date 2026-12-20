@@ -102,7 +102,7 @@ export function createMintmarkDetail(convertToTraditionalChinese) {
             details.append(links);
         }
     }
-    async function openDetail(record) {
+    async function openDetail(record, { complete = false } = {}) {
         const request = ++detailRequest;
         const { details, close } = detailShell(record);
         const message = document.createElement("p");
@@ -112,9 +112,9 @@ export function createMintmarkDetail(convertToTraditionalChinese) {
         openDialog(dialog);
         close.focus({ preventScroll: true });
         try {
-            const [complete] = await snapshot.complete([record]);
+            const full = complete ? record : (await snapshot.complete([record]))[0];
             if (request !== detailRequest || !dialog.open) return;
-            renderDetails(details, complete);
+            renderDetails(details, full);
             message.remove();
         } catch (error) {
             if (request !== detailRequest || !dialog.open) return;

@@ -37,6 +37,7 @@ export function fingerprint(config) {
     if (config?.v === 1 && !Object.hasOwn(config, "skills")) config = {...config, v:2, skills:[null,null,null,null]};
     if (config?.v === 2 && !Object.hasOwn(config, "fifthSkill")) config = {...config, v:3, fifthSkill:"auto"};
     if (config?.v === 3 && !Object.hasOwn(config, "skillStone")) config = {...config, v:4, skillStone:null};
+    if (config?.v === 4 && !Object.hasOwn(config, "gems")) config = {...config, v:5, gems:[null,null,null]};
     return JSON.stringify(config, (_, value) => value && typeof value === "object" && !Array.isArray(value)
         ? Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]])) : value);
 }
@@ -263,10 +264,11 @@ export function createTrainingBuilds() {
         if (!name || [...name].length > 30 || [...note].length > 200) throw failure("invalid");
         return run("save", async () => {
             const owner = state;
-            const { validateShareConfig } = await import("../training/share-config.js");
+            const { validateShareConfig, resolveGems } = await import("../training/share-config.js");
             if (owner !== state) return;
             try {
                 validateShareConfig(config);
+                if (config.gems) await resolveGems(config.gems);
                 if (config.skillStone) {
                     const { resolveStone } = await import("../training/skill-loadout.js");
                     await resolveStone(config.skillStone);

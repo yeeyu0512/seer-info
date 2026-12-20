@@ -1,5 +1,10 @@
-import { appendSkillIcon, skillCategoryName } from "../lookup/skill-card.js";
-import { element as el, button, actions } from "../shared/action-dialog.js";
+import { createTermRenderer } from "../lookup/glossary.js";
+import { createSkillEffectMode } from "../lookup/skill-effect-mode.js";
+import { createMintmarkDetail } from "../seer-mintmarks.js";
+import { trainingDescription } from "./model.js";
+import { gemEffect, gemIcon } from "./gems.js";
+import { appendSkillIcon, buildSkillCard, skillCategoryName } from "../lookup/skill-card.js";
+import { element as el, button, actions, showActionDialog } from "../shared/action-dialog.js";
 import { appearance, modeName } from "./build-summary.js";
 import { skillRecords } from "./skill-loadout.js";
 import { waitForRestore } from "./share-config.js";
@@ -14,8 +19,48 @@ const gearIcons = {
     title: "M6 8a6 6 0 1 0 12 0A6 6 0 1 0 6 8m2 5-2 9 6-3 6 3-2-9"
 };
 
+function gemBadge(gem, index, traditional, context = "skill") {
+    const label = traditional(gem.name);
+    const wrap = el("span","","build-gem");
+    const tip = el("span","","build-gem-tip");
+    tip.popover = "auto";
+    tip.id = "build-gem-tip-" + context + "-" + index;
+    tip.setAttribute("role","tooltip");
+    tip.append(el("b",label + "　刻印 " + (index+1)),el("span",traditional(gemEffect(gem))));
+    let dismissTap = false;
+    const trigger = button("",event => {
+        if (event.pointerType === "touch" && dismissTap) tip.hidePopover();
+        else show();
+    });
+    // Native light dismissal may close the popover before the second tap fires click.
+    trigger.onpointerdown = () => { dismissTap = tip.matches(":popover-open"); };
+    trigger.append(gemIcon(gem.id));
+    trigger.setAttribute("aria-label",label);
+    trigger.setAttribute("aria-describedby",tip.id);
+    wrap.append(trigger,tip);
+    function show() {
+        if (tip.matches(":popover-open")) return;
+        tip.showPopover();
+        const controller = new AbortController();
+        tip.onbeforetoggle = event => { if (event.newState === "closed") controller.abort(); };
+        document.addEventListener("scroll",() => tip.hidePopover(),{capture:true,signal:controller.signal});
+        const rect = trigger.getBoundingClientRect();
+        const left = rect.left + (rect.width-tip.offsetWidth)/2;
+        tip.style.left = Math.max(8,Math.min(left,innerWidth-tip.offsetWidth-8)) + "px";
+        tip.style.top = (rect.top > tip.offsetHeight+12 ? rect.top-tip.offsetHeight-5 : rect.bottom+5) + "px";
+    }
+    trigger.onpointerenter = event => { if (event.pointerType === "mouse") show(); };
+    trigger.onfocus = () => { if (trigger.matches(":focus-visible")) show(); };
+    trigger.onblur = () => tip.hidePopover();
+    wrap.onpointerleave = event => {
+        if (event.pointerType === "mouse") tip.hidePopover();
+    };
+    return wrap;
+}
+
 export function createBuildPreview(resources, options) {
     const { repository, images, fetchCached } = resources;
+    let openMark;
     const suits = createSuitImageService(fetchCached);
     const name = item => item ? options.convertToTraditionalChinese(item.name) : "未裝備";
     return function renderPreview(content, config, data, loadBuild) {
@@ -32,7 +77,26 @@ export function createBuildPreview(resources, options) {
         mint.forEach((item, index) => {
             const slot = el("div", "", "training-mint-slot");
             const icon = el("span", item ? "" : "—", "training-mint-icon");
-            slot.append(icon, el("strong", name(item)), el("small", "刻印 " + (index + 1)));
+            const label = el("strong",name(item));
+            if (item) {
+                const open = button("",() => {
+                    openMark ??= createMintmarkDetail(options.convertToTraditionalChinese);
+                    openMark({...item,name:name(item)}, {complete:true});
+                },"build-mark-open");
+                open.setAttribute("aria-haspopup","dialog");
+                open.setAttribute("aria-label","查看刻印 " + (index+1) + " " + name(item) + " 詳情");
+                open.append(icon,label);
+                slot.append(open);
+            } else slot.append(icon,label);
+            slot.setAttribute("aria-label","刻印 " + (index+1));
+            const gem = data.gems[index];
+            if (gem) {
+                const skill = data.skills.slots.find(row => row && !row.stoneChoice && row.id === gem.skillId);
+                const summary = el("div","","build-mark-gem");
+                summary.append(gemBadge(gem,index,options.convertToTraditionalChinese,"mark"),
+                    el("b",name(gem)),el("small",skill ? name(skill) : "未綁定"));
+                slot.append(summary);
+            } else if (item) slot.append(el("small","未鑲嵌寶石","build-mark-gem empty-gem"));
             slots.append(slot);
             if (item) observeMintmarkImage(icon, item.id);
         });
@@ -96,18 +160,44 @@ export function createBuildPreview(resources, options) {
         }
         overview.append(table, fields);
 
-        function skillRow(label, skill, fallback) {
+        function showSkill(skill, isFifth) {
+            const {body} = showActionDialog("build-skill-dialog","技能資訊");
+            body.classList.add("training-skill-dialog");
+            const effectMode = createSkillEffectMode(el("strong","技能效果"));
+            const ref = skill.stoneChoice ? {} : pet.skill?.find(item =>
+                (item.skill ?? item).id === skill.id && Boolean(item.is_fifth) === isFifth);
+            const card = buildSkillCard(ref ?? {is_fifth:isFifth},skill,{
+                ...options,effectMode,renderTerms:createTermRenderer(pet.id,options.convertToTraditionalChinese)
+            });
+            if (skill.stoneChoice) card.querySelector(".seer-pet-skill-level")?.remove();
+            card.querySelector(".seer-pet-skill-meta").append(el("span","#" + skill.id));
+            for (const link of card.querySelectorAll("a")) {
+                link.target = "_blank";
+                link.rel = "noopener";
+            }
+            body.append(effectMode.header,card);
+        }
+
+        const grid = el("div","","build-skill-grid");
+        skills.append(grid);
+        function skillRow(label, skill, fallback, isFifth = false) {
             const row = el("div", "", "build-skill");
-            row.append(el("small", label));
             if (skill) {
-                appendSkillIcon(row, skill);
-                const info = el("div");
-                info.append(el("strong", name(skill) + " #" + skill.id),
-                    el("small", [skillCategoryName(skill), "PP " + (skill.max_pp ?? "—"), "威力 " + (skill.power ?? "—")].join("　")));
-                if (skill.stoneChoice) info.append(el("small", options.convertToTraditionalChinese(skill.info)));
-                row.append(info);
-            } else row.append(el("span", fallback));
-            skills.append(row);
+                const open = button("",() => showSkill(skill,isFifth),"build-skill-open");
+                open.setAttribute("aria-haspopup","dialog");
+                open.setAttribute("aria-label",label + " " + name(skill) + " #" + skill.id);
+                const heading = el("span","","build-skill-name");
+                appendSkillIcon(heading,skill);
+                heading.append(el("strong",name(skill)));
+                const stats = el("span","","build-skill-stats");
+                stats.append(el("span",skillCategoryName(skill),"build-skill-category"),el("span","威力 " + (skill.power ?? "—")),el("span","PP " + (skill.max_pp ?? "—")));
+                open.append(heading,stats);
+                row.append(open);
+                const index = data.gems.findIndex(gem => gem?.skillId === skill.id);
+                if (!isFifth && !skill.stoneChoice && index >= 0)
+                    row.append(gemBadge(data.gems[index],index,options.convertToTraditionalChinese));
+            } else row.append(el("span",fallback,"build-skill-empty"));
+            (isFifth ? skills : grid).append(row);
         }
         data.skills.slots.forEach((skill, i) => skillRow("技能 " + (i + 1), skill, "未選擇"));
         const { choice, selectedFifth, fifth } = data.skills;
@@ -120,9 +210,9 @@ export function createBuildPreview(resources, options) {
                 const records = await waitForRestore(skillRecords(repository, [...fifth.values()])).catch(() => null);
                 if (!loading.isConnected) return;
                 loading.remove();
-                for (const id of fifth.keys()) skillRow("自動", records?.get(id), "#" + id);
+                for (const id of fifth.keys()) skillRow("第五技能", records?.get(id), "#" + id,true);
             };
-        } else skillRow("技能 5", selectedFifth, choice === null ? "不攜帶" : pet.skill ? "無第五技能" : "資料不足");
+        } else skillRow("技能 5", selectedFifth, choice === null ? "不攜帶" : pet.skill ? "無第五技能" : "資料不足",true);
 
         const gear = el("div", "", "build-gear");
         equipment.append(el("h4", "裝備與稱號"), gear, el("h4", "刻印"), slots);
@@ -131,10 +221,19 @@ export function createBuildPreview(resources, options) {
         images.set(art, {...appearance(pet.id, skin), kind:"body", onUnavailable: () => frame.replaceChildren("暫無立繪")});
         for (const [key, label] of [["suit", "套裝"], ["eye", "目鏡"], ["title", "稱號"]]) {
             const item = data[key];
-            const entry = el("div"), icon = el("span");
+            const included = key === "eye" && data.includedEye;
+            const source = included ? data.suit : item;
+            const entry = source ? button("",() => {
+                const {body} = showActionDialog("build-gear-dialog",label + "效果");
+                body.append(el("strong",name(source)));
+                if (included) body.append(el("small","此目鏡由套裝提供，以下為套裝整體效果。"));
+                const effect = trainingDescription(source,included ? "suit" : key);
+                body.append(el("p",options.convertToTraditionalChinese(effect)));
+            }) : el("div");
+            if (source) entry.setAttribute("aria-haspopup","dialog");
+            const icon = el("span");
             icon.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="' + gearIcons[key] + '"/></svg>';
             icon.setAttribute("aria-hidden", "true");
-            const included = key === "eye" && data.includedEye;
             entry.append(icon, el("small", label), el("strong", included ? "套裝內含" : name(item)));
             gear.append(entry);
             if (!item || key === "title") continue;

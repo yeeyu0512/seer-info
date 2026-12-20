@@ -157,25 +157,93 @@ body[data-page="builds"] main.container > #builds-section {
         margin-top: 16px; padding: 12px; border-radius: 10px; background: var(--night-field,#f3f8fb);
         > div { display: grid; gap: 3px; }
     }
+    .build-skill-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
     .build-skill {
-        display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 4px 8px; border-bottom: 1px solid var(--border);
-        > small { flex: none; }
-        > span { color: var(--text-secondary); }
-        > div { display: grid; min-width: 0; gap: 3px; }
-        > div small { white-space: normal; }
-        img { width: 30px; height: 30px; flex: none; }
+        position: relative; display: grid; min-width: 0; grid-template-columns: minmax(0,1fr);
+        border: 1px solid var(--night-edge,#d8e6ee); border-radius: 10px;
+        background: var(--night-field,#f3f8fb); overflow: hidden;
+        &:has(.build-skill-open:is(:hover,:focus-visible)) { border-color: var(--night-accent,#007b8d); }
+        &:has(.build-gem) .build-skill-name { padding-right: 32px; }
+        .build-skill-open {
+            display: grid; grid-template-rows: 1fr auto; width: 100%; padding: 0; margin: 0;
+            color: var(--text); background: transparent; border: 0; box-shadow: none;
+            text-align: left; font-size: 14px; transform: none; border-radius: 9px;
+            &:focus-visible { outline-offset: -3px; }
+        }
+        .build-skill-name {
+            display: flex; gap: 6px; align-items: center; min-height: 43px; padding: 6px 10px;
+            overflow-wrap: anywhere; box-sizing: border-box;
+        }
+        .build-skill-stats {
+            display: flex; justify-content: space-between; flex-wrap: wrap; gap: 3px;
+            font-size: 12px; color: var(--night-muted,#45657a); font-weight: 500;
+            padding: 5px 10px; background: var(--night-accent-bg,#e2f2f6);
+        }
+        .build-skill-empty { align-self: center; text-align: center; padding: 12px; color: var(--text-secondary); }
+        .build-gem { position: absolute; right: 5px; top: 7px; display: flex; }
+    }
+    :is(.build-skill,.build-mark-gem) {
+        .build-gem button {
+            display: grid; place-items: center; width: 28px; height: 28px; min-height: 0;
+            padding: 0; margin: 0; border: 1px solid var(--night-edge,#c8dce7); border-radius: 50%;
+            background: var(--night-field,#f3f8fb); box-shadow: none;
+            &:hover, &:focus-visible { border-color: var(--night-accent,#007b8d); transform: none; }
+            img { width: 19px; height: 19px; }
+        }
+        .build-gem-tip {
+            position: fixed; inset: auto; margin: 0; padding: 10px 12px;
+            width: min(260px,calc(100vw - 24px)); box-sizing: border-box;
+            font-size: 13px; line-height: 1.55; color: var(--text); white-space: normal;
+            background: var(--night-panel,white); border: 1px solid var(--border);
+            border-radius: 10px; box-shadow: 0 4px 18px #102c4926;
+            b { display: block; margin-bottom: 3px; color: var(--night-accent,#006675); }
+        }
+        .seer-pet-skill-type-icon { width: 22px; height: 22px; flex: none; }
     }
     .training-mint-slot { border-radius: 10px; text-align: center; font-size: 13px; align-content: start; box-sizing: border-box; }
+    .training-mint-slot small { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
     .training-mint-slot strong { white-space: normal; font-size: 12px; }
     .training-mint-icon[data-mintmark-image-id]:empty::before { content: "◇"; font-size: 24px; }
     .training-mint-icon:has(img), .training-mint-icon[data-mintmark-image-id] { font-size: 11px; }
-    .build-gear { display: grid; gap: 14px; }
-    .build-gear > div {
-        display: grid; grid-template-columns: 42px minmax(0,1fr); align-items: center; gap: 0 6px;
-        span { grid-row: span 2; display: grid; place-items: center; width: 42px; height: 42px;
-            background: var(--night-accent-bg,#def4f6); color: var(--night-accent,#006675); border-radius: 10px; }
+    .build-gear, .training-mintmarks {
+        display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 0;
+    }
+    .build-gear > :is(div,button), .training-mintmarks .training-mint-slot {
+        display: grid; grid-template-columns: minmax(0,1fr); justify-items: center; align-content: start;
+        padding: 10px 5px; gap: 5px; text-align: center; border: 1px solid var(--night-edge,#d8e6ee);
+        background: var(--night-field,#f3f8fb); border-radius: 10px; overflow-wrap: anywhere;
+        strong { font-size: 13px; line-height: 1.4; text-wrap: balance; }
+    }
+    .build-gear > :is(div,button) {
+        span { display: grid; place-items: center; width: 42px; height: 42px; color: var(--night-accent,#006675); }
         img { width: 100%; height: 100%; object-fit: contain; }
-        strong { font-size: 13px; }
+    }
+    .build-gear > button {
+        margin: 0; color: inherit; font: inherit; box-shadow: none; transform: none;
+        &:hover, &:focus-visible { border-color: var(--night-accent,#007b8d); color: var(--night-accent,#006675); }
+    }
+    .training-mintmarks .training-mint-slot { grid-row: span 3; grid-template-rows: subgrid; min-height: 0; }
+    .training-mint-slot .empty-gem {
+        display: grid; grid-template-columns: 1fr; place-items: center; text-align: center;
+        color: var(--night-muted,#526e82); text-wrap: balance;
+    }
+    .build-mark-gem {
+        width: 100%; padding-top: 7px; border-top: 1px solid var(--night-edge,#d8e6ee);
+        display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center;
+        gap: 2px 5px; text-align: left; font-size: 12px; color: var(--night-accent,#006675);
+        .build-gem { grid-row: 1/3; }
+        .build-gem button { background: var(--night-panel,white); }
+    }
+    @media (max-width: 620px) {
+        .build-gear, .training-mintmarks { gap: 4px; }
+        .build-mark-gem {
+            grid-template-columns: minmax(0,1fr); justify-items: center; text-align: center;
+            b { display: grid; align-items: center; min-height: 2lh; text-wrap: balance; }
+        }
+        .build-gear > :is(div,button), .training-mintmarks .training-mint-slot {
+            padding-inline: 3px;
+            strong { font-size: 12px; }
+        }
     }
     @media (max-width: 880px) {
         grid-template-columns: minmax(0,1fr);
@@ -194,7 +262,49 @@ body[data-page="builds"] main.container > #builds-section {
         .build-fields { grid-template-columns: repeat(3,minmax(0,1fr)); }
         .build-identity { grid-template-columns: 68px minmax(0,1fr); gap: 0 10px; }
         .training-art { height: 72px; }
-        .build-skill { gap: 6px; padding-inline: 0; }
+        .build-skill-grid { gap: 5px; }
+        .build-skill .build-skill-name { padding-inline: 5px; gap: 3px; font-size: 13px; }
+        .build-skill .build-skill-stats { padding-inline: 5px; }
         .training-mintmarks { gap: 4px; }
     }
+}
+
+.build-preview #build-panel-1 > .build-skill {
+    margin-top: 6px;
+    .build-skill-open { grid-template-columns: minmax(0,1fr) auto; grid-template-rows: auto; }
+    .build-skill-stats { align-items: center; gap: 12px; }
+}
+#build-skill-dialog { width: min(540px,calc(100vw - 24px)); }
+#build-skill-dialog fieldset { min-width: 0; }
+
+.build-preview #build-panel-1 {
+    container-type: inline-size;
+    .build-skill-category { color: var(--night-accent,#006675); font-weight: 700; }
+    @container (max-width: 345px) {
+        .build-skill-grid .build-skill-category { flex-basis: 100%; }
+        > .build-skill .build-skill-open { grid-template-columns: minmax(0,1fr); }
+    }
+}
+
+#build-skill-dialog .seer-skill-header { margin: 0; }
+#build-skill-dialog .seer-skill-header [role=status] {
+    color: var(--night-muted,#526c80);
+    margin: 0;
+}
+
+.build-preview .training-mint-slot .build-mark-open {
+    grid-row: 1/3; display: grid; grid-template-columns: minmax(0,1fr);
+    align-content: start; justify-items: center; gap: 5px;
+    width: 100%; margin: 0; padding: 0; color: inherit;
+    border: none; background: transparent; box-shadow: none; transform: none;
+    &:hover, &:focus-visible { color: var(--night-accent,#006675); text-decoration: underline; }
+}
+.build-preview .training-mint-slot:has(.build-mark-open:is(:hover,:focus-visible)) {
+    border-color: var(--night-accent,#007b8d);
+}
+
+#build-gear-dialog fieldset {
+    gap: 8px;
+    small { color: var(--text-secondary); }
+    p { line-height: 1.8; white-space: pre-line; overflow-wrap: anywhere; }
 }

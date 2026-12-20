@@ -547,6 +547,7 @@
     overflow-wrap: anywhere;
 }
 .seer-pet-skill-type-icon {
+    filter: drop-shadow(0 0 1px #122f50b3);
     width: 34px;
     height: 34px;
     flex: none;
@@ -1675,7 +1676,7 @@
         color: var(--night-accent, #006878); background: var(--night-accent-bg, #e2f6f7);
         &:hover { border-color: var(--night-edge, #7bc8cf); }
     }
-    .seer-pet-info-meta-item img, .seer-pet-skill-type-icon { filter: drop-shadow(0 0 1px #122f50b3); }
+    .seer-pet-info-meta-item img { filter: drop-shadow(0 0 1px #122f50b3); }
     .seer-pet-info-wiki-button, .seer-pet-info-modal-actions button {
         border-radius: 9px; font-size: 13px; min-height: 36px;
     }

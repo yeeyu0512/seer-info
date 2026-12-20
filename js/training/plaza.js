@@ -278,16 +278,16 @@ export function initLibrary(options) {
         const bar = el("div", "", "plaza-actions");
         const share = button("分享", async () => {
             const url = shortUrl({...row, visibility:"public"});
-            if (!url) return toast("無法取得分享網址", "error");
+            if (!url) return toast("無法取得配置連結", "error");
             try {
                 await navigator.clipboard.writeText(url);
-                toast("已複製專屬短網址", "success");
+                toast("已複製配置連結", "success");
             } catch {
-                const {body} = showActionDialog("build-dialog", "請手動複製專屬短網址");
+                const {body} = showActionDialog("build-dialog", "請手動複製配置連結");
                 body.append(el("p", url, "build-note"));
             }
         });
-        share.setAttribute("aria-label", share.title = "分享配置（複製網址）");
+        share.setAttribute("aria-label", share.title = "分享配置（複製連結）");
         share.prepend(icon("share"));
         const load = el("a", "載入培養");
         load.setAttribute("aria-label", load.title = "載入模擬培養");
@@ -363,11 +363,11 @@ export function initLibrary(options) {
         }
     }
 
-    function previewIntro(row, close, signal) {
+    function previewIntro(row, close, signal, copy) {
         const intro = el("div", "", "plaza-intro");
         const header = el("div", "", "plaza-byline");
         byline(header, row.author, close);
-        header.append(times(row));
+        header.append(times(row),copy);
         intro.append(header);
         if (!row.description?.trim()) return intro;
 
@@ -409,13 +409,16 @@ export function initLibrary(options) {
             dialog.querySelector("h2").textContent = row.name;
             const content = el("div", "正在計算能力值…", "build-preview");
             const loadBuild = button("載入模擬培養", () => location.assign("./training.html?s=" + row.share_code), "dialog-primary");
-            const copy = button("複製網址", async () => {
+            const copy = button("複製連結", async () => {
                 try {
                     await navigator.clipboard.writeText(shortUrl(row));
-                    status.textContent = "已複製專屬短網址";
+                    if (!current()) return;
+                    status.textContent = "";
+                    toast("已複製配置連結", "success");
                 } catch { status.textContent = "請手動複製 " + shortUrl(row); }
             });
-            body.replaceChildren(previewIntro(row, close, signal), content, actions(copy, loadBuild));
+            copy.className = "plaza-copy";
+            body.replaceChildren(previewIntro(row, close, signal, copy), content, actions(loadBuild));
             const data = await waitForRestore(resolveShareConfig(row.config, resources), signal);
             if (current()) renderPreview(content, row.config, data, loadBuild);
         } catch (error) {

@@ -1,3 +1,4 @@
+import { gemIconUrl } from "./shared/assets.js";
 import { drawTrainingExport } from "./training/export-layout.js";
 import { getMintmarkImage } from "./seer-mintmark-images.js";
 
@@ -46,15 +47,37 @@ async function loadPortrait(url) {
     return portraits.get(url);
 }
 
+export class ArtworkError extends Error {
+    constructor() {
+        super("立繪載入失敗，請稍後重新產生圖片。");
+    }
+}
+
+async function loadArtwork(url) {
+    if (!url || !/^https:\/\/newseer\.61\.com\/web\/monster\/body\/\d+\.png(?:\?|$)/.test(url)) throw new ArtworkError();
+    try {
+        return await loadPortrait(url);
+    } catch {
+        const retry = new URL(url);
+        retry.searchParams.set("export_retry", "1");
+        try {
+            return await loadPortrait(retry.href);
+        } catch {
+            throw new ArtworkError();
+        }
+    }
+}
+
 // Draw a standalone card so controls and page scroll positions do not affect export.
-export async function createTrainingImage(data) {
+export async function createTrainingImage(data, onProgress) {
     const skills = data.loadout ? [...data.loadout.slots, data.loadout.fifth] : [];
-    const [background, logo, portrait, art, icons, ...marks] = await Promise.all([
+    const resources = [
         loadExportBackground(data.background),
         loadExportLogo(),
         loadPortrait(data.portrait),
-        data.art ? loadPortrait(data.art).catch(() => null) : null,
+        loadArtwork(data.art),
         Promise.all(skills.map(slot => slot?.icon ? loadImage(slot.icon).catch(() => null) : null)),
+        Promise.all(data.mintmarks.map(mark => mark.gem ? loadImage(gemIconUrl(mark.gem.id)).catch(() => null) : null)),
         ...data.mintmarks.map(async mark => {
             if (!mark.id) return null;
             try {
@@ -65,9 +88,17 @@ export async function createTrainingImage(data) {
                 return null;
             }
         })
-    ]);
+    ];
+    // Estimate by completed resource groups, reserving the last 20% for drawing and encoding.
+    let completed = 0;
+    const [background, logo, portrait, art, icons, gems, ...marks] = await Promise.all(resources.map(async resource => {
+        const result = await resource;
+        onProgress?.(10 + Math.round(70 * ++completed / resources.length));
+        return result;
+    }));
     const canvas = document.createElement("canvas");
-    drawTrainingExport(canvas,data,{portrait,art,marks,icons,background,logo});
+    drawTrainingExport(canvas,data,{portrait,art,marks,icons,gems,background,logo});
+    onProgress?.(90);
     const blob = await new Promise(resolve => canvas.toBlob(resolve,"image/png"));
     if (!blob) throw new Error("圖片產生失敗");
     return blob;

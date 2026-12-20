@@ -276,3 +276,49 @@ test("v4 resolves the stone's own option and retains explicit fifth choices", as
             assert.equal(stoneRecord(row,{...stone,effectId:effect.id}).info,effect.info);
     }
 });
+
+test("v5 resolves gems once, validates ordinary skills and preserves legacy stats", async t => {
+    const {readFile} = await import("node:fs/promises");
+    const {fingerprint} = await import("../js/account/training-builds.js");
+    const data = records();
+    data["pet/1"].skill = [{id:123},{id:456,is_fifth:true}];
+    const deps = {...dependencies(data),repository:{
+        fetchSeerPetInfo:async () => data["pet/1"],
+        getPetCatalogSnapshot:async () => ({skins:[data["pet_skin/2"]]}),
+        fetchSeerPetRelatedRecords:async refs => refs.map(({id}) => ({record:{id,name:"技能"+id}}))
+    }};
+    let reads = 0;
+    t.mock.method(globalThis,"fetch",async url => {
+        assert.match(String(url),/data\/training-gems.json$/);
+        reads++;
+        return new Response(await readFile("data/training-gems.json"));
+    });
+    const legacy = config();
+    const empty = {...legacy,v:5,skills:[null,null,null,null],skillStone:null,fifthSkill:"auto",gems:[null,null,null]};
+    assert.equal(fingerprint(legacy),fingerprint(empty));
+    const baseline = await resolveShareConfig(legacy,deps);
+    for (let v=1;v<=4;v++) {
+        const old = {...legacy,v};
+        if (v>=2) old.skills = empty.skills;
+        if (v>=3) old.fifthSkill = "auto";
+        if (v>=4) old.skillStone = null;
+        assert.deepEqual((await resolveShareConfig(old,deps)).gems,empty.gems);
+        assert.equal(fingerprint(old),fingerprint(empty));
+    }
+    assert.equal(reads,0);
+    const a = {id:1800010,skillId:123}, b = {id:1800205,skillId:null};
+    const build = {...empty,skills:[123,null,null,null],fifthSkill:456,gems:[a,null,b]};
+    assert.deepEqual(decodeShareConfig(encodeShareConfig(build)),build);
+    assert.notEqual(fingerprint(build),fingerprint({...build,gems:empty.gems}));
+    for (const gems of [[],[a,null],[a,b,null],[a,null,a],[{...a,x:1},null,b],[{id:a.id},null,b],
+        [{...a,skillId:456},null,b],[{...a,skillId:987},null,b],[{...a,id:0},null,b]])
+        assert.throws(() => encodeShareConfig({...build,gems}));
+    const result = await resolveShareConfig(build,deps);
+    assert.deepEqual(result.stats,baseline.stats);
+    assert.equal(result.gems[0].skillId,123);
+    assert.equal(result.gems[2].level,5);
+    await assert.rejects(resolveShareConfig({...build,gems:[{...a,id:999},null,b]},deps),/寶石/);
+    await assert.rejects(resolveShareConfig({...build,fifthSkill:"auto",skills:[456,null,null,null],
+        gems:[{...a,skillId:456},null,b]},deps),/技能/);
+    assert.equal(reads,1);
+});

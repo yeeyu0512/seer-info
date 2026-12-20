@@ -1,3 +1,4 @@
+import { loadGems } from "../data/training-snapshot.js";
 import { resolveSkills } from "./skill-loadout.js";
 import { hasAdvanceStats } from "../data/pet-advance.js";
 import { petSkinOwnerId } from "../lookup/pet-forms.js";
@@ -11,18 +12,19 @@ export const MAX_BUILD_LENGTH = 2048;
 const keys = TRAINING_STATS.map(([key]) => key);
 const fail = message => { throw new Error(message); };
 export function validateShareConfig(value) {
-    if (!value || typeof value !== "object" || Array.isArray(value) || ![1,2,3,4].includes(value.v)) fail("分享配置版本不支援。");
+    if (!value || typeof value !== "object" || Array.isArray(value) || ![1,2,3,4,5].includes(value.v)) fail("分享配置版本不支援。");
     const fields = ["v","pet","skin","nature","iv","ev","team","hp","year","mint","suit","eye","title","mode","awakened"];
     if (value.v >= 2) fields.push("skills");
     if (value.v >= 3) fields.push("fifthSkill");
-    if (value.v === 4) fields.push("skillStone");
+    if (value.v >= 4) fields.push("skillStone");
+    if (value.v >= 5) fields.push("gems");
     if (Object.keys(value).length !== fields.length || fields.some(key => !Object.hasOwn(value,key))) fail("分享配置格式不完整。");
     const integer = (n,max,min = 0) => Number.isSafeInteger(n) && n >= min && n <= max;
     if (value.v >= 2) {
         const { skills } = value;
         if (!Array.isArray(skills) || skills.length !== 4 ||
             [...skills].some(id => id !== null && !integer(id,99999999,1))) fail("技能欄位無效。");
-        if (value.v === 4 && value.skillStone !== null) {
+        if (value.v >= 4 && value.skillStone !== null) {
             const stone = value.skillStone;
             if (!stone || typeof stone !== "object" || Array.isArray(stone)
                 || Object.keys(stone).length !== 4
@@ -47,6 +49,15 @@ export function validateShareConfig(value) {
     }
     if (keys.reduce((sum,key) => sum + value.ev[key],0) > 510) fail("學習力總和不能超過 510。");
     if (!Array.isArray(value.mint) || value.mint.length !== 3 || value.mint.some(id => id !== null && !integer(id,99999999,1))) fail("刻印欄位無效。");
+    if (value.v >= 5) {
+        if (!Array.isArray(value.gems) || value.gems.length !== 3 || [...value.gems].some((gem,i) =>
+            gem !== null && (!value.mint[i] || !gem || typeof gem !== "object" || Array.isArray(gem)
+                || Object.keys(gem).length !== 2 || !Object.hasOwn(gem,"id") || !Object.hasOwn(gem,"skillId")
+                || !integer(gem.id,99999999,1) || (gem.skillId !== null && !value.skills.includes(gem.skillId)))))
+            fail("寶石或綁定技能無效。");
+        const bound = value.gems.map(gem => gem?.skillId).filter(Boolean);
+        if (new Set(bound).size !== bound.length) fail("同一技能只能綁定一顆寶石。");
+    }
     if (typeof value.year !== "boolean" || typeof value.awakened !== "boolean" || !["base","PVE","PVP"].includes(value.mode)) fail("分享配置模式無效。");
     if (new TextEncoder().encode(JSON.stringify(value)).length > 2048) fail("配置過長。");
     return value;
@@ -85,6 +96,17 @@ export async function waitForRestore(work, signal, timeout = 20000) {
     }
 }
 
+export async function resolveGems(choices) {
+    if (!choices?.some(Boolean)) return [null,null,null];
+    const {gems} = await loadGems();
+    return choices.map(choice => {
+        if (!choice) return null;
+        const gem = gems.find(row => row.id === choice.id);
+        if (!gem) fail("找不到寶石 #" + choice.id);
+        return {...gem,skillId:choice.skillId};
+    });
+}
+
 export async function resolveShareConfig(config,{fetchCached,suitHasEye,repository,loadNatures,mintmarks}) {
     validateShareConfig(config);
     const marks = mintmarks?.byIds(config.mint).catch(() => null);
@@ -104,7 +126,7 @@ export async function resolveShareConfig(config,{fetchCached,suitHasEye,reposito
     };
     const petRequest = get("pet",config.pet);
     const suitRequest = get("suit",config.suit);
-    const [pet,skin,nature,suit,eye,title,includedEye,advance,skills,...mint] = await Promise.all([
+    const [pet,skin,nature,suit,eye,title,includedEye,advance,skills,gems,...mint] = await Promise.all([
         petRequest,get("pet_skin",config.skin),get("nature",config.nature),suitRequest,
         get("equip",config.eye),get("title",config.title),
         suitRequest.then(suit => suit ? suitHasEye(suit) : false),
@@ -113,6 +135,7 @@ export async function resolveShareConfig(config,{fetchCached,suitHasEye,reposito
             return hasAdvanceStats(advance) ? advance : fetchCached(`https://api.seerapi.com/v1/pet_advance/${advance.id}`);
         }),
         petRequest.then(pet => resolveSkills(repository, pet, config)),
+        resolveGems(config.gems),
         ...config.mint.map(id => get("mintmark",id))
     ]);
     if (!pet.base_stats || keys.some(key => !Number.isFinite(pet.base_stats[key]))) fail("精靈種族值不完整。");
@@ -137,7 +160,7 @@ export async function resolveShareConfig(config,{fetchCached,suitHasEye,reposito
     for (const source of sources) if (!source.stats || keys.some(key => !Number.isInteger(source.stats[key]) || source.stats[key] < 0 || source.stats[key] > 9999)) fail("加成能力值需為 0～9999 的整數。");
     const eligible = !suit?.bonus?.effective_pets?.length || suit.bonus.effective_pets.some(item => Number(item.id ?? item) === pet.id);
     const stats = calculateTraining({race:config.awakened ? advance.base_stats : pet.base_stats,ev:config.ev,iv:config.iv,nature:nature.attributes || {},sources,suit:suit?.bonus?.attribute && eligible ? {stats:suit.bonus.attribute,modes:trainingModes(suit,trainingDescription(suit,"suit"))} : null,hpTraining:config.hp});
-    return {pet,skin,nature,suit,eye,title,mint,advance,includedEye,stats,skills};
+    return {pet,skin,nature,suit,eye,title,mint,advance,includedEye,stats,skills,gems};
 }
 
 export function createShareRestorer({resolve,apply,onStatus}) {

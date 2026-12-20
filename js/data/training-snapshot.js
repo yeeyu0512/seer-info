@@ -82,3 +82,30 @@ export function validateStones(data) {
 }
 
 export const loadStones = snapshot("training-stones.json", validateStones);
+
+export function validateGems(data) {
+    const rows = data?.gems;
+    const invalid = () => { throw Error("寶石資料不完整"); };
+    if (data?.schema !== 1 || !/^[a-f0-9]{40}$/.test(data.sourceCommit)
+        || !Array.isArray(rows) || rows.length !== data.counts?.gems
+        || new Set(rows.map(row => row.id)).size !== rows.length) invalid();
+    const groups = new Map();
+    for (const row of rows) {
+        const {generation,category,level,effects} = row;
+        if (!named(row) || !positiveId(row.id) || !named(category) || !positiveId(category.id)
+            || ![1,2].includes(generation) || !positiveId(level) || level > (generation === 1 ? 10 : 5)
+            || !Array.isArray(effects) || !effects.length || !effects.every(e => positiveId(e.id)
+                && typeof e.info === "string" && e.info.trim() && Array.isArray(e.args) && e.args.every(Number.isFinite))) invalid();
+        if (!groups.has(category.id)) groups.set(category.id,{generation,name:category.name,levels:new Set()});
+        const group = groups.get(category.id);
+        if (group.name !== category.name || group.generation !== generation || group.levels.has(level)) invalid();
+        group.levels.add(level);
+    }
+    if (groups.size !== data.counts.categories) invalid();
+    for (const gen of [1,2]) {
+        const list = [...groups.values()].filter(group => group.generation === gen);
+        if (list.length < (gen === 1 ? 13 : 23) || list.some(group => group.levels.size !== (gen === 1 ? 10 : 5))) invalid();
+    }
+    return data;
+}
+export const loadGems = snapshot("training-gems.json", validateGems);

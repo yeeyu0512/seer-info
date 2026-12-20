@@ -2,9 +2,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const vector = {atk:0,def:0,sp_atk:0,sp_def:0,spd:0,hp:0};
-const config = {v:4,pet:1,skin:null,nature:0,iv:31,ev:vector,team:vector,hp:0,year:false,
-    mint:[null,null,null],suit:null,eye:null,title:null,mode:"PVP",awakened:false,
-    skills:[null,null,null,null],fifthSkill:null,skillStone:null};
+const config = {v:5,gems:[{id:1800205,skillId:10001},null,null],pet:1,skin:null,nature:0,iv:31,ev:vector,team:vector,hp:0,year:false,
+    mint:[401,null,null],suit:null,eye:null,title:null,mode:"PVP",awakened:false,
+    skills:[10001,null,null,null],fifthSkill:null,skillStone:null};
 const author = {id:crypto.randomUUID(),display_name:"小賽爾",avatar_type:"default",is_admin:true};
 const skin = require("../data/pet-catalog.json").skins.find(row => row.resource_id && row.category.id === 3);
 let description = "<script>alert(1)</script> https://example.org\n" + "公開心得".repeat(90);
@@ -39,6 +39,8 @@ for (const [i,[pet_id,display_name,name,description_excerpt]] of examples.entrie
             id: i===0 || person.avatar_type==="external" ? person.id : crypto.randomUUID()}});
 }
 const batches = [], images = [];
+const firstAvatars = Promise.withResolvers();
+rows[1].gems = config.gems;
 
 (async () => {
     const browser = await chromium.launch({executablePath:process.env.CHROME_PATH || "C:/Program Files/Google/Chrome/Application/chrome.exe"});
@@ -58,7 +60,7 @@ const batches = [], images = [];
             if (file === "public-author-avatars") {
                 const body = req.postDataJSON();
                 batches.push(body);
-                await wait(400);
+                await firstAvatars.promise;
                 return route.fulfill({json:{expires_in:300,items:body.author_ids.map(author_id => ({
                     author_id,url:url.origin+"/storage/v1/object/sign/public-author-avatars/"+author_id+".png?token=test"
                 }))}});
@@ -72,6 +74,7 @@ const batches = [], images = [];
                 snapshots++;
                 if (unavailable) return route.abort();
             }
+            if (url.pathname.startsWith("/data/mintmarks/")) return route.fulfill({json:require("./training-gem-fixture.cjs")[file]});
             if (url.hostname === "localhost") return route.fulfill({path:"."+url.pathname}).catch(() => route.abort());
             if (file === "supabase.js") return route.fulfill({path:process.env.SUPABASE_SDK_PATH});
             if (url.pathname.includes("opencc-js")) return route.fulfill({contentType:"text/javascript",
@@ -161,8 +164,9 @@ const batches = [], images = [];
                 await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
                 assert(await modal.evaluate(d=>d.scrollWidth<=d.clientWidth));
                 assert(await note.evaluate(n=>getComputedStyle(n).fontSize==="16px"));
-                await modal.locator(".compose-card img").waitFor();
-                await modal.locator(".compose-card img").evaluate(img => img.decode());
+                await modal.locator(".compose-card .plaza-image img").waitFor();
+                await modal.locator(".compose-card .gem-icon").evaluate(img => img.decode());
+                await modal.locator(".compose-card .plaza-image img").evaluate(img => img.decode());
                 if (process.env.PLAZA_SHOTS) await page.screenshot({path:path.join(process.env.PLAZA_SHOTS,"compose-"+width+".png")});
             }
             const before = summaries;
@@ -183,13 +187,15 @@ const batches = [], images = [];
             assert.deepEqual(errors,[]);
             console.log("Mock member composer passed");
         }
-        if (process.env.PLAZA_COMPOSER_ONLY) return await testComposer();
+        if (process.env.PLAZA_COMPOSER_ONLY) { firstAvatars.resolve(); return await testComposer(); }
         await page.goto("http://localhost:5500/index.html");
         await page.click('[data-home-target="plaza-section"]');
         await visible(".plaza-open");
         const loading = page.locator(".plaza-author").nth(3);
         assert.equal(await loading.locator("[aria-busy]").count(),1);
         assert(await loading.locator("svg").isHidden());
+        firstAvatars.resolve();
+        assert.equal(await page.locator(".plaza-info .gem-icon").count(),0);
         assert.equal(await cards.count(),24);
         assert.equal(calls.length,1);
         const initialSnapshots = snapshots;
@@ -418,6 +424,9 @@ const batches = [], images = [];
         await wait(750);
         assert.equal(await page.textContent("#build-dialog h2"),rows[0].name);
         assert.equal(await page.textContent(".plaza-description"),description);
+        assert.equal(await page.locator(".plaza-info .gem-icon").count(),0);
+        assert.match(await page.textContent(".build-preview .build-mark-gem"),/Ⅴ/);
+        assert.match(await page.textContent(".build-preview .build-gem-tip"),/25%/);
         assert(await page.evaluate(() => {
             const dialog = document.querySelector("#build-dialog");
             return dialog.scrollWidth <= dialog.clientWidth;
@@ -445,6 +454,9 @@ const batches = [], images = [];
             await page.evaluate(t => document.documentElement.dataset.theme=t,theme);
             await toggle.waitFor();
             const scroll = page.locator("#build-dialog .changelog-dialog-body");
+            const byline = page.locator("#build-dialog .plaza-byline");
+            assert.ok(await byline.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+            if (process.env.GEM_SHOTS) await byline.screenshot({path:"tmp/gem-copy"+width+".png"});
             assert(await note.evaluate(n => Math.round(n.clientHeight / parseFloat(getComputedStyle(n).lineHeight)) === 4));
             for (const state of ["collapsed","expanded"]) {
                 if (state === "expanded") await toggle.click();
@@ -465,7 +477,8 @@ const batches = [], images = [];
             if (!description) await page.keyboard.press("Escape");
         }
         if (process.env.PLAZA_SHOTS) await page.screenshot({animations:"disabled",path:path.join(process.env.PLAZA_SHOTS,"detail-short.png")});
-        await page.click("text=複製網址");
+        await page.locator("#build-dialog .plaza-byline").getByRole("button",{name:"複製連結",exact:true}).click();
+        await visible('#build-dialog .site-toast[data-type="success"]:has-text("已複製配置連結")');
         assert.equal(await page.evaluate(()=>window.copied),"https://seerinfo.app/training.html?s="+rows[0].share_code);
         await page.click("#build-dialog >> text=載入模擬培養");
         await visible("[data-build-status]:has-text('分享副本')");

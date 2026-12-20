@@ -1,3 +1,4 @@
+import { createGemPicker } from "./training/gem-picker.js";
 import { createSkillEditor } from "./training/skill-editor.js";
 import { trainingResources } from "./training/resources.js";
 import { buildDialogs, initBuildDialogs } from "./training/build-dialogs.js";
@@ -117,7 +118,11 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
             }
         }
     }
-    const skillEditor = createSkillEditor(root, repository, traditional, () => builds?.refresh());
+    const skillEditor = createSkillEditor(root, repository, traditional, () => {
+        gemPicker.sync();
+        builds?.refresh();
+    }, () => gemPicker.current());
+    const gemPicker = createGemPicker({root, selected, traditional, simplified, skills:skillEditor, changed:() => builds?.refresh()});
     function renderRace(newPet = false) {
         skillEditor.sync(selected.get("pet"), query("[data-race-mode]").value === "advance");
         applyTeamDefaults(newPet);
@@ -155,7 +160,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         }
     }
     let builds;
-    function recalculate() { if (!restoring) { calculate(); builds?.refresh(); } }
+    function recalculate() { if (!restoring) { gemPicker.sync(); calculate(); builds?.refresh(); } }
     const {recalculate: calculate} = createTrainingResultView({query, vector, selected, name, source, description, activeRace, getNatures:() => natures, getAdvancedStats:() => advancedStats, getResultMode:() => resultMode,getEyeState:() => eyeState});
     function showPet(record, skin = null) {
         petVersion++; advancedStats = null;
@@ -250,7 +255,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
             feedback.hidden=false; feedback.textContent="請先選擇精靈並完成有效的培養設定。"; return;
         }
         feedback.hidden=true;
-        const data=createTrainingExportData({pet, selected, query, name, resultMode, selectedSkin, advancedStats, vector, natureAttributes:natures.find(item => String(item.id) === query("[data-nature]").value)?.attributes || {}});
+        const data=createTrainingExportData({gems:gemPicker.export(), pet, selected, query, name, resultMode, selectedSkin, advancedStats, vector, natureAttributes:natures.find(item => String(item.id) === query("[data-nature]").value)?.attributes || {}});
         exportPreview.open(data);
     });
     query("[data-year-bonus]").addEventListener("change",recalculate);
@@ -321,6 +326,8 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         query("[data-nature]").value = config.nature; query("[data-nature]").dispatchEvent(new Event("change"));
         query("[data-race-mode]").value = config.awakened ? "advance" : "normal";
         skillEditor.restore(records.pet, config, records.skills);
+        gemPicker.restore(records.gems);
+        skillEditor.render();
         renderRace(); query(`[data-result-mode="${config.mode}"]`).click();
         calculate();
         if (validate && query("[data-error]").textContent) throw new Error(query("[data-error]").textContent);
@@ -335,7 +342,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
                 for (const dialog of root.querySelectorAll("dialog[open]")) closeDialog(dialog);
                 const previous = capture(), offense = autoOffense, eye = eyeState;
                 const recordsBefore = {
-                    skills:skillEditor.current(),
+                    skills:skillEditor.current(), gems:gemPicker.current(),
                     pet: selected.get("pet"), skin: selectedSkin, advance: { base_stats: advancedStats },
                     suit: selected.get("suit"), title: selected.get("title"), eye: selected.get("eye"),
                     includedEye: eyeState === "included", mint: [0,1,2].map(i => selected.get("mint" + i))
@@ -367,7 +374,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     function capture() {
         const id = kind => selected.get(kind)?.id ?? null;
         return {
-            v: 4, ...skillEditor.capture(), pet: id("pet"), skin: selectedSkin?.id ?? null,
+            v: 5, gems:gemPicker.capture(), ...skillEditor.capture(), pet: id("pet"), skin: selectedSkin?.id ?? null,
             nature: Number(query("[data-nature]").value), iv: query("[data-iv]").valueAsNumber,
             ev: vector(query("[data-ev]")), team: vector(query("[data-extra]")),
             hp: query("[data-hp-training]").valueAsNumber, year: query("[data-year-bonus]").checked,
@@ -394,12 +401,17 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         reset: () => {
             for (const dialog of root.querySelectorAll("dialog[open]")) closeDialog(dialog);
             restoring = true;
-            try { paint(defaults, { mint: [] }, false); }
+            try {
+                paint(defaults, { mint: [] }, false);
+                switches[0].click();
+                query("[data-share-status]").hidden = true;
+                query("[data-export-status]").hidden = true;
+            }
             finally { restoring = false; }
         }
     });
     query("[data-share-config]").addEventListener("click",() => builds.share(feedback));
-    root.querySelectorAll("dialog").forEach(enableDialogBackdropClose);
+    root.querySelectorAll("dialog").forEach(dialog => enableDialogBackdropClose(dialog));
     function restoreBuild(input, short = false) {
         let source;
         const request = short ? async signal => {

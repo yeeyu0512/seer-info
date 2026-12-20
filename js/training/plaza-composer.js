@@ -2,6 +2,7 @@ import { trainingBuilds as store, restricted } from "../account/training-builds.
 import { element as el, button, actions, confirmActions, showActionDialog } from "../shared/action-dialog.js";
 import { toast } from "../shared/toast.js";
 import { messages } from "./build-dialogs.js";
+import { appendGemSummary } from "./gems.js";
 import { modeName } from "./build-summary.js";
 
 export function openPlazaComposer({ pets, portrait, avatar, published }) {
@@ -76,7 +77,9 @@ export function openPlazaComposer({ pets, portrait, avatar, published }) {
     function describe(parent, row, showName = true) {
         const {pet, skin, mode} = row.config;
         const prefix = showName ? (pets.get(pet) || "精靈") + " " : "";
-        parent.append(el("small", prefix + "#" + pet + "　" + modeName(mode)));
+        const meta = el("small", prefix + "#" + pet + "　" + modeName(mode));
+        appendGemSummary(meta,row.config.gems);
+        parent.append(meta);
         portrait(parent, pet, skin, "#" + pet);
     }
 

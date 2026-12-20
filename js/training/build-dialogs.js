@@ -27,7 +27,7 @@ export const buildDialogs = `
     </nav>
 </dialog>
 <dialog class="action-dialog build-dialog" data-build-confirm aria-label="確認操作">
-    <strong></strong><div class="dialog-actions"><button data-dismiss autofocus>取消</button><button data-proceed class="dialog-danger"></button></div>
+    <strong></strong><p data-confirm-detail hidden></p><div class="dialog-actions"><button data-dismiss autofocus>取消</button><button data-proceed class="dialog-danger"></button></div>
 </dialog>`;
 
 export const messages = {
@@ -78,7 +78,7 @@ export function shareBuild({row,source,changed,read,feedback = message => toast(
             closeDialogIfOpen();
             feedback(!item ? "已複製快照。" + snapshotHint : item.visibility === "private" ?
                 "已複製私人短網址，僅限本人登入後開啟。" : "已複製專屬短網址。");
-        } catch { if (owner === store.state) toast("無法複製分享連結，請確認配置及剪貼簿權限。","error"); }
+        } catch { if (owner === store.state) toast("無法複製分享連結，\n請確認配置及剪貼簿權限。","error"); }
     }
     function closeDialogIfOpen() {
         const dialog = document.getElementById("build-share-options");
@@ -187,7 +187,7 @@ export function initBuildDialogs({ query, read, capture, restore, cancel, reset,
         badge.classList.toggle("unsaved", !!changed && !progress);
         save.querySelector("h3").textContent = progress || "儲存配置";
         load.querySelector("small").textContent = restoring ? "還原中…" : session.loaded ? session.rows.length + "/100" : "";
-        for (const button of [update, create, latest, query("[data-save-build]"), query("[data-load-build]")])
+        for (const button of [update, create, latest, query("[data-save-build]"), query("[data-load-build]"), query("[data-reset-training]")])
             button.disabled = !!session.busy || restoring;
         for (const field of [title, note]) field.readOnly = session.busy === "save" || restoring;
         pager.inert = list.inert = !!session.busy || restoring;
@@ -229,12 +229,27 @@ export function initBuildDialogs({ query, read, capture, restore, cancel, reset,
         for (const button of dialog.querySelectorAll("[data-dismiss]"))
             button.onclick = () => closeDialog(dialog);
     }
-    function ask(message, label, action) {
+    function ask(message, label, action, detail = "") {
+        const description = confirm.querySelector("[data-confirm-detail]");
+        description.textContent = detail;
+        description.hidden = !detail;
         confirm.querySelector("strong").textContent = message;
         query("[data-proceed]").textContent = label;
         proceeding = action;
         openDialog(confirm);
     }
+    query("[data-reset-training]").onclick = () => {
+        ask("清空目前配置？", "確認清空", () => {
+            incoming = null;
+            cancel();
+            reset();
+            forget();
+            const url = new URL(location.href);
+            for (const key of ["build", "s", "pet", "privateBuild"]) url.searchParams.delete(key);
+            history.replaceState(history.state, "", url);
+            toast("已清空目前配置", "success");
+        }, "將清除目前選擇的精靈與所有培養設定，\n尚未儲存的變更將會遺失，已儲存的雲端配置不受影響。");
+    };
     query("[data-proceed]").onclick = () => {
         closeDialog(confirm);
         const action = proceeding;

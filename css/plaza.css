@@ -247,6 +247,15 @@ body[data-page="plaza"] main.container > #plaza-section.panel:not([hidden]) {
     }
 }
 #build-dialog .plaza-intro {
+    .plaza-copy {
+        flex: none; margin: 0 0 0 auto; padding: 7px 12px; min-height: 36px;
+        font-size: 13px; border-radius: 10px; border: 1px solid var(--border);
+        background: var(--night-field,#edf4f8); color: var(--night-accent,#006675); box-shadow: none;
+        &:hover, &:focus-visible { border-color: currentColor; }
+    }
+    @media (max-width: 620px) {
+        .build-times { order: 1; flex-basis: 100%; }
+    }
     .plaza-byline { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
     .build-times { font-size: 13px; color: var(--muted); }
     .plaza-description {

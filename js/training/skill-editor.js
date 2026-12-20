@@ -4,9 +4,10 @@ import { skillIconUrl, appendSkillIcon, buildSkillCard, skillCategoryName } from
 import { createSkillEffectMode } from "../lookup/skill-effect-mode.js";
 import { createTermRenderer } from "../lookup/glossary.js";
 import { browseStones } from "./stone-picker.js";
+import { appendGemEffects } from "./gems.js";
 import { emptySlots, skillPool, skillRecords } from "./skill-loadout.js";
 
-export function createSkillEditor(root, repository, traditional, changed) {
+export function createSkillEditor(root, repository, traditional, changed, getGems = () => []) {
     const panel = root.querySelector("#training-skills");
     const dialog = el("dialog", "", "training-mint-dialog training-skill-dialog");
     const heading = el("div", "", "training-dialog-heading");
@@ -38,8 +39,9 @@ export function createSkillEditor(root, repository, traditional, changed) {
     root.append(dialog);
 
     let pet, awakened, pool = skillPool(), slots = emptySlots();
+    let restoredNames = new Map();
     let records, pending = false, fifthChoice = "auto";
-    const name = id => records?.has(id) ? traditional(records.get(id).name) : "#" + id;
+    const name = id => records?.has(id) ? traditional(records.get(id).name) : restoredNames.get(id) ?? "#" + id;
 
     function edit(next, index) {
         slots = next;
@@ -222,6 +224,7 @@ export function createSkillEditor(root, repository, traditional, changed) {
             remove.disabled = !id;
             remove.setAttribute("aria-label", "卸下技能 " + (i + 1));
             row.append(remove);
+            appendGemEffects(row,getGems(),id,traditional);
             panel.append(row);
         });
         if (!records) {
@@ -279,6 +282,13 @@ export function createSkillEditor(root, repository, traditional, changed) {
             if (slot != null) slots[slot] = resolved.slots[slot];
         }
         else slots = changedPet ? emptySlots() : slots.map(id => id?.stoneChoice || pool.normal.has(id) ? id : null);
+        if (changedPet || restored) {
+            restoredNames = new Map((resolved?.slots ?? []).filter(row => row?.name && !row.stoneChoice)
+                .map(row => [row.id, traditional(row.name)]));
+        }
+        else if (records) {
+            for (const id of slots.filter(Number.isInteger)) restoredNames.set(id,name(id));
+        }
         records = null;
         pending = false;
         render();
@@ -302,13 +312,14 @@ export function createSkillEditor(root, repository, traditional, changed) {
             const stone = value.stoneChoice;
             const row = stone ? value : rows.get(value);
             return {
-                name: traditional(row.name), icon: skillIconUrl(row),
+                id: stone ? null : row.id, name: traditional(row.name), icon: skillIconUrl(row),
                 category: skillCategoryName(row),
                 power: row.power ?? "—", pp: row.max_pp ?? "—"
             };
         }
         return { fifth: describe(fifth) ?? {name: fallback}, slots: selected.map(describe) };
     }
-    return { sync, load, capture, exportLoadout, current:() => ({slots:[...slots]}),
+    return { sync, load, render, capture, exportLoadout, name,
+        current:() => ({slots:slots.map(id => Number.isInteger(id) ? {id,name:name(id)} : id)}),
         restore: (pet, config, resolved) => sync(pet, config.awakened, config, resolved) };
 }

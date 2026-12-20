@@ -157,3 +157,25 @@ test("resource hashes limit downloads and propagate changed part slots without d
     const extra = await update(suitOnly,["equip0002","suit0001"]);
     assert.equal(extra.suits.suit[0].equips[1].name,"鞋");
 });
+
+test("gem snapshot covers both generations and every local PNG", async () => {
+    const {validateGems} = await import("../js/data/training-snapshot.js");
+    const {gemIconUrl} = await import("../js/shared/assets.js");
+    const {readFile,readdir} = await import("node:fs/promises");
+    const data = validateGems(JSON.parse(await readFile("data/training-gems.json")));
+    const files = (await readdir("assets/icons/gems")).filter(file => file.endsWith(".png"));
+    assert.deepEqual(files.sort(),data.gems.map(gem => gem.id+".png").sort());
+    for (const gem of data.gems) {
+        const png = await readFile(new URL(gemIconUrl(gem.id)));
+        assert.equal(png.toString("hex",0,8),"89504e470d0a1a0a");
+        assert.ok(png.readUInt32BE(16) && png.readUInt32BE(20));
+    }
+    assert.deepEqual([1,2].map(gen => data.gems.filter(row => row.generation === gen).length),[130,115]);
+    assert.match(data.gems.find(row => row.id === 1800010).effects[0].info,/30%/);
+    assert.match(data.gems.find(row => row.id === 1800205).effects[0].info,/25%/);
+    for (const change of [{level:2},{effects:[]},{id:1800002}]) {
+        const broken = structuredClone(data);
+        Object.assign(broken.gems[0],change);
+        assert.throws(() => validateGems(broken));
+    }
+});
