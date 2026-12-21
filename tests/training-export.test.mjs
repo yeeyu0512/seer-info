@@ -46,7 +46,7 @@ test("PNG export includes the selected portrait and all three cached mintmark im
     assert.ok(images.some(url=>url.startsWith("https://wsrv.nl/")));
     assert.equal(created,1);assert.ok(clicked);
     assert.equal(link.download,"角色_測試-PVP-培養.png");
-    for (const expected of ["角色/測試","PVP 能力值","個性","開朗","天賦","31","體力上限","20 / 20","年費加成","開（全屬性+10）","戰隊加成","套裝","目鏡","稱號","刻印1","刻印2","刻印3"]) assert.ok(texts.includes(expected),expected);
+    for (const expected of ["角色/測試","PVP 能力值","個性","開朗","天賦","31","體力上限","20 / 20","年費加成","戰隊加成","套裝","目鏡","稱號","刻印1","刻印2","刻印3"]) assert.ok(texts.includes(expected),expected);
     images.length=0;
     await downloadTrainingImage({...data,background:"original"});
     assert.ok(images.some(url=>url.endsWith("/assets/seer-infobg.png")));
@@ -68,7 +68,7 @@ test("PNG export includes the selected portrait and all three cached mintmark im
 
 function render(overrides={}) {
     const texts=[];
-    const ctx={...backdropContext,font:"",fillRect(){},fillText(value,x,y,size){texts.push({value:String(value),x,y,size,align:this.textAlign,color:this.fillStyle,font:this.font});},drawImage(){},
+    const ctx={...backdropContext,font:"",save(){},restore(){},clip(){},translate(){},fillRect(){},fillText(value,x,y,size){texts.push({value:String(value),x,y,size,align:this.textAlign,color:this.fillStyle,font:this.font});},drawImage(){},
         beginPath(){},roundRect(){},fill(){},stroke(){},moveTo(){},lineTo(){},
         measureText(value){return {width:Array.from(String(value)).length*(parseFloat(this.font.match(/(\d+)px/)[1]))};},
         createLinearGradient(){return {addColorStop(){}};}};
@@ -78,6 +78,28 @@ function render(overrides={}) {
     drawTrainingExport(canvas,data,{art:{naturalWidth:100,naturalHeight:100},portrait:{naturalWidth:100,naturalHeight:100},marks:[]});
     return {canvas,texts,data};
 }
+test("trait shares the HP row and year checkbox follows stats heading on both sheets",()=>{
+    for (const loadout of [null,{slots:[null,null,null,null],fifth:{name:"技能",category:"物理",power:80,pp:5}}]) {
+        const empty=render({loadout,trait:null});
+        const index=empty.texts.findIndex(t=>t.value==="通用特性");
+        assert.ok(index>=0);
+        assert.equal(empty.texts[index+1].value,"無");
+        assert.equal(empty.canvas.height,render({loadout}).canvas.height);
+        for (const trait of [{name:"反彈",star:0,description:"20%彈60點固定傷害"},
+            {name:"長名稱".repeat(4),star:5,description:"受到特殊攻擊時有14%機率使對方攻擊降低1個等級".repeat(3)}]) {
+            const {canvas,texts}=render({loadout,trait});
+            const find=value=>texts.find(t=>t.value===value);
+            assert.equal(find("通用特性").y,find("體力上限").y);
+            assert.equal(find("通用特性").x,find("天賦").x);
+            assert.ok(find(trait.name+" "+trait.star+" 星"));
+            assert.ok(!texts.some(t=>t.value.includes(trait.description)));
+            assert.equal(canvas.height,empty.canvas.height);
+            assert.equal(find("年費加成").y,find("最終能力").y);
+            assert.equal(find("（全屬性 +10）").y,find("年費加成").y);
+            assert.ok(find("年費加成").x>find("最終能力").x);
+        }
+    }
+});
 test("export labels and columns are compact and include zero team bonuses",()=>{
     const {canvas,texts}=render();
     assert.equal(canvas.height,956);
@@ -89,14 +111,13 @@ test("export labels and columns are compact and include zero team bonuses",()=>{
     assert.equal(find("套裝").y,find("目鏡").y);
     assert.equal(find("目鏡").y,find("稱號").y);
     assert.equal(find("個性").y,find("天賦").y);
-    assert.equal(find("體力上限").y,find("年費加成").y);
-    for (const value of ["個性","天賦","體力上限","年費加成"]) {
+    for (const value of ["個性","天賦","體力上限"]) {
         assert.equal(find(value).color,"#d8eaff");assert.ok(find(value).font.startsWith("700 "));
         assert.ok(find(value).font.includes("22px"));
     }
     assert.ok(!find("開朗").font.startsWith("700 "));
     assert.ok(!texts.some(item=>item.value.includes("體力上限培養")));
-    assert.ok(render({year:false}).texts.some(item=>item.value==="關"));
+    assert.notEqual(render({year:false}).texts.find(item=>item.value==="年費加成").color,find("年費加成").color);
     assert.ok(find("+0"));
 });
 test("long names wrap fully, retain an awakening badge, and grow the canvas only as needed",()=>{
@@ -119,11 +140,14 @@ test("awakening badge requires both a supported pet and loaded, enabled awakenin
     const args={pet:{id:1,name:"測試",advance:{id:2}},selected:new Map(),query,name:record=>record.name,resultMode:"PVP",vector:()=>({})};
     assert.equal(createTrainingExportData({...args,advancedStats:{hp:100}}).awakened,true);
     assert.equal(createTrainingExportData(args).awakened,false);
+    const trait={id:49,star:0,name:"反彈",description:"20%彈60點固定傷害"};
+    assert.deepEqual(createTrainingExportData({...args,trait}).trait,trait);
+    assert.equal(createTrainingExportData(args).trait,null);
     assert.equal(createTrainingExportData({...args,pet:{id:1},advancedStats:{hp:100}}).awakened,false);
     assert.equal(createTrainingExportData({...args,advancedStats:{hp:100},query:selector=>selector==="[data-race-mode]" ? {value:"normal"} : query(selector)}).awakened,false);
 });
 test("export nature modifiers use the selected nature's attributes",()=>{
-    const query=selector=>selector==="[data-nature]" ? {selectedOptions:[{textContent:"固執 · 攻擊增加"}]} : {value:"31",checked:false,textContent:"1",src:"",hidden:true};
+    const query=selector=>selector==="[data-nature]" ? {selectedOptions:[{textContent:"固執（提升攻擊，降低特攻）"}]} : {value:"31",checked:false,textContent:"1",src:"",hidden:true};
     const args={pet:{id:1,name:"測試"},selected:new Map(),query,name:record=>record.name,resultMode:"PVP",vector:()=>({})};
     assert.equal(createTrainingExportData({...args,natureAttributes:{atk:10,sp_atk:-10}}).natureEffect,"攻擊+10%／特攻−10%");
     assert.equal(createTrainingExportData(args).natureEffect,"平衡發展");

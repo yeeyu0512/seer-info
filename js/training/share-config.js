@@ -1,3 +1,4 @@
+import { resolveTrait, validateTrait } from "../data/training-traits.js";
 import { loadGems } from "../data/training-snapshot.js";
 import { resolveSkills } from "./skill-loadout.js";
 import { hasAdvanceStats } from "../data/pet-advance.js";
@@ -12,13 +13,15 @@ export const MAX_BUILD_LENGTH = 2048;
 const keys = TRAINING_STATS.map(([key]) => key);
 const fail = message => { throw new Error(message); };
 export function validateShareConfig(value) {
-    if (!value || typeof value !== "object" || Array.isArray(value) || ![1,2,3,4,5].includes(value.v)) fail("分享配置版本不支援。");
+    if (!value || typeof value !== "object" || Array.isArray(value) || ![1,2,3,4,5,6].includes(value.v)) fail("分享配置版本不支援。");
     const fields = ["v","pet","skin","nature","iv","ev","team","hp","year","mint","suit","eye","title","mode","awakened"];
     if (value.v >= 2) fields.push("skills");
     if (value.v >= 3) fields.push("fifthSkill");
     if (value.v >= 4) fields.push("skillStone");
     if (value.v >= 5) fields.push("gems");
+    if (value.v >= 6) fields.push("trait");
     if (Object.keys(value).length !== fields.length || fields.some(key => !Object.hasOwn(value,key))) fail("分享配置格式不完整。");
+    if (value.v === 6) validateTrait(value.trait);
     const integer = (n,max,min = 0) => Number.isSafeInteger(n) && n >= min && n <= max;
     if (value.v >= 2) {
         const { skills } = value;
@@ -59,9 +62,23 @@ export function validateShareConfig(value) {
         if (new Set(bound).size !== bound.length) fail("同一技能只能綁定一顆寶石。");
     }
     if (typeof value.year !== "boolean" || typeof value.awakened !== "boolean" || !["base","PVE","PVP"].includes(value.mode)) fail("分享配置模式無效。");
-    if (new TextEncoder().encode(JSON.stringify(value)).length > 2048) fail("配置過長。");
+    checkConfigSize(value);
     return value;
 }
+// PostgreSQL jsonb::text inserts one space after separators. Key order does not affect size.
+export function checkConfigSize(value) {
+    const jsonb = JSON.stringify(value).replace(/"(?:[^"\\]|\\.)*"|[:,]/g,
+        token => token.length === 1 ? token + " " : token);
+    if (new TextEncoder().encode(jsonb).byteLength > 2048) fail("配置過長。");
+}
+
+export function toV6(config) {
+    validateShareConfig(config);
+    if (config.v === 6) return config;
+    return validateShareConfig({skills:[null,null,null,null], fifthSkill:"auto", skillStone:null,
+        gems:[null,null,null], ...config, v:6, trait:null});
+}
+
 export function encodeShareConfig(config) {
     const encoded = btoa(JSON.stringify(validateShareConfig(config))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
     if (encoded.length > MAX_BUILD_LENGTH) fail("分享配置過長。");
@@ -75,7 +92,7 @@ export function decodeShareConfig(encoded) {
 export function createShareUrl(href,config) {
     const url = new URL(href);
     url.search = ""; url.hash = "";
-    url.pathname = new URL("./training.html", url).pathname; url.searchParams.set("build",encodeShareConfig(config));
+    url.pathname = new URL("./training.html", url).pathname; url.searchParams.set("build",encodeShareConfig(toV6(config)));
     return url.href;
 }
 
@@ -126,7 +143,7 @@ export async function resolveShareConfig(config,{fetchCached,suitHasEye,reposito
     };
     const petRequest = get("pet",config.pet);
     const suitRequest = get("suit",config.suit);
-    const [pet,skin,nature,suit,eye,title,includedEye,advance,skills,gems,...mint] = await Promise.all([
+    const [pet,skin,nature,suit,eye,title,includedEye,advance,skills,gems,trait,...mint] = await Promise.all([
         petRequest,get("pet_skin",config.skin),get("nature",config.nature),suitRequest,
         get("equip",config.eye),get("title",config.title),
         suitRequest.then(suit => suit ? suitHasEye(suit) : false),
@@ -136,6 +153,7 @@ export async function resolveShareConfig(config,{fetchCached,suitHasEye,reposito
         }),
         petRequest.then(pet => resolveSkills(repository, pet, config)),
         resolveGems(config.gems),
+        resolveTrait(config.trait ?? null),
         ...config.mint.map(id => get("mintmark",id))
     ]);
     if (!pet.base_stats || keys.some(key => !Number.isFinite(pet.base_stats[key]))) fail("精靈種族值不完整。");
@@ -160,7 +178,7 @@ export async function resolveShareConfig(config,{fetchCached,suitHasEye,reposito
     for (const source of sources) if (!source.stats || keys.some(key => !Number.isInteger(source.stats[key]) || source.stats[key] < 0 || source.stats[key] > 9999)) fail("加成能力值需為 0～9999 的整數。");
     const eligible = !suit?.bonus?.effective_pets?.length || suit.bonus.effective_pets.some(item => Number(item.id ?? item) === pet.id);
     const stats = calculateTraining({race:config.awakened ? advance.base_stats : pet.base_stats,ev:config.ev,iv:config.iv,nature:nature.attributes || {},sources,suit:suit?.bonus?.attribute && eligible ? {stats:suit.bonus.attribute,modes:trainingModes(suit,trainingDescription(suit,"suit"))} : null,hpTraining:config.hp});
-    return {pet,skin,nature,suit,eye,title,mint,advance,includedEye,stats,skills,gems};
+    return {pet,skin,nature,suit,eye,title,mint,advance,includedEye,stats,skills,gems,trait};
 }
 
 export function createShareRestorer({resolve,apply,onStatus}) {

@@ -2,7 +2,7 @@
 
 模擬培養透過現有會員 Session 按需存取 `public.user_training_builds`。清單依 `updated_at` 降冪排列，每人上限 100 筆。同一精靈可以有多個方案，識別時使用配置 UUID。新增使用有效會員工作階段呼叫 `create_training_build`。刪除依 UUID 篩選並取回 id，必須恰好一筆且符合原 UUID。
 
-## 培養配置 v1 至 v5
+## 培養配置 v1 至 v6
 
 v1 的 15 個欄位為 `v、pet、skin、nature、iv、ev、team、hp、year、mint、suit、eye、title、mode、awakened`。v2 將 `v` 設為 2，只新增 `skills`，共 16 個欄位。各版都拒絕未知欄位，其他欄位限制和大小上限不變。分享連結的 build 參數使用無填充的 Base64URL，最多 2048 字元。
 
@@ -26,9 +26,11 @@ v4 新增必填欄位 `skillStone`，共 18 個欄位。配置上限 2048 bytes�
 
 v5 保留 v4 欄位並新增必填的 `gems`，共 19 個欄位。三格按刻印位置排列，例如 `[{"id":1800001,"skillId":12345},{"id":1800201,"skillId":null},null]`。未裝備刻印的格子只能為 null。每顆寶石只存完整道具 ID 和普通技能 ID，未綁定時 skillId 為 null。同一技能限綁一顆，不接受第五技能或技能石。舊版還原和比對時視為三格全空。
 
+v6 繼承 v5 並新增必填的 `trait`，共 20 個欄位。未選為 null，已選例如 `{"id":49,"star":0}`。前端核對群組和可選星級，按 JSONB 文字格式計算 UTF-8 大小，最多 2048 bytes。舊版讀取時視為未選。詳見[通用特性整合](training-traits-integration.md)。
+
 執行 `node tools/prepare-training-gems.mjs` 依圖鑑版本讀取 SeerAPI 的 gem 和 gem_category。各級使用自己的 effect.info、效果 ID 和參數，圖片取自 assets/icons/gems。資料不全或缺圖時保留已驗證快照。寶石效果僅供顯示，不加入能力值。
 
-- 讀取 v1 時，編輯器將配招初始化為四個空欄。比較未儲存變更時，v1 等同四格全空的 v2。v1 與 v2 的第五技能視為自動，只有明確變更才標示未儲存。從模擬培養儲存或分享時輸出 v5。配置庫改名、改備註、複製和直接分享沿用原始 config，不批次遷移。
+- 讀取 v1 時，編輯器將配招初始化為四個空欄。比較未儲存變更時，v1 等同四格全空的 v2。v1 與 v2 的第五技能視為自動，只有明確變更才標示未儲存。新建、更新、複製及產生新分享快照時輸出 v6。既有配置不批次遷移，短網址仍指向已儲存版本。
 - 依精靈本身的 skill 參照驗證。未覺醒時排除 is_advanced，is_fifth 不可配入一般技能槽。特殊習得和道具習得依圖鑑標示，不推斷玩家已解鎖。切換覺醒狀態時，若原本指定的第五技能已不可用，改回自動。更換精靈時重新配招，切回覺醒前只移除不適用技能，換皮膚保留配招。
 - 還原透過共用圖鑑快照與既有備援讀取已配技能，驗證成功後才套用。無法確認合法性時中止還原，保留編輯內容。技能分頁按需載入其餘技能。
 - PNG 匯出預覽預設勾選「包含技能配置」，顯示四個一般技能欄位（支援技能石）與第五技能。已配置的技能會列出名稱、類別、威力與 PP。第五技能未配置時，依狀態顯示「不攜帶」、「未指定」或「無第五技能」。
@@ -44,7 +46,7 @@ v5 保留 v4 欄位並新增必填的 `gems`，共 19 個欄位。三格按刻�
 | p_expected_revision | integer | 上次成功讀取或儲存的版號 |
 | p_name | text | 名稱，去除首尾空白後 1～30 字 |
 | p_note | text | 選填備註，最多 200 字 |
-| p_config | jsonb | js/training/share-config.js 的 v1 至 v5 配置 |
+| p_config | jsonb | js/training/share-config.js 的 v1 至 v6 配置 |
 
 接受單筆物件及相容的單元素陣列。空值、空陣列、多筆、會員或配置 UUID 不符、配置內容不符、版號未恰好加一都不能視為成功。比較 JSONB 時忽略物件鍵順序，保留刻印與技能槽位順序。新增版號應為 1。所有權、額度、精靈編號、版號與時間由資料庫管理。
 
@@ -54,7 +56,7 @@ v5 保留 v4 欄位並新增必填的 `gems`，共 19 個欄位。三格按刻�
 
 清單與快速讀取共用 training-builds.js。完整清單達 100 筆時先阻止新增，資料庫仍負責最終檢查。名稱與備註編輯沿用更新 RPC，傳入開啟時的原始 config 和 revision。副本使用新增流程。只有開啟預覽才透過 resolveShareConfig 解析裝備及計算能力值，結果只供顯示。
 
-跨頁只傳配置 UUID，模擬培養重新依目前工作階段查詢並核對 user_id、id 和 revision，再建立編輯基準。公開分享僅編碼 config，支援 v1 至 v5。批次刪除在 RLS 下以本人 user_id 和所選 UUID 集合篩選，只移除回傳確認的 UUID，未確認項目保留選取。單筆刪除只影響該筆。
+跨頁只傳配置 UUID，模擬培養重新依目前工作階段查詢並核對 user_id、id 和 revision，再建立編輯基準。公開分享僅編碼 config，支援 v1 至 v6。批次刪除在 RLS 下以本人 user_id 和所選 UUID 集合篩選，只移除回傳確認的 UUID，未確認項目保留選取。單筆刪除只影響該筆。
 
 已由站長唯讀查證正式資料庫外鍵 `user_training_builds_user_id_fkey`，由 `public.user_training_builds.user_id` 參照 `auth.users(id) ON DELETE CASCADE`（confdeltype = c）。成功刪除會員帳號會自動移除全部配置，前端無須另行刪除。
 
@@ -76,7 +78,7 @@ v5 保留 v4 欄位並新增必填的 `gems`，共 19 個欄位。三格按刻�
 
 publication 為 null 或含 status、public_name、description、published_at、updated_at。published 表示已發布，withdrawn 保留上次公開文字以供重新發布，hidden 禁止切換至 link 或 public。私人備註不帶入心得。23514 依訊息區分額度、文字與其他驗證失敗。分享資料獨立載入，登出或換人時清除並中止請求。
 
-短址格式為 `https://seerinfo.app/training.html?s={share_code}`，短碼須符合 `^[A-Za-z0-9_-]{16}$`。靜態頁等待會員初始化，再透過 RPC 取得 config，沿用 v1～v5 驗證、快照及還原流程。成功後顯示「分享副本」，即使本人開啟也解除編輯綁定。儲存只會新增到目前會員名下。要更新原配置，須從本人的配置庫讀取。無效、無權限及不存在共用同一提示。原有 `?build=` 優先，未修改的 link 或 public 配置直接複製短址。私人配置可確認開啟連結分享、複製僅限本人登入的短址或分享快照。編輯中可選雲端已儲存版本的短址，或僅含目前 config 的長網址，不自動儲存。長網址是獨立快照，撤回短址權限不會使它失效。
+短址格式為 `https://seerinfo.app/training.html?s={share_code}`，短碼須符合 `^[A-Za-z0-9_-]{16}$`。靜態頁等待會員初始化，再透過 RPC 取得 config，沿用 v1～v6 驗證、快照及還原流程。成功後顯示「分享副本」，即使本人開啟也解除編輯綁定。儲存只會新增到目前會員名下。要更新原配置，須從本人的配置庫讀取。無效、無權限及不存在共用同一提示。原有 `?build=` 優先，未修改的 link 或 public 配置直接複製短址。私人配置可確認開啟連結分享、複製僅限本人登入的短址或分享快照。編輯中可選雲端已儲存版本的短址，或僅含目前 config 的長網址，不自動儲存。長網址是獨立快照，撤回短址權限不會使它失效。
 
 ## 配置廣場（Phase 5.3）
 
@@ -100,4 +102,4 @@ publication 為 null 或含 status、public_name、description、published_at、
 
 以相同的 Playwright 與 SDK 環境執行 `node tools/training-plaza-smoke.cjs`。腳本攔截網路，以匿名訪客測試入口、列表參數、競態、失效、純文字預覽及分享副本。設定 PLAZA_SHOTS 可輸出明暗主題及各寬度的測試截圖。測試資料只存在於瀏覽器腳本。
 
-執行 `node --test tests/training-builds.test.mjs tests/training-share.test.mjs`。設定 PLAYWRIGHT_MODULE 和 SUPABASE_SDK_PATH（與 js/supabase.js 同版 UMD）後，執行 `node tools/training-builds-smoke.cjs`。瀏覽器腳本攔截網路請求並模擬會員與資料表，涵蓋配招、v1 至 v5 分享、技能石替換與效果還原、指定及不攜帶第五技能、圖片提示、快速讀取、配置庫、跨頁更新、部分刪除失敗、額度、圖鑑異常及工作階段切換。登入暫時失效時清除名稱、備註和編輯綁定，保留未儲存的培養參數。主動登出、跨分頁 SIGNED_OUT 或換人登入則清除原會員的培養草稿。同帳號更新 token 保留編輯內容。
+執行 `node --test tests/training-builds.test.mjs tests/training-share.test.mjs`。設定 PLAYWRIGHT_MODULE 和 SUPABASE_SDK_PATH（與 js/supabase.js 同版 UMD）後，執行 `node tools/training-builds-smoke.cjs`。瀏覽器腳本攔截網路請求並模擬會員與資料表，涵蓋配招、v1 至 v6 分享、技能石替換與效果還原、指定及不攜帶第五技能、圖片提示、快速讀取、配置庫、跨頁更新、部分刪除失敗、額度、圖鑑異常及工作階段切換。登入暫時失效時清除名稱、備註和編輯綁定，保留未儲存的培養參數。主動登出、跨分頁 SIGNED_OUT 或換人登入則清除原會員的培養草稿。同帳號更新 token 保留編輯內容。

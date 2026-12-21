@@ -98,7 +98,25 @@ export function drawTrainingExport(canvas, data, {portrait, art, marks, gems = [
             centered(mark.gem.name,center+iconSpace/2,bottom-22,17,ice,labelWidth,true);
         });
     }
+    const traitLabel=data.trait ? data.trait.name+" "+data.trait.star+" 星" : "無";
+    function drawYear(x,y) {
+        const color=data.year ? ice : muted;
+        box(x,y-18,20,20,data.year ? ice : "#122a46",color,4);
+        if (data.year) {
+            ctx.beginPath();
+            ctx.moveTo(x+4,y-8); ctx.lineTo(x+9,y-3); ctx.lineTo(x+16,y-14);
+            ctx.strokeStyle="#10284a";
+            const previous=ctx.lineWidth;
+            ctx.lineWidth=3; ctx.stroke(); ctx.lineWidth=previous;
+        }
+        ctx.font=font(19);
+        ctx.fillStyle=color;
+        ctx.textAlign="left";
+        ctx.fillText("年費加成",x+29,y,100);
+        ctx.fillText("（全屬性 +10）",x+107,y,155);
+    }
     if (data.loadout) return drawLoadoutSheet(canvas,data,{
+        traitLabel,drawYear,
         ctx,font,wrap,picture,portrait,art,icons,background,logo,
         box,drawGear,gearHeight,drawMarks,markHeight,gems,drawAppearance
     });
@@ -160,8 +178,9 @@ export function drawTrainingExport(canvas, data, {portrait, art, marks, gems = [
     field("個性",`${data.nature}${data.natureEffect ? `（${data.natureEffect}）` : ""}`,748,257+headerOffset,455);
     field("天賦",data.iv,1220,257+headerOffset,294);
     field("體力上限",`${data.hpTraining} / 20`,748,299+headerOffset,450);
-    field("年費加成",data.year ? "開（全屬性+10）" : "關",1220,299+headerOffset,294);
+    field("通用特性",traitLabel,1220,299+headerOffset,294);
     section("最終能力",354+headerOffset);
+    drawYear(900,354+headerOffset);
     text("能力值",1362,354+headerOffset,19,white,68,true);
     text("/  學習力",1432,354+headerOffset,19,gold,84,true);
     const order=["atk","def","sp_atk","sp_def","spd","hp"];
@@ -180,7 +199,7 @@ export function drawTrainingExport(canvas, data, {portrait, art, marks, gems = [
 }
 
 // Keep the reading order independent of the control layout in the editor.
-function drawLoadoutSheet(canvas, data, {ctx, font, wrap, picture, portrait, art, icons, background, logo, box, drawGear, gearHeight, drawMarks, markHeight, gems, drawAppearance}) {
+function drawLoadoutSheet(canvas, data, {traitLabel, drawYear, ctx, font, wrap, picture, portrait, art, icons, background, logo, box, drawGear, gearHeight, drawMarks, markHeight, gems, drawAppearance}) {
     const ink="#f1f5ff", muted="#b2c2d8", accent="#efd394", blue="#9cd9fa";
     const left=56, divider=708, right=756, end=1544, column=372, step=416;
     const nameX=right+108;
@@ -277,9 +296,9 @@ function drawLoadoutSheet(canvas, data, {ctx, font, wrap, picture, portrait, art
     field("個性",data.nature+(data.natureEffect ? "（"+data.natureEffect+"）" : ""),right,metaY,110,334);
     field("天賦",data.iv,1220,metaY,110,200);
     field("體力上限",data.hpTraining+" / 20",right,metaY+41,110,300);
-    field("年費加成",data.year ? "開（全屬性+10）" : "關",1220,metaY+41,110,210);
-
+    field("通用特性",traitLabel,1220,metaY+41,110,210);
     heading("最終能力",right,statsY);
+    drawYear(right+144,statsY);
     const total=TRAINING_STATS.reduce((sum,[key])=>sum+Number(data.ev[key] || 0),0);
     text("能力值  /  學習力    "+total+" / 510",end,statsY,19,muted,false,"right");
     const labels=new Map(TRAINING_STATS);

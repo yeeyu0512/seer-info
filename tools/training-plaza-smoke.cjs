@@ -2,7 +2,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const vector = {atk:0,def:0,sp_atk:0,sp_def:0,spd:0,hp:0};
-const config = {v:5,gems:[{id:1800205,skillId:10001},null,null],pet:1,skin:null,nature:0,iv:31,ev:vector,team:vector,hp:0,year:false,
+const config = {v:6,trait:{id:49,star:5},gems:[{id:1800205,skillId:10001},null,null],pet:1,skin:null,nature:0,iv:31,ev:vector,team:vector,hp:0,year:false,
     mint:[401,null,null],suit:null,eye:null,title:null,mode:"PVP",awakened:false,
     skills:[10001,null,null,null],fifthSkill:null,skillStone:null};
 const author = {id:crypto.randomUUID(),display_name:"小賽爾",avatar_type:"default",is_admin:true};
@@ -427,11 +427,14 @@ rows[1].gems = config.gems;
         assert.equal(await page.locator(".plaza-info .gem-icon").count(),0);
         assert.match(await page.textContent(".build-preview .build-mark-gem"),/Ⅴ/);
         assert.match(await page.textContent(".build-preview .build-gem-tip"),/25%/);
+        assert.match(await page.textContent(".build-preview .build-fields > div:last-child"),/^通用特性反[彈弹] 5 星$/);
+        assert.doesNotMatch(await page.textContent("#build-panel-0"),/遊戲說明|實戰補充|附體芯片|固定[傷伤]害/);
         assert(await page.evaluate(() => {
             const dialog = document.querySelector("#build-dialog");
             return dialog.scrollWidth <= dialog.clientWidth;
         }));
         if (process.env.PLAZA_SHOTS) await page.screenshot({animations:"disabled",path:path.join(process.env.PLAZA_SHOTS,"plaza-detail.png")});
+        if (process.env.PLAZA_SHOTS) await page.locator(".build-preview .build-fields").screenshot({path:path.join(process.env.PLAZA_SHOTS,"plaza-trait.png")});
         assert.equal(await page.locator(".plaza-description *").count(),0);
         assert(!/PRIVATE_NOTE|刪除配置|分享設定|編輯名稱/.test(await page.textContent("#build-dialog")));
         const toggle = page.locator(".plaza-expand");

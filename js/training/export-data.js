@@ -1,8 +1,8 @@
 import { TRAINING_STATS as STATS } from "../seer-training-core.js";
-export function createTrainingExportData({gems, pet, selected, query, name, resultMode, selectedSkin, advancedStats, vector, natureAttributes = {}}) {
-        return {petName:name(pet),petId:pet.id,mode:resultMode === "base" ? "基礎" : resultMode,
+export function createTrainingExportData({trait = null, gems, pet, selected, query, name, resultMode, selectedSkin, advancedStats, vector, natureAttributes = {}}) {
+        return {trait,petName:name(pet),petId:pet.id,mode:resultMode === "base" ? "基礎" : resultMode,
             appearance:selectedSkin ? name(selectedSkin) : "原始外觀",
-            nature:query("[data-nature]").selectedOptions[0].textContent.split(" · ")[0].replace(/\s*[（(]\s*無修正\s*[）)]\s*/g, "").trim(),
+            nature:query("[data-nature]").selectedOptions[0].textContent.split(/ · |（/)[0].trim(),
             natureEffect:query("[data-nature]").value === "" ? "" : STATS.filter(([key])=>Number(natureAttributes[key])).map(([key,label])=>`${label}${Number(natureAttributes[key]) > 0 ? "+" : "−"}${Math.abs(Number(natureAttributes[key]))}%`).join("／") || "平衡發展",
             iv:query("[data-iv]").value,hpTraining:query("[data-hp-training]").value,
             year:query("[data-year-bonus]").checked,

@@ -1,12 +1,94 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { encodeShareConfig, decodeShareConfig, createShareUrl, resolveShareConfig, createShareRestorer, MAX_BUILD_LENGTH } from "../js/training/share-config.js";
+import { toV6, checkConfigSize, encodeShareConfig, decodeShareConfig, createShareUrl, resolveShareConfig, createShareRestorer, MAX_BUILD_LENGTH } from "../js/training/share-config.js";
 import { calculateTraining, zeroStats } from "../js/seer-training-core.js";
 import { createSuitEyeDetector } from "../js/training/suit-equipment.js";
 import { createNavigation } from "../js/app/navigation.js";
+import traits from "../data/training-traits.json" with {type:"json"};
+import { resolveTrait, availableStars, validateTraitSnapshot } from "../js/data/training-traits.js";
 
 const config = () => ({v:1,pet:1,skin:2,nature:1,iv:31,ev:{...zeroStats(),atk:255,spd:255},team:zeroStats(),hp:20,year:true,mint:[3,null,4],suit:5,eye:6,title:7,mode:"PVP",awakened:true});
 const stats = value => Object.fromEntries(Object.keys(zeroStats()).map(key => [key,value]));
+
+test("v6 counts UTF-8 and PostgreSQL jsonb separator spaces", () => {
+    // {"x": "界", "y": ""} is 21 bytes in jsonb::text.
+    const sample = n => ({x:"界",y:"a".repeat(n)});
+    const limit = 2048 - Buffer.byteLength('{"x": "界", "y": ""}');
+    assert.doesNotThrow(() => checkConfigSize(sample(limit)));
+    assert.throws(() => checkConfigSize(sample(limit+1)), /過長/);
+    assert.doesNotThrow(() => checkConfigSize({x:",:".repeat(1019)}));
+});
+
+test("v6 rejects malformed or unknown traits and preserves other equipment", () => {
+    const base = toV6(config());
+    const {trait,...missing} = base;
+    assert.equal(trait,null);
+    assert.throws(() => encodeShareConfig(missing));
+    for (const trait of [undefined,[],{}, {id:1}, {id:49,stars:0}, {id:1,star:0,name:"x"},
+        ...[-1,0,51,2187,99999999,100000000,"1",1.5].map(id => ({id,star:0})),
+        ...[-1,6,1.5,"0",null].map(star => ({id:50,star}))]) {
+        const bad = {...base,trait};
+        assert.throws(() => encodeShareConfig(bad));
+        assert.throws(() => decodeShareConfig(Buffer.from(JSON.stringify(bad)).toString("base64url")));
+    }
+    const build = {...base,trait:{id:1,star:0},skills:[12,null,null,null],
+        gems:[{id:1800010,skillId:12},null,null],
+        skillStone:{slot:1,id:1,attackType:"physical",effectId:null}};
+    assert.deepEqual(decodeShareConfig(encodeShareConfig(build)),build);
+});
+
+test("all 300 v6 choices resolve from one snapshot, failed restore is atomic and retryable", async t => {
+    let requests = 0, applied = false;
+    t.mock.method(globalThis,"fetch",async url => {
+        assert.match(String(url),/\/data\/training-traits.json$/);
+        return ++requests === 1 ? new Response(null,{status:503}) : Response.json(traits);
+    });
+    const base = toV6(config());
+    const build = {...base,trait:{id:49,star:0}};
+    const messages = [];
+    const restorer = createShareRestorer({resolve:c => resolveShareConfig(c,dependencies(records())),
+        apply:() => { applied = true; },onStatus:m => messages.push(m)});
+    assert.equal(await restorer.restore(build),"error");
+    assert.match(messages.at(-1),/通用特性資料載入失敗/);
+    assert.equal(applied,false);
+    const [a,b] = await Promise.all([resolveShareConfig(build,dependencies(records())),
+        resolveShareConfig(base,dependencies(records()))]);
+    assert.deepEqual(a.stats,b.stats);
+    assert.equal(b.trait,null);
+    assert.equal(a.trait.star,0);
+    const seen = new Set();
+    for (const {id,levels,name,kind} of traits.traits) {
+        for (const {stars:star,effectId,description} of levels) {
+            const config = {...base,trait:{id,star}};
+            const decoded = decodeShareConfig(encodeShareConfig(config));
+            assert.deepEqual(decoded,config);
+            const record = await resolveTrait(decoded.trait);
+            assert.deepEqual([record.id,record.star,record.name,record.description,record.special],
+                [id,star,name,description,kind === "chipOnly"]);
+            if (record.note) {
+                assert.doesNotMatch(record.note,/BWIKI|尚未實機驗證/);
+            }
+            seen.add(effectId);
+        }
+    }
+    assert.equal(seen.size,300);
+    assert.equal(requests,2);
+    const note = async (id,star) => (await resolveTrait({id,star})).note;
+    assert.match(await note(18,4),/9%/);
+    assert.match(await note(21,0),/0\.3%/);
+    for (const [star,n] of [0,6,7,8,9,10].entries())
+        assert.equal(await note(42,star),"群體攻擊增傷 "+n+"%，由於組隊戰下線，該特性已無實際作用。");
+    assert.equal(await note(37,3),"");
+    assert.match(await note(37,5),/80 點/);
+    assert.equal(await note(50,0),"");
+    const copy = structuredClone(traits);
+    copy.traits[48].levels.pop();
+    assert.deepEqual(availableStars(copy.traits[48]),[0,1,2,3,4]);
+    assert.throws(() => validateTraitSnapshot(copy));
+    const swapped = structuredClone(traits);
+    swapped.traits[0].name = "其他";
+    assert.throws(() => validateTraitSnapshot(swapped));
+});
 const records = () => ({
     "pet/1":{id:1,name:"精靈",base_stats:stats(100),advance:{id:9}},
     "pet_skin/2":{id:2,name:"皮膚",pet:{id:1}},
@@ -32,7 +114,7 @@ test("lonely nature ID zero can be shared and restored",async () => {
     data["nature/0"]={id:0,name:"孤獨",attributes:{atk:10,def:-10}};
     const url=new URL(createShareUrl("https://example.com/seer-info/",c));
     const encoded=url.searchParams.get("build");
-    assert.deepEqual(decodeShareConfig(encoded),c);
+    assert.deepEqual(decodeShareConfig(encoded),toV6(c));
     const restorer=createShareRestorer({
         resolve:value => resolveShareConfig(value,dependencies(data)),
         apply:(value,resolved) => applied.push({value,resolved}),
@@ -40,7 +122,7 @@ test("lonely nature ID zero can be shared and restored",async () => {
     });
     await restorer.restore(encoded);
     assert.equal(applied.length,1);
-    assert.deepEqual(applied[0].value,c);
+    assert.deepEqual(applied[0].value,toV6(c));
     assert.deepEqual(applied[0].resolved.nature,data["nature/0"]);
     assert.match(messages.at(-1),/已開啟分享副本/);
 });

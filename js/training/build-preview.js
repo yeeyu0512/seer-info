@@ -153,7 +153,8 @@ export function createBuildPreview(resources, options) {
         }
         const fields = el("div", "", "build-fields");
         for (const [label, value] of [["個性", name(data.nature)], ["天賦", config.iv], ["覺醒", config.awakened ? "已覺醒" : "未覺醒"],
-            ["體力培養", "+" + config.hp], ["年費加成", config.year ? "開啟" : "關閉"]]) {
+            ["體力培養", "+" + config.hp], ["年費加成", config.year ? "開啟" : "關閉"],
+            ["通用特性", data.trait ? name(data.trait) + " " + data.trait.star + " 星" : "無"]]) {
             const field = el("div");
             field.append(el("small", label), el("strong", String(value)));
             fields.append(field);

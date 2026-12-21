@@ -1,3 +1,4 @@
+import { createTraitPicker } from "./training/trait-picker.js";
 import { createGemPicker } from "./training/gem-picker.js";
 import { createSkillEditor } from "./training/skill-editor.js";
 import { trainingResources } from "./training/resources.js";
@@ -122,6 +123,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         gemPicker.sync();
         builds?.refresh();
     }, () => gemPicker.current());
+    const traitPicker = createTraitPicker({root,traditional,simplified,changed:() => builds?.refresh()});
     const gemPicker = createGemPicker({root, selected, traditional, simplified, skills:skillEditor, changed:() => builds?.refresh()});
     function renderRace(newPet = false) {
         skillEditor.sync(selected.get("pet"), query("[data-race-mode]").value === "advance");
@@ -173,6 +175,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         selectedSkin = skin; query("[data-pet-select]").hidden = false; updateAppearance(); query("[data-skin-select]").disabled = false;
     }
     function choose(id, record) {
+        if (id === "pet" && selected.has(id) && selected.get(id).id !== record.id) traitPicker.restore(null);
         selected.set(id, record);
         if (id === "pet") {
             showPet(record);
@@ -201,7 +204,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     query("[data-suit-remove]").addEventListener("click",() => { selected.delete("suit"); suitEyeVersion++; eyeState = "free"; equipmentPickers.setAvailability("eye",true,""); query("[data-suit-select]").textContent = "選擇套裝 ›"; query("[data-suit-remove]").hidden = true; query('[data-effect="suit"]').textContent = ""; recalculate(); });
     const {bindEditionProgressToggle} = createEditionProgressToggle();
     const {renderMintSlot} = createTrainingMintmarkPicker({root, query, selected, name, traditional, simplified, choose, recalculate, bindEditionProgressToggle, fetchSeerJson});
-    const clearPet = () => { query("[data-pet-select]").hidden = true; petVersion++; advancedStats = null; selectedSkin = null; query("[data-skin-select]").disabled = true; query("[data-appearance-name]").textContent = "原始外觀"; query(".training-pet").hidden = true; query("[data-race-picker]").hidden = true; query("[data-race-status]").textContent = ""; query("[data-race-retry]").hidden = true; query("[data-race-mode]").value = "normal"; trainingArtworkProgress.hide(); images.clear(query("[data-training-art]")); images.clear(query(".training-pet img")); query("[data-art-placeholder]").hidden = false; placeholderLabel.textContent = emptyPetLabel; renderRace(); };
+    const clearPet = () => { traitPicker.restore(null); query("[data-pet-select]").hidden = true; petVersion++; advancedStats = null; selectedSkin = null; query("[data-skin-select]").disabled = true; query("[data-appearance-name]").textContent = "原始外觀"; query(".training-pet").hidden = true; query("[data-race-picker]").hidden = true; query("[data-race-status]").textContent = ""; query("[data-race-retry]").hidden = true; query("[data-race-mode]").value = "normal"; trainingArtworkProgress.hide(); images.clear(query("[data-training-art]")); images.clear(query(".training-pet img")); query("[data-art-placeholder]").hidden = false; placeholderLabel.textContent = emptyPetLabel; renderRace(); };
     query("[data-pet-clear]").addEventListener("click",() => { selected.delete("pet"); clearPet(); recalculate(); });
     const petPicker = initTrainingPetPicker(petDialog,{repository,fetchCached,traditional,simplified,bindEditionProgressToggle,getPet:() => selected.get("pet"),onChoose:record => choose("pet",record)});
     const equipmentPickers = initTrainingSearchPickers({root, query, selected, name, simplified, fetchCached, choose, recalculate, description:(record,id) => traditional(description(record,id))});
@@ -217,6 +220,11 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         const inputs = [...query("[data-extra]").querySelectorAll("input[data-stat]")];
         const full = inputs.every(input => input.value !== "" && Number(input.value) === teamLimits[input.dataset.stat]);
         for (const input of inputs) input.value = full ? 0 : teamLimits[input.dataset.stat];
+        recalculate();
+    });
+    for (const button of root.querySelectorAll("[data-basic-fill]")) button.addEventListener("click", () => {
+        const input = button.closest(".training-bounded-input").querySelector("input");
+        input.value = input.max;
         recalculate();
     });
     for (const button of root.querySelectorAll("[data-team-fill]")) button.addEventListener("click", () => {
@@ -255,7 +263,8 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
             feedback.hidden=false; feedback.textContent="請先選擇精靈並完成有效的培養設定。"; return;
         }
         feedback.hidden=true;
-        const data=createTrainingExportData({gems:gemPicker.export(), pet, selected, query, name, resultMode, selectedSkin, advancedStats, vector, natureAttributes:natures.find(item => String(item.id) === query("[data-nature]").value)?.attributes || {}});
+        const trait = traitPicker.current();
+        const data=createTrainingExportData({trait:trait && {name:traditional(trait.name),star:trait.star}, gems:gemPicker.export(), pet, selected, query, name, resultMode, selectedSkin, advancedStats, vector, natureAttributes:natures.find(item => String(item.id) === query("[data-nature]").value)?.attributes || {}});
         exportPreview.open(data);
     });
     query("[data-year-bonus]").addEventListener("change",recalculate);
@@ -274,7 +283,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     }
     query("[data-nature]").addEventListener("change", () => {
         const nature = natures.find(item => String(item.id) === query("[data-nature]").value);
-        query(".training-nature-note").textContent = nature ? traditional(nature.des2 || nature.des) : "請先選擇個性；個性不影響體力。";
+        query(".training-nature-note").textContent = nature ? "（" + traditional(nature.des2 || nature.des).replace(/\s*[,，]\s*/g,"，") + "）" : "";
         recalculate();
     });
     renderRace();
@@ -282,10 +291,10 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         if (!naturePending) naturePending = resources.loadNatures().then(data => {
             natures = data; const select = query("[data-nature]");
             const current = select.value;
-            select.replaceChildren(...natures.map(item => new Option(`${name(item)} · ${traditional(item.des)}`,item.id)));
+            select.replaceChildren(...natures.map(item => new Option(`${name(item)}（${traditional(item.des).trim().replace(/\s+/g,"，")}）`,item.id)));
             select.value = current || "1";
             select.dispatchEvent(new Event("change"));
-        }).catch(() => { naturePending = null; query(".training-nature-note").textContent = "個性載入失敗，重新進入頁籤可重試。"; });
+        }).catch(() => { naturePending = null; query(".training-nature-note").textContent = "（載入失敗，重新進入頁籤可重試）"; });
         await naturePending;
         return natures;
     }
@@ -327,6 +336,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
         query("[data-race-mode]").value = config.awakened ? "advance" : "normal";
         skillEditor.restore(records.pet, config, records.skills);
         gemPicker.restore(records.gems);
+        traitPicker.restore(records.trait ?? null);
         skillEditor.render();
         renderRace(); query(`[data-result-mode="${config.mode}"]`).click();
         calculate();
@@ -342,7 +352,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
                 for (const dialog of root.querySelectorAll("dialog[open]")) closeDialog(dialog);
                 const previous = capture(), offense = autoOffense, eye = eyeState;
                 const recordsBefore = {
-                    skills:skillEditor.current(), gems:gemPicker.current(),
+                    trait:traitPicker.current(), skills:skillEditor.current(), gems:gemPicker.current(),
                     pet: selected.get("pet"), skin: selectedSkin, advance: { base_stats: advancedStats },
                     suit: selected.get("suit"), title: selected.get("title"), eye: selected.get("eye"),
                     includedEye: eyeState === "included", mint: [0,1,2].map(i => selected.get("mint" + i))
@@ -374,7 +384,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     function capture() {
         const id = kind => selected.get(kind)?.id ?? null;
         return {
-            v: 5, gems:gemPicker.capture(), ...skillEditor.capture(), pet: id("pet"), skin: selectedSkin?.id ?? null,
+            v: 6, trait:traitPicker.capture(), gems:gemPicker.capture(), ...skillEditor.capture(), pet: id("pet"), skin: selectedSkin?.id ?? null,
             nature: Number(query("[data-nature]").value), iv: query("[data-iv]").valueAsNumber,
             ev: vector(query("[data-ev]")), team: vector(query("[data-extra]")),
             hp: query("[data-hp-training]").valueAsNumber, year: query("[data-year-bonus]").checked,

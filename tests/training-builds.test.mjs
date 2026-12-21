@@ -1,18 +1,44 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createTrainingBuilds, shortUrl } from "../js/account/training-builds.js";
+import { createTrainingBuilds, shortUrl, fingerprint } from "../js/account/training-builds.js";
 import { zeroStats } from "../js/seer-training-core.js";
 import { createShareRestorer } from "../js/training/share-config.js";
+import traits from "../data/training-traits.json" with {type:"json"};
 
 const config = { v:1, pet:1, skin:2, nature:1, iv:31, ev:{...zeroStats(),atk:255,spd:255},
     team:zeroStats(), hp:20, year:true, mint:[3,null,4], suit:5, eye:6, title:7, mode:"PVP", awakened:true };
 const input = {name:"方案",note:"備註",config};
+const upgraded = {...config,v:6,skills:[null,null,null,null],fifthSkill:"auto",skillStone:null,gems:[null,null,null],trait:null};
 const user = crypto.randomUUID();
-const first = {...input,pet_id:1,quota_slot:1,created_at:new Date().toISOString(),updated_at:new Date().toISOString(), id:crypto.randomUUID(), user_id:user, revision:1};
+const first = {...input,config:upgraded,pet_id:1,quota_slot:1,created_at:new Date().toISOString(),updated_at:new Date().toISOString(), id:crypto.randomUUID(), user_id:user, revision:1};
 const updated = {...first, revision:2};
 
 const code = "aBcD-123456789_0";
 const privateShare = {build_id:first.id,share_code:code,visibility:"private",publication:null};
+
+test("v6 trait edits, missing snapshot, retry and update use the correct RPC payload", async t => {
+    const {store,calls,responses} = fixture();
+    const selected = {...upgraded,trait:{id:49,star:0}};
+    const raised = {...selected,trait:{id:49,star:5}};
+    assert.equal(fingerprint(config),fingerprint(upgraded));
+    assert.notEqual(fingerprint(selected),fingerprint(upgraded));
+    assert.notEqual(fingerprint(raised),fingerprint(selected));
+    assert.equal(fingerprint(raised),fingerprint({...raised,trait:{star:5,id:49}}));
+    const fetch = t.mock.method(globalThis,"fetch",async () => new Response(null,{status:503}));
+    await assert.rejects(store.save({...input,config:selected}),{kind:"invalidConfig"});
+    assert.equal(calls.length,0);
+    assert.deepEqual(selected.trait,{id:49,star:0});
+    fetch.mock.mockImplementation(async () => Response.json(traits));
+    responses.push({data:{build:{...first,config:selected},share:{...privateShare,visibility:"link"}}},
+        {data:{...updated,config:raised}});
+    const created = await store.save({...input,config:selected});
+    assert.deepEqual(calls.at(-1)[2].p_config,selected);
+    const edited = await store.save({...input,config:raised},created);
+    assert.deepEqual(calls.at(-1)[2].p_config,raised);
+    assert.equal(edited.revision,2);
+    assert.equal(fetch.mock.callCount(),2);
+    assert.equal(calls.length,2);
+});
 
 test("initial private share, publication errors, hidden state and session isolation",async () => {
     const {store,client,responses} = fixture();
@@ -126,12 +152,12 @@ test("lazy list, same-pet copies, full v1 save and revision update", async () =>
     await store.load();
     assert.deepEqual(calls.at(-1),["order","updated_at",{ascending:false}]);
     assert.equal(await store.save(input),first);
-    assert.deepEqual(calls.at(-1),["rpc","create_training_build",{p_name:input.name,p_note:input.note,p_config:config,p_visibility:"link"}]);
+    assert.deepEqual(calls.at(-1),["rpc","create_training_build",{p_name:input.name,p_note:input.note,p_config:upgraded,p_visibility:"link"}]);
     const original = store.state.shares.get(first.id);
     assert.equal(original.visibility,"link");
     assert.equal(await store.save(input,first),updated);
     assert.deepEqual(calls.at(-1),["rpc","update_training_build",{
-        p_id:first.id,p_expected_revision:1,p_name:input.name,p_note:input.note,p_config:config
+        p_id:first.id,p_expected_revision:1,p_name:input.name,p_note:input.note,p_config:upgraded
     }]);
     await store.save(input);
     assert.deepEqual(store.state.rows,[copy,updated]);
@@ -153,7 +179,7 @@ test("RPC requires one confirmed record, matching UUID, content, owner and next 
         await assert.rejects(store.save(input,first),{kind:"unconfirmed"});
         assert.deepEqual(store.state.rows,[]);
     }
-    responses.push({data:{...updated,config:Object.fromEntries(Object.entries(config).reverse())}});
+    responses.push({data:{...updated,config:Object.fromEntries(Object.entries(upgraded).reverse())}});
     assert.equal((await store.save(input,first)).revision,2);
 });
 

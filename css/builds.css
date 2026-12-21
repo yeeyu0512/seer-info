@@ -153,9 +153,10 @@ body[data-page="builds"] main.container > #builds-section {
         .build-mode { margin-right: 6px; }
     }
     .build-fields {
-        display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 12px 8px;
+        display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 12px 8px;
         margin-top: 16px; padding: 12px; border-radius: 10px; background: var(--night-field,#f3f8fb);
         > div { display: grid; gap: 3px; }
+        @media (max-width: 360px) { strong { font-size: 13px; } }
     }
     .build-skill-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
     .build-skill {

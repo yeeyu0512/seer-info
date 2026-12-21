@@ -18,6 +18,7 @@ function snapshotImports() {
         'shared/assets', 'seer-training', 'seer-training-export', 'seer-mintmarks',
         'account/training-builds', 'data/training-snapshot', 'training/share-config',
         'training/build-dialogs', 'training/build-preview', 'training/template', 'training/skill-editor',
+        'data/training-traits', 'data/training-trait-notes', 'training/trait-picker',
         'training/gems', 'training/gem-picker', 'training/mintmark-picker',
         'training/export-data', 'training/export-layout', 'training/export-preview',
         'training/plaza', 'training/plaza-composer',

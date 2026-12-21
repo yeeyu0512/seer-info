@@ -1,0 +1,2165 @@
+{
+  "schema": 1,
+  "source": {
+    "sourceCommit": "7f053e57c86dee138fe98c4a2de371315ea8e563",
+    "configCommit": "8847a36614166bf88deb1a577adbf64df921be0b",
+    "resources": [
+      "pet_effect_group",
+      "pet_effect"
+    ],
+    "config": "flash/config.xml.PetEffectXMLInfo.xml",
+    "acquisition": "https://wiki.biligame.com/seer/培养机制"
+  },
+  "traits": [
+    {
+      "id": 1,
+      "name": "叶绿",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1006,
+          "stars": 0,
+          "description": "草属性技能威力增加5%",
+          "alias": "28_1_5"
+        },
+        {
+          "effectId": 1335,
+          "stars": 1,
+          "description": "草属性技能威力增加6%",
+          "alias": "28_1_6"
+        },
+        {
+          "effectId": 1336,
+          "stars": 2,
+          "description": "草属性技能威力增加8%",
+          "alias": "28_1_7"
+        },
+        {
+          "effectId": 1337,
+          "stars": 3,
+          "description": "草属性技能威力增加10%",
+          "alias": "28_1_8"
+        },
+        {
+          "effectId": 2069,
+          "stars": 4,
+          "description": "草属性技能威力增加12%",
+          "alias": "28_1_9"
+        },
+        {
+          "effectId": 2070,
+          "stars": 5,
+          "description": "草属性技能威力增加14%",
+          "alias": "28_1_10"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "流水",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1007,
+          "stars": 0,
+          "description": "水属性技能威力增加5%",
+          "alias": "28_2_5"
+        },
+        {
+          "effectId": 1338,
+          "stars": 1,
+          "description": "水属性技能威力增加6%",
+          "alias": "28_2_6"
+        },
+        {
+          "effectId": 1339,
+          "stars": 2,
+          "description": "水属性技能威力增加8%",
+          "alias": "28_2_7"
+        },
+        {
+          "effectId": 1340,
+          "stars": 3,
+          "description": "水属性技能威力增加10%",
+          "alias": "28_2_8"
+        },
+        {
+          "effectId": 2071,
+          "stars": 4,
+          "description": "水属性技能威力增加12%",
+          "alias": "28_2_9"
+        },
+        {
+          "effectId": 2072,
+          "stars": 5,
+          "description": "水属性技能威力增加14%",
+          "alias": "28_2_10"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "炎火",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1008,
+          "stars": 0,
+          "description": "火属性技能威力增加5%",
+          "alias": "28_3_5"
+        },
+        {
+          "effectId": 1341,
+          "stars": 1,
+          "description": "火属性技能威力增加6%",
+          "alias": "28_3_6"
+        },
+        {
+          "effectId": 1342,
+          "stars": 2,
+          "description": "火属性技能威力增加8%",
+          "alias": "28_3_7"
+        },
+        {
+          "effectId": 1343,
+          "stars": 3,
+          "description": "火属性技能威力增加10%",
+          "alias": "28_3_8"
+        },
+        {
+          "effectId": 2073,
+          "stars": 4,
+          "description": "火属性技能威力增加12%",
+          "alias": "28_3_9"
+        },
+        {
+          "effectId": 2074,
+          "stars": 5,
+          "description": "火属性技能威力增加14%",
+          "alias": "28_3_10"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "飞空",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1009,
+          "stars": 0,
+          "description": "飞行属性技能威力增加5%",
+          "alias": "28_4_5"
+        },
+        {
+          "effectId": 1344,
+          "stars": 1,
+          "description": "飞行属性技能威力增加6%",
+          "alias": "28_4_6"
+        },
+        {
+          "effectId": 1345,
+          "stars": 2,
+          "description": "飞行属性技能威力增加8%",
+          "alias": "28_4_7"
+        },
+        {
+          "effectId": 1346,
+          "stars": 3,
+          "description": "飞行属性技能威力增加10%",
+          "alias": "28_4_8"
+        },
+        {
+          "effectId": 2075,
+          "stars": 4,
+          "description": "飞行属性技能威力增加12%",
+          "alias": "28_4_9"
+        },
+        {
+          "effectId": 2076,
+          "stars": 5,
+          "description": "飞行属性技能威力增加14%",
+          "alias": "28_4_10"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "蓄电",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1010,
+          "stars": 0,
+          "description": "电属性技能威力增加5%",
+          "alias": "28_5_5"
+        },
+        {
+          "effectId": 1359,
+          "stars": 1,
+          "description": "电属性技能威力增加6%",
+          "alias": "28_5_6"
+        },
+        {
+          "effectId": 1360,
+          "stars": 2,
+          "description": "电属性技能威力增加8%",
+          "alias": "28_5_7"
+        },
+        {
+          "effectId": 1361,
+          "stars": 3,
+          "description": "电属性技能威力增加10%",
+          "alias": "28_5_8"
+        },
+        {
+          "effectId": 2085,
+          "stars": 4,
+          "description": "电属性技能威力增加12%",
+          "alias": "28_5_9"
+        },
+        {
+          "effectId": 2086,
+          "stars": 5,
+          "description": "电属性技能威力增加14%",
+          "alias": "28_5_10"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "机能",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1011,
+          "stars": 0,
+          "description": "机械属性技能威力增加5%",
+          "alias": "28_6_5"
+        },
+        {
+          "effectId": 1368,
+          "stars": 1,
+          "description": "机械属性技能威力增加6%",
+          "alias": "28_6_6"
+        },
+        {
+          "effectId": 1369,
+          "stars": 2,
+          "description": "机械属性技能威力增加8%",
+          "alias": "28_6_7"
+        },
+        {
+          "effectId": 1370,
+          "stars": 3,
+          "description": "机械属性技能威力增加10%",
+          "alias": "28_6_8"
+        },
+        {
+          "effectId": 2091,
+          "stars": 4,
+          "description": "机械属性技能威力增加12%",
+          "alias": "28_6_9"
+        },
+        {
+          "effectId": 2092,
+          "stars": 5,
+          "description": "机械属性技能威力增加14%",
+          "alias": "28_6_10"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "碎裂",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1012,
+          "stars": 0,
+          "description": "地面属性技能威力增加5%",
+          "alias": "28_7_5"
+        },
+        {
+          "effectId": 1362,
+          "stars": 1,
+          "description": "地面属性技能威力增加6%",
+          "alias": "28_7_6"
+        },
+        {
+          "effectId": 1363,
+          "stars": 2,
+          "description": "地面属性技能威力增加8%",
+          "alias": "28_7_7"
+        },
+        {
+          "effectId": 1364,
+          "stars": 3,
+          "description": "地面属性技能威力增加10%",
+          "alias": "28_7_8"
+        },
+        {
+          "effectId": 2087,
+          "stars": 4,
+          "description": "地面属性技能威力增加12%",
+          "alias": "28_7_9"
+        },
+        {
+          "effectId": 2088,
+          "stars": 5,
+          "description": "地面属性技能威力增加14%",
+          "alias": "28_7_10"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "平衡",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1013,
+          "stars": 0,
+          "description": "普通属性技能威力增加5%",
+          "alias": "28_8_5"
+        },
+        {
+          "effectId": 1386,
+          "stars": 1,
+          "description": "普通属性技能威力增加6%",
+          "alias": "28_8_6"
+        },
+        {
+          "effectId": 1387,
+          "stars": 2,
+          "description": "普通属性技能威力增加8%",
+          "alias": "28_8_7"
+        },
+        {
+          "effectId": 1388,
+          "stars": 3,
+          "description": "普通属性技能威力增加10%",
+          "alias": "28_8_8"
+        },
+        {
+          "effectId": 2103,
+          "stars": 4,
+          "description": "普通属性技能威力增加12%",
+          "alias": "28_8_9"
+        },
+        {
+          "effectId": 2104,
+          "stars": 5,
+          "description": "普通属性技能威力增加14%",
+          "alias": "28_8_10"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "冰霜",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1014,
+          "stars": 0,
+          "description": "冰属性技能威力增加5%",
+          "alias": "28_9_5"
+        },
+        {
+          "effectId": 1365,
+          "stars": 1,
+          "description": "冰属性技能威力增加6%",
+          "alias": "28_9_6"
+        },
+        {
+          "effectId": 1366,
+          "stars": 2,
+          "description": "冰属性技能威力增加8%",
+          "alias": "28_9_7"
+        },
+        {
+          "effectId": 1367,
+          "stars": 3,
+          "description": "冰属性技能威力增加10%",
+          "alias": "28_9_8"
+        },
+        {
+          "effectId": 2089,
+          "stars": 4,
+          "description": "冰属性技能威力增加12%",
+          "alias": "28_9_9"
+        },
+        {
+          "effectId": 2090,
+          "stars": 5,
+          "description": "冰属性技能威力增加14%",
+          "alias": "28_9_10"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "魔幻",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1015,
+          "stars": 0,
+          "description": "超能属性技能威力增加5%",
+          "alias": "28_10_5"
+        },
+        {
+          "effectId": 1371,
+          "stars": 1,
+          "description": "超能属性技能威力增加6%",
+          "alias": "28_10_6"
+        },
+        {
+          "effectId": 1372,
+          "stars": 2,
+          "description": "超能属性技能威力增加8%",
+          "alias": "28_10_7"
+        },
+        {
+          "effectId": 1373,
+          "stars": 3,
+          "description": "超能属性技能威力增加10%",
+          "alias": "28_10_8"
+        },
+        {
+          "effectId": 2093,
+          "stars": 4,
+          "description": "超能属性技能威力增加12%",
+          "alias": "28_10_9"
+        },
+        {
+          "effectId": 2094,
+          "stars": 5,
+          "description": "超能属性技能威力增加14%",
+          "alias": "28_10_10"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "战意",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1016,
+          "stars": 0,
+          "description": "战斗属性技能威力增加5%",
+          "alias": "28_11_5"
+        },
+        {
+          "effectId": 1383,
+          "stars": 1,
+          "description": "战斗属性技能威力增加6%",
+          "alias": "28_11_6"
+        },
+        {
+          "effectId": 1384,
+          "stars": 2,
+          "description": "战斗属性技能威力增加8%",
+          "alias": "28_11_7"
+        },
+        {
+          "effectId": 1385,
+          "stars": 3,
+          "description": "战斗属性技能威力增加10%",
+          "alias": "28_11_8"
+        },
+        {
+          "effectId": 2101,
+          "stars": 4,
+          "description": "战斗属性技能威力增加12%",
+          "alias": "28_11_9"
+        },
+        {
+          "effectId": 2102,
+          "stars": 5,
+          "description": "战斗属性技能威力增加14%",
+          "alias": "28_11_10"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "光环",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1017,
+          "stars": 0,
+          "description": "光属性技能威力增加5%",
+          "alias": "28_12_5"
+        },
+        {
+          "effectId": 1398,
+          "stars": 1,
+          "description": "光属性技能威力增加6%",
+          "alias": "28_12_6"
+        },
+        {
+          "effectId": 1399,
+          "stars": 2,
+          "description": "光属性技能威力增加8%",
+          "alias": "28_12_7"
+        },
+        {
+          "effectId": 1400,
+          "stars": 3,
+          "description": "光属性技能威力增加10%",
+          "alias": "28_12_8"
+        },
+        {
+          "effectId": 2111,
+          "stars": 4,
+          "description": "光属性技能威力增加12%",
+          "alias": "28_12_9"
+        },
+        {
+          "effectId": 2112,
+          "stars": 5,
+          "description": "光属性技能威力增加14%",
+          "alias": "28_12_10"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "黑夜",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1018,
+          "stars": 0,
+          "description": "暗影属性技能威力增加5%",
+          "alias": "28_13_5"
+        },
+        {
+          "effectId": 1395,
+          "stars": 1,
+          "description": "暗影属性技能威力增加6%",
+          "alias": "28_13_6"
+        },
+        {
+          "effectId": 1396,
+          "stars": 2,
+          "description": "暗影属性技能威力增加8%",
+          "alias": "28_13_7"
+        },
+        {
+          "effectId": 1397,
+          "stars": 3,
+          "description": "暗影属性技能威力增加10%",
+          "alias": "28_13_8"
+        },
+        {
+          "effectId": 2109,
+          "stars": 4,
+          "description": "暗影属性技能威力增加12%",
+          "alias": "28_13_9"
+        },
+        {
+          "effectId": 2110,
+          "stars": 5,
+          "description": "暗影属性技能威力增加14%",
+          "alias": "28_13_10"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "name": "奇异",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1019,
+          "stars": 0,
+          "description": "神秘属性技能威力增加5%",
+          "alias": "28_14_5"
+        },
+        {
+          "effectId": 1401,
+          "stars": 1,
+          "description": "神秘属性技能威力增加6%",
+          "alias": "28_14_6"
+        },
+        {
+          "effectId": 1402,
+          "stars": 2,
+          "description": "神秘属性技能威力增加8%",
+          "alias": "28_14_7"
+        },
+        {
+          "effectId": 1403,
+          "stars": 3,
+          "description": "神秘属性技能威力增加10%",
+          "alias": "28_14_8"
+        },
+        {
+          "effectId": 2113,
+          "stars": 4,
+          "description": "神秘属性技能威力增加12%",
+          "alias": "28_14_9"
+        },
+        {
+          "effectId": 2114,
+          "stars": 5,
+          "description": "神秘属性技能威力增加14%",
+          "alias": "28_14_10"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "威严",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1020,
+          "stars": 0,
+          "description": "龙属性技能威力增加5%",
+          "alias": "28_15_5"
+        },
+        {
+          "effectId": 1404,
+          "stars": 1,
+          "description": "龙属性技能威力增加6%",
+          "alias": "28_15_6"
+        },
+        {
+          "effectId": 1405,
+          "stars": 2,
+          "description": "龙属性技能威力增加8%",
+          "alias": "28_15_7"
+        },
+        {
+          "effectId": 1406,
+          "stars": 3,
+          "description": "龙属性技能威力增加10%",
+          "alias": "28_15_8"
+        },
+        {
+          "effectId": 2115,
+          "stars": 4,
+          "description": "龙属性技能威力增加12%",
+          "alias": "28_15_9"
+        },
+        {
+          "effectId": 2116,
+          "stars": 5,
+          "description": "龙属性技能威力增加14%",
+          "alias": "28_15_10"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "name": "精准",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1022,
+          "stars": 0,
+          "description": "所有技能命中率增加5%",
+          "alias": "29_5_0"
+        },
+        {
+          "effectId": 1323,
+          "stars": 1,
+          "description": "所有技能命中率增加6%",
+          "alias": "29_6_0"
+        },
+        {
+          "effectId": 1324,
+          "stars": 2,
+          "description": "所有技能命中率增加8%",
+          "alias": "29_7_0"
+        },
+        {
+          "effectId": 1325,
+          "stars": 3,
+          "description": "所有技能命中率增加10%",
+          "alias": "29_8_0"
+        },
+        {
+          "effectId": 2061,
+          "stars": 4,
+          "description": "所有技能命中率增加12%",
+          "alias": "29_9_0"
+        },
+        {
+          "effectId": 2062,
+          "stars": 5,
+          "description": "所有技能命中率增加14%",
+          "alias": "29_10_0"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "name": "会心",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1023,
+          "stars": 0,
+          "description": "所有技能的致命一击率增加",
+          "alias": "30_1_0"
+        },
+        {
+          "effectId": 1407,
+          "stars": 1,
+          "description": "所有技能的致命一击率增加",
+          "alias": "146_75_0"
+        },
+        {
+          "effectId": 1408,
+          "stars": 2,
+          "description": "所有技能的致命一击率增加",
+          "alias": "146_88_0"
+        },
+        {
+          "effectId": 1409,
+          "stars": 3,
+          "description": "所有技能的致命一击率增加",
+          "alias": "146_100_0"
+        },
+        {
+          "effectId": 2117,
+          "stars": 4,
+          "description": "所有技能的致命一击率增加",
+          "alias": "146_120_0"
+        },
+        {
+          "effectId": 2118,
+          "stars": 5,
+          "description": "所有技能的致命一击率增加",
+          "alias": "146_140_0"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "name": "坚硬",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1024,
+          "stars": 0,
+          "description": "受到任何伤害减少5%",
+          "alias": "3_5_0"
+        },
+        {
+          "effectId": 1347,
+          "stars": 1,
+          "description": "受到任何伤害减少6%",
+          "alias": "3_6_0"
+        },
+        {
+          "effectId": 1348,
+          "stars": 2,
+          "description": "受到任何伤害减少8%",
+          "alias": "3_7_0"
+        },
+        {
+          "effectId": 1349,
+          "stars": 3,
+          "description": "受到任何伤害减少10%",
+          "alias": "3_8_0"
+        },
+        {
+          "effectId": 2077,
+          "stars": 4,
+          "description": "受到任何伤害减少12%",
+          "alias": "3_9_0"
+        },
+        {
+          "effectId": 2078,
+          "stars": 5,
+          "description": "受到任何伤害减少14%",
+          "alias": "3_10_0"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "name": "回避",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1025,
+          "stars": 0,
+          "description": "被技能命中的几率减少5%",
+          "alias": "7_5_0"
+        },
+        {
+          "effectId": 1326,
+          "stars": 1,
+          "description": "被技能命中的几率减少6%",
+          "alias": "7_6_0"
+        },
+        {
+          "effectId": 1327,
+          "stars": 2,
+          "description": "被技能命中的几率减少8%",
+          "alias": "7_7_0"
+        },
+        {
+          "effectId": 1328,
+          "stars": 3,
+          "description": "被技能命中的几率减少10%",
+          "alias": "7_8_0"
+        },
+        {
+          "effectId": 2063,
+          "stars": 4,
+          "description": "被技能命中的几率减少12%",
+          "alias": "7_9_0"
+        },
+        {
+          "effectId": 2064,
+          "stars": 5,
+          "description": "被技能命中的几率减少14%",
+          "alias": "7_10_0"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "name": "顽强",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1026,
+          "stars": 0,
+          "description": "受到致死攻击时有3%几率余下1点体力",
+          "alias": "31_3_1"
+        },
+        {
+          "effectId": 1410,
+          "stars": 1,
+          "description": "受到致死攻击时有4%几率余下1点体力",
+          "alias": "147_35_1"
+        },
+        {
+          "effectId": 1411,
+          "stars": 2,
+          "description": "受到致死攻击时有5%几率余下1点体力",
+          "alias": "147_40_1"
+        },
+        {
+          "effectId": 1412,
+          "stars": 3,
+          "description": "受到致死攻击时有6%几率余下1点体力",
+          "alias": "147_50_1"
+        },
+        {
+          "effectId": 2119,
+          "stars": 4,
+          "description": "受到致死攻击时有7%几率余下2点体力",
+          "alias": "147_60_2"
+        },
+        {
+          "effectId": 2120,
+          "stars": 5,
+          "description": "受到致死攻击时有8%几率余下2点体力",
+          "alias": "147_70_2"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "name": "瞬杀",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1027,
+          "stars": 0,
+          "description": "进攻类技能有3%几率秒杀对方",
+          "alias": "32_3_0"
+        },
+        {
+          "effectId": 1413,
+          "stars": 1,
+          "description": "进攻类技能有3.5%几率秒杀对方",
+          "alias": "151_13_0"
+        },
+        {
+          "effectId": 1414,
+          "stars": 2,
+          "description": "进攻类技能有4.0%几率秒杀对方",
+          "alias": "151_15_0"
+        },
+        {
+          "effectId": 1415,
+          "stars": 3,
+          "description": "进攻类技能有5.0%几率秒杀对方",
+          "alias": "151_20_0"
+        },
+        {
+          "effectId": 2121,
+          "stars": 4,
+          "description": "进攻类技能有6.0%几率秒杀对方",
+          "alias": "151_25_0"
+        },
+        {
+          "effectId": 2122,
+          "stars": 5,
+          "description": "进攻类技能有7.0%几率秒杀对方",
+          "alias": "151_30_0"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "name": "回神",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1028,
+          "stars": 0,
+          "description": "体力降低到1/8时有3%几率体力回满",
+          "alias": "33_8_3"
+        },
+        {
+          "effectId": 1416,
+          "stars": 1,
+          "description": "体力降低到1/8时有4%几率体力回满",
+          "alias": "148_8_35"
+        },
+        {
+          "effectId": 1417,
+          "stars": 2,
+          "description": "体力降低到1/8时有5%几率体力回满",
+          "alias": "148_8_40"
+        },
+        {
+          "effectId": 1418,
+          "stars": 3,
+          "description": "体力降低到1/8时有6%几率体力回满",
+          "alias": "148_8_50"
+        },
+        {
+          "effectId": 2123,
+          "stars": 4,
+          "description": "体力降低到1/8时有7%几率体力回满",
+          "alias": "148_8_60"
+        },
+        {
+          "effectId": 2124,
+          "stars": 5,
+          "description": "体力降低到1/8时有8%几率体力回满",
+          "alias": "148_8_70"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "name": "带电",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1029,
+          "stars": 0,
+          "description": "受到普通攻击时有3%使对方麻痹",
+          "alias": "6_0_3"
+        },
+        {
+          "effectId": 1422,
+          "stars": 1,
+          "description": "受到普通攻击时有4%使对方麻痹",
+          "alias": "6_0_4"
+        },
+        {
+          "effectId": 1423,
+          "stars": 2,
+          "description": "受到普通攻击时有5%使对方麻痹",
+          "alias": "6_0_5"
+        },
+        {
+          "effectId": 1424,
+          "stars": 3,
+          "description": "受到普通攻击时有6%使对方麻痹",
+          "alias": "6_0_6"
+        },
+        {
+          "effectId": 2127,
+          "stars": 4,
+          "description": "受到普通攻击时有7%使对方麻痹",
+          "alias": "6_0_7"
+        },
+        {
+          "effectId": 2128,
+          "stars": 5,
+          "description": "受到普通攻击时有8%使对方麻痹",
+          "alias": "6_0_8"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "name": "高热",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1031,
+          "stars": 0,
+          "description": "受到普通攻击时有3%使对方烧伤",
+          "alias": "6_2_3"
+        },
+        {
+          "effectId": 1350,
+          "stars": 1,
+          "description": "受到普通攻击时有4%使对方烧伤",
+          "alias": "6_2_4"
+        },
+        {
+          "effectId": 1351,
+          "stars": 2,
+          "description": "受到普通攻击时有5%使对方烧伤",
+          "alias": "6_2_5"
+        },
+        {
+          "effectId": 1352,
+          "stars": 3,
+          "description": "受到普通攻击时有6%使对方烧伤",
+          "alias": "6_2_6"
+        },
+        {
+          "effectId": 2079,
+          "stars": 4,
+          "description": "受到普通攻击时有7%使对方烧伤",
+          "alias": "6_2_7"
+        },
+        {
+          "effectId": 2080,
+          "stars": 5,
+          "description": "受到普通攻击时有8%使对方烧伤",
+          "alias": "6_2_8"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "name": "冰冷",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1032,
+          "stars": 0,
+          "description": "受到普通攻击时有3%使对方冻伤",
+          "alias": "6_5_3"
+        },
+        {
+          "effectId": 1374,
+          "stars": 1,
+          "description": "受到普通攻击时有4%使对方冻伤",
+          "alias": "6_5_4"
+        },
+        {
+          "effectId": 1375,
+          "stars": 2,
+          "description": "受到普通攻击时有5%使对方冻伤",
+          "alias": "6_5_5"
+        },
+        {
+          "effectId": 1376,
+          "stars": 3,
+          "description": "受到普通攻击时有6%使对方冻伤",
+          "alias": "6_5_6"
+        },
+        {
+          "effectId": 2095,
+          "stars": 4,
+          "description": "受到普通攻击时有7%使对方冻伤",
+          "alias": "6_5_7"
+        },
+        {
+          "effectId": 2096,
+          "stars": 5,
+          "description": "受到普通攻击时有8%使对方冻伤",
+          "alias": "6_5_8"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "name": "阴森",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1033,
+          "stars": 0,
+          "description": "受到普通攻击时有3%使对方害怕",
+          "alias": "6_6_3"
+        },
+        {
+          "effectId": 1419,
+          "stars": 1,
+          "description": "受到普通攻击时有4%使对方害怕",
+          "alias": "6_6_4"
+        },
+        {
+          "effectId": 1420,
+          "stars": 2,
+          "description": "受到普通攻击时有5%使对方害怕",
+          "alias": "6_6_5"
+        },
+        {
+          "effectId": 1421,
+          "stars": 3,
+          "description": "受到普通攻击时有6%使对方害怕",
+          "alias": "6_6_6"
+        },
+        {
+          "effectId": 2125,
+          "stars": 4,
+          "description": "受到普通攻击时有7%使对方害怕",
+          "alias": "6_6_7"
+        },
+        {
+          "effectId": 2126,
+          "stars": 5,
+          "description": "受到普通攻击时有8%使对方害怕",
+          "alias": "6_6_8"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "name": "反抗",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1035,
+          "stars": 0,
+          "description": "受到特殊攻击时有5%几率使对方攻击降低1个等级",
+          "alias": "34_0_5"
+        },
+        {
+          "effectId": 1353,
+          "stars": 1,
+          "description": "受到特殊攻击时有6%几率使对方攻击降低1个等级",
+          "alias": "34_0_6"
+        },
+        {
+          "effectId": 1354,
+          "stars": 2,
+          "description": "受到特殊攻击时有8%几率使对方攻击降低1个等级",
+          "alias": "34_0_8"
+        },
+        {
+          "effectId": 1355,
+          "stars": 3,
+          "description": "受到特殊攻击时有10%几率使对方攻击降低1个等级",
+          "alias": "34_0_10"
+        },
+        {
+          "effectId": 2081,
+          "stars": 4,
+          "description": "受到特殊攻击时有12%几率使对方攻击降低1个等级",
+          "alias": "34_0_12"
+        },
+        {
+          "effectId": 2082,
+          "stars": 5,
+          "description": "受到特殊攻击时有14%几率使对方攻击降低1个等级",
+          "alias": "34_0_14"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "name": "反驳",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1036,
+          "stars": 0,
+          "description": "受到特殊攻击时有5%几率使对方防御降低1个等级",
+          "alias": "34_1_5"
+        },
+        {
+          "effectId": 1332,
+          "stars": 1,
+          "description": "受到特殊攻击时有6%几率使对方防御降低1个等级",
+          "alias": "34_1_6"
+        },
+        {
+          "effectId": 1333,
+          "stars": 2,
+          "description": "受到特殊攻击时有8%几率使对方防御降低1个等级",
+          "alias": "34_1_8"
+        },
+        {
+          "effectId": 1334,
+          "stars": 3,
+          "description": "受到特殊攻击时有10%几率使对方防御降低1个等级",
+          "alias": "34_1_10"
+        },
+        {
+          "effectId": 2067,
+          "stars": 4,
+          "description": "受到特殊攻击时有12%几率使对方防御降低1个等级",
+          "alias": "34_1_12"
+        },
+        {
+          "effectId": 2068,
+          "stars": 5,
+          "description": "受到特殊攻击时有14%几率使对方防御降低1个等级",
+          "alias": "34_1_14"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "name": "忽略",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1037,
+          "stars": 0,
+          "description": "受到特殊攻击时有5%几率使对方特攻降低1个等级",
+          "alias": "34_2_5"
+        },
+        {
+          "effectId": 1377,
+          "stars": 1,
+          "description": "受到特殊攻击时有6%几率使对方特攻降低1个等级",
+          "alias": "34_2_6"
+        },
+        {
+          "effectId": 1378,
+          "stars": 2,
+          "description": "受到特殊攻击时有8%几率使对方特攻降低1个等级",
+          "alias": "34_2_8"
+        },
+        {
+          "effectId": 1379,
+          "stars": 3,
+          "description": "受到特殊攻击时有10%几率使对方特攻降低1个等级",
+          "alias": "34_2_10"
+        },
+        {
+          "effectId": 2097,
+          "stars": 4,
+          "description": "受到特殊攻击时有12%几率使对方特攻降低1个等级",
+          "alias": "34_2_12"
+        },
+        {
+          "effectId": 2098,
+          "stars": 5,
+          "description": "受到特殊攻击时有14%几率使对方特攻降低1个等级",
+          "alias": "34_2_14"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "name": "草率",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1038,
+          "stars": 0,
+          "description": "受到特殊攻击时有5%几率使对方特防降低1个等级",
+          "alias": "34_3_5"
+        },
+        {
+          "effectId": 1389,
+          "stars": 1,
+          "description": "受到特殊攻击时有6%几率使对方特防降低1个等级",
+          "alias": "34_3_6"
+        },
+        {
+          "effectId": 1390,
+          "stars": 2,
+          "description": "受到特殊攻击时有8%几率使对方特防降低1个等级",
+          "alias": "34_3_8"
+        },
+        {
+          "effectId": 1391,
+          "stars": 3,
+          "description": "受到特殊攻击时有10%几率使对方特防降低1个等级",
+          "alias": "34_3_10"
+        },
+        {
+          "effectId": 2105,
+          "stars": 4,
+          "description": "受到特殊攻击时有12%几率使对方特防降低1个等级",
+          "alias": "34_3_12"
+        },
+        {
+          "effectId": 2106,
+          "stars": 5,
+          "description": "受到特殊攻击时有14%几率使对方特防降低1个等级",
+          "alias": "34_3_14"
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "name": "慌张",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1040,
+          "stars": 0,
+          "description": "受到特殊攻击时有5%几率使对方速度降低1个等级",
+          "alias": "34_4_5"
+        },
+        {
+          "effectId": 1425,
+          "stars": 1,
+          "description": "受到特殊攻击时有6%几率使对方速度降低1个等级",
+          "alias": "34_4_6"
+        },
+        {
+          "effectId": 1426,
+          "stars": 2,
+          "description": "受到特殊攻击时有8%几率使对方速度降低1个等级",
+          "alias": "34_4_8"
+        },
+        {
+          "effectId": 1427,
+          "stars": 3,
+          "description": "受到特殊攻击时有10%几率使对方速度降低1个等级",
+          "alias": "34_4_10"
+        },
+        {
+          "effectId": 2129,
+          "stars": 4,
+          "description": "受到特殊攻击时有12%几率使对方速度降低1个等级",
+          "alias": "34_4_12"
+        },
+        {
+          "effectId": 2130,
+          "stars": 5,
+          "description": "受到特殊攻击时有14%几率使对方速度降低1个等级",
+          "alias": "34_4_14"
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "name": "反击",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1041,
+          "stars": 0,
+          "description": "受到任何攻击时有5%几率使自身攻击提升1个等级",
+          "alias": "35_0_5"
+        },
+        {
+          "effectId": 1356,
+          "stars": 1,
+          "description": "受到任何攻击时有6%几率使自身攻击提升1个等级",
+          "alias": "35_0_6"
+        },
+        {
+          "effectId": 1357,
+          "stars": 2,
+          "description": "受到任何攻击时有8%几率使自身攻击提升1个等级",
+          "alias": "35_0_8"
+        },
+        {
+          "effectId": 1358,
+          "stars": 3,
+          "description": "受到任何攻击时有10%几率使自身攻击提升1个等级",
+          "alias": "35_0_10"
+        },
+        {
+          "effectId": 2083,
+          "stars": 4,
+          "description": "受到任何攻击时有12%几率使自身攻击提升1个等级",
+          "alias": "35_0_12"
+        },
+        {
+          "effectId": 2084,
+          "stars": 5,
+          "description": "受到任何攻击时有14%几率使自身攻击提升1个等级",
+          "alias": "35_0_14"
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "name": "抵抗",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1042,
+          "stars": 0,
+          "description": "受到任何攻击时有5%几率使自身防御提升1个等级",
+          "alias": "35_1_5"
+        },
+        {
+          "effectId": 1380,
+          "stars": 1,
+          "description": "受到任何攻击时有6%几率使自身防御提升1个等级",
+          "alias": "35_1_6"
+        },
+        {
+          "effectId": 1381,
+          "stars": 2,
+          "description": "受到任何攻击时有8%几率使自身防御提升1个等级",
+          "alias": "35_1_8"
+        },
+        {
+          "effectId": 1382,
+          "stars": 3,
+          "description": "受到任何攻击时有10%几率使自身防御提升1个等级",
+          "alias": "35_1_10"
+        },
+        {
+          "effectId": 2099,
+          "stars": 4,
+          "description": "受到任何攻击时有12%几率使自身防御提升1个等级",
+          "alias": "35_1_12"
+        },
+        {
+          "effectId": 2100,
+          "stars": 5,
+          "description": "受到任何攻击时有14%几率使自身防御提升1个等级",
+          "alias": "35_1_14"
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "name": "反攻",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1043,
+          "stars": 0,
+          "description": "受到任何攻击时有5%几率使自身特攻提升1个等级",
+          "alias": "35_2_5"
+        },
+        {
+          "effectId": 1392,
+          "stars": 1,
+          "description": "受到任何攻击时有6%几率使自身特攻提升1个等级",
+          "alias": "35_2_6"
+        },
+        {
+          "effectId": 1393,
+          "stars": 2,
+          "description": "受到任何攻击时有8%几率使自身特攻提升1个等级",
+          "alias": "35_2_8"
+        },
+        {
+          "effectId": 1394,
+          "stars": 3,
+          "description": "受到任何攻击时有10%几率使自身特攻提升1个等级",
+          "alias": "35_2_10"
+        },
+        {
+          "effectId": 2107,
+          "stars": 4,
+          "description": "受到任何攻击时有12%几率使自身特攻提升1个等级",
+          "alias": "35_2_12"
+        },
+        {
+          "effectId": 2108,
+          "stars": 5,
+          "description": "受到任何攻击时有14%几率使自身特攻提升1个等级",
+          "alias": "35_2_14"
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "name": "坚韧",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1044,
+          "stars": 0,
+          "description": "受到任何攻击时有5%几率使自身特防提升1个等级",
+          "alias": "35_3_5"
+        },
+        {
+          "effectId": 1329,
+          "stars": 1,
+          "description": "受到任何攻击时有6%几率使自身特防提升1个等级",
+          "alias": "35_3_6"
+        },
+        {
+          "effectId": 1330,
+          "stars": 2,
+          "description": "受到任何攻击时有8%几率使自身特防提升1个等级",
+          "alias": "35_3_8"
+        },
+        {
+          "effectId": 1331,
+          "stars": 3,
+          "description": "受到任何攻击时有10%几率使自身特防提升1个等级",
+          "alias": "35_3_10"
+        },
+        {
+          "effectId": 2065,
+          "stars": 4,
+          "description": "受到任何攻击时有12%几率使自身特防提升1个等级",
+          "alias": "35_3_12"
+        },
+        {
+          "effectId": 2066,
+          "stars": 5,
+          "description": "受到任何攻击时有14%几率使自身特防提升1个等级",
+          "alias": "35_3_14"
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "name": "借风",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1045,
+          "stars": 0,
+          "description": "受到任何攻击时有5%几率使自身速度提升1个等级",
+          "alias": "35_4_5"
+        },
+        {
+          "effectId": 1428,
+          "stars": 1,
+          "description": "受到任何攻击时有6%几率使自身速度提升1个等级",
+          "alias": "35_4_6"
+        },
+        {
+          "effectId": 1429,
+          "stars": 2,
+          "description": "受到任何攻击时有8%几率使自身速度提升1个等级",
+          "alias": "35_4_8"
+        },
+        {
+          "effectId": 1430,
+          "stars": 3,
+          "description": "受到任何攻击时有10%几率使自身速度提升1个等级",
+          "alias": "35_4_10"
+        },
+        {
+          "effectId": 2131,
+          "stars": 4,
+          "description": "受到任何攻击时有12%几率使自身速度提升1个等级",
+          "alias": "35_4_12"
+        },
+        {
+          "effectId": 2132,
+          "stars": 5,
+          "description": "受到任何攻击时有14%几率使自身速度提升1个等级",
+          "alias": "35_4_14"
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "name": "吸收",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1059,
+          "stars": 0,
+          "description": "受到攻击时5%几率使受到的伤害降低35点",
+          "alias": "60_5_35"
+        },
+        {
+          "effectId": 1431,
+          "stars": 1,
+          "description": "受到攻击时6%几率使受到的伤害降低40点",
+          "alias": "60_6_40"
+        },
+        {
+          "effectId": 1432,
+          "stars": 2,
+          "description": "受到攻击时8%几率使受到的伤害降低50点",
+          "alias": "60_8_50"
+        },
+        {
+          "effectId": 1433,
+          "stars": 3,
+          "description": "受到攻击时10%几率使受到的伤害降低60点",
+          "alias": "60_10_60"
+        },
+        {
+          "effectId": 2133,
+          "stars": 4,
+          "description": "受到攻击时12%几率使受到的伤害降低60点",
+          "alias": "60_12_70"
+        },
+        {
+          "effectId": 2134,
+          "stars": 5,
+          "description": "受到攻击时14%几率使受到的伤害降低60点",
+          "alias": "60_14_80"
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "name": "虚无",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1060,
+          "stars": 0,
+          "description": "3%几率完全抵挡一次伤害",
+          "alias": "61_1_0"
+        },
+        {
+          "effectId": 1434,
+          "stars": 1,
+          "description": "4%几率完全抵挡一次伤害",
+          "alias": "149_13_0"
+        },
+        {
+          "effectId": 1435,
+          "stars": 2,
+          "description": "5%几率完全抵挡一次伤害",
+          "alias": "149_15_0"
+        },
+        {
+          "effectId": 1436,
+          "stars": 3,
+          "description": "6%几率完全抵挡一次伤害",
+          "alias": "149_20_0"
+        },
+        {
+          "effectId": 2135,
+          "stars": 4,
+          "description": "7%几率完全抵挡一次伤害",
+          "alias": "149_25_0"
+        },
+        {
+          "effectId": 2136,
+          "stars": 5,
+          "description": "8%几率完全抵挡一次伤害",
+          "alias": "149_30_0"
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "name": "强攻",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1061,
+          "stars": 0,
+          "description": "物理攻击有5%几率使伤害提高35点",
+          "alias": "62_5_35"
+        },
+        {
+          "effectId": 1437,
+          "stars": 1,
+          "description": "物理攻击有6%几率使伤害提高40点",
+          "alias": "62_6_40"
+        },
+        {
+          "effectId": 1438,
+          "stars": 2,
+          "description": "物理攻击有8%几率使伤害提高50点",
+          "alias": "62_8_50"
+        },
+        {
+          "effectId": 1439,
+          "stars": 3,
+          "description": "物理攻击有10%几率使伤害提高60点",
+          "alias": "62_10_60"
+        },
+        {
+          "effectId": 2137,
+          "stars": 4,
+          "description": "物理攻击有12%几率使伤害提高70点",
+          "alias": "62_12_70"
+        },
+        {
+          "effectId": 2138,
+          "stars": 5,
+          "description": "物理攻击有14%几率使伤害提高80点",
+          "alias": "62_14_80"
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "name": "强念",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1062,
+          "stars": 0,
+          "description": "特殊攻击有5%几率使伤害提高35点",
+          "alias": "63_5_35"
+        },
+        {
+          "effectId": 1440,
+          "stars": 1,
+          "description": "特殊攻击有6%几率使伤害提高40点",
+          "alias": "63_6_40"
+        },
+        {
+          "effectId": 1441,
+          "stars": 2,
+          "description": "特殊攻击有8%几率使伤害提高50点",
+          "alias": "63_8_50"
+        },
+        {
+          "effectId": 1442,
+          "stars": 3,
+          "description": "特殊攻击有10%几率使伤害提高60点",
+          "alias": "63_10_60"
+        },
+        {
+          "effectId": 2139,
+          "stars": 4,
+          "description": "特殊攻击有12%几率使伤害提高70点",
+          "alias": "63_12_70"
+        },
+        {
+          "effectId": 2140,
+          "stars": 5,
+          "description": "特殊攻击有14%几率使伤害提高80点",
+          "alias": "63_14_80"
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "name": "免爆",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1063,
+          "stars": 0,
+          "description": "受到致命一击的概率降低",
+          "alias": "64_1_0"
+        },
+        {
+          "effectId": 1443,
+          "stars": 1,
+          "description": "受到致命一击的概率降低",
+          "alias": "150_75_0"
+        },
+        {
+          "effectId": 1444,
+          "stars": 2,
+          "description": "受到致命一击的概率降低",
+          "alias": "150_88_0"
+        },
+        {
+          "effectId": 1445,
+          "stars": 3,
+          "description": "受到致命一击的概率降低",
+          "alias": "150_100_0"
+        },
+        {
+          "effectId": 2141,
+          "stars": 4,
+          "description": "受到致命一击的概率降低",
+          "alias": "150_120_0"
+        },
+        {
+          "effectId": 2142,
+          "stars": 5,
+          "description": "受到致命一击的概率降低",
+          "alias": "150_140_0"
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "name": "乱舞",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1064,
+          "stars": 0,
+          "description": "群体攻击提升5%的攻击伤害并增加一个攻击目标",
+          "alias": "503_0_0"
+        },
+        {
+          "effectId": 1446,
+          "stars": 1,
+          "description": "群体攻击提升6%的攻击伤害并增加一个攻击目标",
+          "alias": "504_6_0"
+        },
+        {
+          "effectId": 1447,
+          "stars": 2,
+          "description": "群体攻击提升8%的攻击伤害并增加一个攻击目标",
+          "alias": "504_7_0"
+        },
+        {
+          "effectId": 1448,
+          "stars": 3,
+          "description": "群体攻击提升10%的攻击伤害并增加一个攻击目标",
+          "alias": "504_8_0"
+        },
+        {
+          "effectId": 2059,
+          "stars": 4,
+          "description": "群体攻击提升11%的攻击伤害并增加一个攻击目标",
+          "alias": "504_9_0"
+        },
+        {
+          "effectId": 2060,
+          "stars": 5,
+          "description": "群体攻击提升12%的攻击伤害并增加一个攻击目标",
+          "alias": "504_10_0"
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "name": "强袭",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1065,
+          "stars": 0,
+          "description": "物理攻击伤害增加3%",
+          "alias": "65_1_3"
+        },
+        {
+          "effectId": 1449,
+          "stars": 1,
+          "description": "物理攻击伤害增加4%",
+          "alias": "65_1_4"
+        },
+        {
+          "effectId": 1450,
+          "stars": 2,
+          "description": "物理攻击伤害增加5%",
+          "alias": "65_1_5"
+        },
+        {
+          "effectId": 1451,
+          "stars": 3,
+          "description": "物理攻击伤害增加6%",
+          "alias": "65_1_6"
+        },
+        {
+          "effectId": 2143,
+          "stars": 4,
+          "description": "物理攻击伤害增加7%",
+          "alias": "65_1_7"
+        },
+        {
+          "effectId": 2144,
+          "stars": 5,
+          "description": "物理攻击伤害增加8%",
+          "alias": "65_1_8"
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "name": "精神",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1066,
+          "stars": 0,
+          "description": "特殊攻击伤害增加3%",
+          "alias": "65_2_3"
+        },
+        {
+          "effectId": 1452,
+          "stars": 1,
+          "description": "特殊攻击伤害增加4%",
+          "alias": "65_2_4"
+        },
+        {
+          "effectId": 1453,
+          "stars": 2,
+          "description": "特殊攻击伤害增加5%",
+          "alias": "65_2_5"
+        },
+        {
+          "effectId": 1454,
+          "stars": 3,
+          "description": "特殊攻击伤害增加6%",
+          "alias": "65_2_6"
+        },
+        {
+          "effectId": 2145,
+          "stars": 4,
+          "description": "特殊攻击伤害增加7%",
+          "alias": "65_2_7"
+        },
+        {
+          "effectId": 2146,
+          "stars": 5,
+          "description": "特殊攻击伤害增加8%",
+          "alias": "65_2_8"
+        }
+      ]
+    },
+    {
+      "id": 45,
+      "name": "火热",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1067,
+          "stars": 0,
+          "description": "自身的特殊攻击有3%几率使对方烧伤",
+          "alias": "67_3_2"
+        },
+        {
+          "effectId": 1455,
+          "stars": 1,
+          "description": "自身的特殊攻击有4%几率使对方烧伤",
+          "alias": "67_4_2"
+        },
+        {
+          "effectId": 1456,
+          "stars": 2,
+          "description": "自身的特殊攻击有5%几率使对方烧伤",
+          "alias": "67_5_2"
+        },
+        {
+          "effectId": 1457,
+          "stars": 3,
+          "description": "自身的特殊攻击有6%几率使对方烧伤",
+          "alias": "67_6_2"
+        },
+        {
+          "effectId": 2147,
+          "stars": 4,
+          "description": "自身的特殊攻击有7%几率使对方烧伤",
+          "alias": "67_7_2"
+        },
+        {
+          "effectId": 2148,
+          "stars": 5,
+          "description": "自身的特殊攻击有8%几率使对方烧伤",
+          "alias": "67_8_2"
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "name": "极寒",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1068,
+          "stars": 0,
+          "description": "自身的特殊攻击有3%几率使对方冻伤",
+          "alias": "67_3_5"
+        },
+        {
+          "effectId": 1458,
+          "stars": 1,
+          "description": "自身的特殊攻击有4%几率使对方冻伤",
+          "alias": "67_4_5"
+        },
+        {
+          "effectId": 1459,
+          "stars": 2,
+          "description": "自身的特殊攻击有5%几率使对方冻伤",
+          "alias": "67_5_5"
+        },
+        {
+          "effectId": 1460,
+          "stars": 3,
+          "description": "自身的特殊攻击有6%几率使对方冻伤",
+          "alias": "67_6_5"
+        },
+        {
+          "effectId": 2149,
+          "stars": 4,
+          "description": "自身的特殊攻击有7%几率使对方冻伤",
+          "alias": "67_7_5"
+        },
+        {
+          "effectId": 2150,
+          "stars": 5,
+          "description": "自身的特殊攻击有8%几率使对方冻伤",
+          "alias": "67_8_5"
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "name": "颤栗",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1069,
+          "stars": 0,
+          "description": "自身的物理攻击有3%几率使对方害怕",
+          "alias": "66_3_6"
+        },
+        {
+          "effectId": 1461,
+          "stars": 1,
+          "description": "自身的物理攻击有4%几率使对方害怕",
+          "alias": "66_4_6"
+        },
+        {
+          "effectId": 1462,
+          "stars": 2,
+          "description": "自身的物理攻击有5%几率使对方害怕",
+          "alias": "66_5_6"
+        },
+        {
+          "effectId": 1463,
+          "stars": 3,
+          "description": "自身的物理攻击有6%几率使对方害怕",
+          "alias": "66_6_6"
+        },
+        {
+          "effectId": 2151,
+          "stars": 4,
+          "description": "自身的物理攻击有7%几率使对方害怕",
+          "alias": "66_7_6"
+        },
+        {
+          "effectId": 2152,
+          "stars": 5,
+          "description": "自身的物理攻击有8%几率使对方害怕",
+          "alias": "66_8_6"
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "name": "静电",
+      "kind": "standard",
+      "levels": [
+        {
+          "effectId": 1070,
+          "stars": 0,
+          "description": "自身的物理攻击有3%几率使对方麻痹",
+          "alias": "66_3_0"
+        },
+        {
+          "effectId": 1464,
+          "stars": 1,
+          "description": "自身的物理攻击有4%几率使对方麻痹",
+          "alias": "66_4_0"
+        },
+        {
+          "effectId": 1465,
+          "stars": 2,
+          "description": "自身的物理攻击有5%几率使对方麻痹",
+          "alias": "66_5_0"
+        },
+        {
+          "effectId": 1466,
+          "stars": 3,
+          "description": "自身的物理攻击有6%几率使对方麻痹",
+          "alias": "66_6_0"
+        },
+        {
+          "effectId": 2153,
+          "stars": 4,
+          "description": "自身的物理攻击有7%几率使对方麻痹",
+          "alias": "66_7_0"
+        },
+        {
+          "effectId": 2154,
+          "stars": 5,
+          "description": "自身的物理攻击有8%几率使对方麻痹",
+          "alias": "66_8_0"
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "name": "反弹",
+      "kind": "chipOnly",
+      "levels": [
+        {
+          "effectId": 2187,
+          "stars": 0,
+          "description": "20%弹60点固定伤害",
+          "alias": "699_20_60"
+        },
+        {
+          "effectId": 2189,
+          "stars": 1,
+          "description": "25%弹70点固定伤害",
+          "alias": "699_25_70"
+        },
+        {
+          "effectId": 2191,
+          "stars": 2,
+          "description": "30%弹80点固定伤害",
+          "alias": "699_30_80"
+        },
+        {
+          "effectId": 2193,
+          "stars": 3,
+          "description": "35%弹90点固定伤害",
+          "alias": "699_35_90"
+        },
+        {
+          "effectId": 2195,
+          "stars": 4,
+          "description": "40%弹100点固定伤害",
+          "alias": "699_40_100"
+        },
+        {
+          "effectId": 2198,
+          "stars": 5,
+          "description": "45%弹110点固定伤害",
+          "alias": "699_45_110"
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "name": "吸血",
+      "kind": "chipOnly",
+      "levels": [
+        {
+          "effectId": 2188,
+          "stars": 0,
+          "description": "恢复造成伤害的6%",
+          "alias": "700_6_0"
+        },
+        {
+          "effectId": 2190,
+          "stars": 1,
+          "description": "恢复造成伤害的7%",
+          "alias": "700_7_0"
+        },
+        {
+          "effectId": 2192,
+          "stars": 2,
+          "description": "恢复造成伤害的8%",
+          "alias": "700_8_0"
+        },
+        {
+          "effectId": 2194,
+          "stars": 3,
+          "description": "恢复造成伤害的9%",
+          "alias": "700_9_0"
+        },
+        {
+          "effectId": 2196,
+          "stars": 4,
+          "description": "恢复造成伤害的10%",
+          "alias": "700_10_0"
+        },
+        {
+          "effectId": 2199,
+          "stars": 5,
+          "description": "恢复造成伤害的11%",
+          "alias": "700_11_0"
+        }
+      ]
+    }
+  ]
+}

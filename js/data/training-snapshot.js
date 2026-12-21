@@ -51,7 +51,7 @@ export function validateSuits(data) {
     return data;
 }
 
-function snapshot(file, validate) {
+export function snapshot(file, validate) {
     let pending;
     return () => pending ??= fetch(new URL("../../data/" + file, import.meta.url), {
         cache:"no-cache", signal:AbortSignal.timeout(8000)
