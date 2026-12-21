@@ -1,5 +1,17 @@
 import { loadStones } from "../data/training-snapshot.js";
 
+export const STONE_TARGET = "stone";
+export const gemTarget = skill => skill?.stoneChoice ? STONE_TARGET : skill?.id ?? skill;
+
+export function gemTargets({skills, skillStone, v = 7}) {
+    return skills.map((id, slot) => v === 7 && skillStone?.slot === slot ? STONE_TARGET : id).filter(Boolean);
+}
+
+// Slot changes alone preserve the binding.
+export function sameStone(a, b) {
+    return !!a && a.id === b?.id && a.attackType === b.attackType && a.effectId === b.effectId;
+}
+
 export const emptySlots = () => [null, null, null, null];
 
 export function skillPool(pet, awakened) {

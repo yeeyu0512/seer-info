@@ -2,9 +2,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const vector = {atk:0,def:0,sp_atk:0,sp_def:0,spd:0,hp:0};
-const config = {v:6,trait:{id:49,star:5},gems:[{id:1800205,skillId:10001},null,null],pet:1,skin:null,nature:0,iv:31,ev:vector,team:vector,hp:0,year:false,
+const config = {v:7,trait:{id:49,star:5},gems:[{id:1800205,skillId:"stone"},null,null],pet:1,skin:null,nature:0,iv:31,ev:vector,team:vector,hp:0,year:false,
     mint:[401,null,null],suit:null,eye:null,title:null,mode:"PVP",awakened:false,
-    skills:[10001,null,null,null],fifthSkill:null,skillStone:null};
+    skills:[10001,null,null,null],fifthSkill:null,skillStone:{slot:1,id:5,attackType:"physical",effectId:null}};
 const author = {id:crypto.randomUUID(),display_name:"小賽爾",avatar_type:"default",is_admin:true};
 const skin = require("../data/pet-catalog.json").skins.find(row => row.resource_id && row.category.id === 3);
 let description = "<script>alert(1)</script> https://example.org\n" + "公開心得".repeat(90);
@@ -426,6 +426,7 @@ rows[1].gems = config.gems;
         assert.equal(await page.textContent(".plaza-description"),description);
         assert.equal(await page.locator(".plaza-info .gem-icon").count(),0);
         assert.match(await page.textContent(".build-preview .build-mark-gem"),/Ⅴ/);
+        assert.match(await page.textContent(".build-preview .build-mark-gem"),/石之力/);
         assert.match(await page.textContent(".build-preview .build-gem-tip"),/25%/);
         assert.match(await page.textContent(".build-preview .build-fields > div:last-child"),/^通用特性反[彈弹] 5 星$/);
         assert.doesNotMatch(await page.textContent("#build-panel-0"),/遊戲說明|實戰補充|附體芯片|固定[傷伤]害/);

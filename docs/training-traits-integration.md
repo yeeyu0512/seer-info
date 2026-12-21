@@ -1,6 +1,6 @@
 # 通用特性與培養配置的整合評估
 
-前端使用 [v6 配置合約](training-builds.md)。[Phase 1 驗收報告](training-traits-audit.md) 保留原始資料與逐星差異。後端狀態依站長提供的驗收結果記錄。
+前端使用 [v7 配置合約](training-builds.md)。[Phase 1 驗收報告](training-traits-audit.md) 保留原始資料與逐星差異。後端狀態依站長提供的驗收結果記錄。
 
 ## 資料快照
 
@@ -32,7 +32,7 @@ v6 沿用配置 JSONB，完整繼承 v5 的 19 個欄位，新增必填的 `trai
 - 未選時寫入 `"trait": null`。已選時例如 `"trait": {"id":49,"star":0}`，僅允許這兩個鍵。
 - `id` 是 0～99999999 的整數，對應本地特性群組 `traits[].id`。`star` 是 0～5 的整數，對應該組的 `levels[].stars`。0 星有效。
 - `js/training/share-config.js` 驗證結構及範圍，前端資料層再核對群組與星級組合是否存在。名稱、效果和圖示均由本地資料解析，不寫入配置。
-- v1～v5 先按原版本驗證，讀取時補上 `trait: null`，還原時清除前一筆特性。後續前端新產生的配置統一輸出 v6。
+- v1～v5 先按原版本驗證，讀取時補上 `trait: null`，還原時清除前一筆特性。後續前端新產生的配置統一輸出 v7。
 
 ## 接入位置
 
@@ -40,13 +40,13 @@ v6 沿用配置 JSONB，完整繼承 v5 的 19 個欄位，新增必填的 `trai
 | --- | --- |
 | 模擬培養 | 在 `js/data/training-snapshot.js` 沿用本機快照快取，於 `js/training/template.js` 和 `js/seer-training.js` 接入選取、清空、切換精靈與草稿重設。選取變動更新配置狀態，不傳入能力計算。 |
 | 快照與還原 | 在 `js/seer-training.js` 擷取配置，在 `resolveShareConfig` 解析全部資料後才套用。未選時跳過載入。未知 ID、非法星級、快照失敗時保留目前內容，沿用取消與過期請求防護。 |
-| 我的配置 | `js/account/training-builds.js` 的 `fingerprint` 依序補齊舊版本，再將 v5 正規化為 v6 空選，避免誤報未儲存。儲存前也要驗證組合。`js/account/build-library.js` 和 `js/training/build-dialogs.js` 在改名、複製、直接分享時統一套用版本處理，無需批次回寫。 |
+| 我的配置 | `js/account/training-builds.js` 的 `fingerprint` 依序補齊舊版本，再將 v5 正規化為 v6 空選並統一版本為 v7，避免誤報未儲存。儲存前也要驗證組合。`js/account/build-library.js` 和 `js/training/build-dialogs.js` 在改名、複製、直接分享時統一套用版本處理，無需批次回寫。 |
 | 配置廣場 | 檢查 `js/training/plaza.js`、`plaza-composer.js` 的清單與發布預覽，以及共用 `build-preview.js` 詳情。清單若沒有完整配置，僅在詳情解析，避免逐筆追加請求。 |
 | 公開分享 | 長網址 `?build=` 使用同一驗證器，分別測試 JSON 2048 位元組與 Base64url 2048 字元上限。短網址 `?s=` 的 `get_shared_training_build` 須保留新欄位，維持權限和副本語意。 |
 | 圖片匯出 | 從 `js/seer-training.js` 傳到 `js/training/export-data.js`，由 `js/seer-training-export.js` 載圖，`js/training/export-layout.js` 排版。核對 `export-preview.js`、長名稱、缺圖及未選狀態。 |
 
 ## 雲端存檔與測試
 
-依站長回報，Supabase 已套用 `support_training_build_v6_traits`，完成向下相容及非法資料攔截，25 筆既有配置全部通過。本階段未連線複驗，無需再次修改資料庫。由前端透過 `create_training_build` 和 `update_training_build` 的 `p_config` 傳入 v6，驗證儲存與讀回，沿用 revision 衝突處理及驗證失敗保留草稿的行為。
+依站長回報，Supabase 已套用 `support_training_build_v6_traits`，完成向下相容及非法資料攔截，25 筆既有配置全部通過。本階段未連線複驗，無需再次修改資料庫。由前端透過 `create_training_build` 和 `update_training_build` 的 `p_config` 傳入 v7，驗證儲存與讀回，沿用 revision 衝突處理及驗證失敗保留草稿的行為。
 
 相關測試包含 `tests/training-share.test.mjs`、`tests/training-builds.test.mjs`、`tools/training-builds-smoke.cjs` 和 `tools/training-plaza-smoke.cjs`，涵蓋跨版本往返、空選與非法組合、變更判定、跨帳號清除、分享副本與圖片預覽。模擬 RPC 測試與資料庫實測分開記錄。

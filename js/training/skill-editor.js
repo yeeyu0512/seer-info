@@ -5,7 +5,7 @@ import { createSkillEffectMode } from "../lookup/skill-effect-mode.js";
 import { createTermRenderer } from "../lookup/glossary.js";
 import { browseStones } from "./stone-picker.js";
 import { appendGemEffects } from "./gems.js";
-import { emptySlots, skillPool, skillRecords } from "./skill-loadout.js";
+import { sameStone, STONE_TARGET, emptySlots, skillPool, skillRecords } from "./skill-loadout.js";
 
 export function createSkillEditor(root, repository, traditional, changed, getGems = () => []) {
     const panel = root.querySelector("#training-skills");
@@ -44,9 +44,10 @@ export function createSkillEditor(root, repository, traditional, changed, getGem
     const name = id => records?.has(id) ? traditional(records.get(id).name) : restoredNames.get(id) ?? "#" + id;
 
     function edit(next, index) {
+        const previous = slots.find(row => row?.stoneChoice)?.stoneChoice;
         slots = next;
+        changed(!!previous && !slots.some(row => sameStone(previous, row?.stoneChoice)));
         render();
-        changed();
         panel.querySelector(index === "fifth" ? "[data-fifth-slot]" : '[data-skill-slot="' + index + '"]').focus();
     }
 
@@ -186,7 +187,11 @@ export function createSkillEditor(root, repository, traditional, changed, getGem
 
     function createCard(ref, record, renderTerms, effectMode) {
         const card = buildSkillCard(ref, record, { convertToTraditionalChinese: traditional, renderTerms, effectMode });
-        if (record.stoneChoice) card.querySelector(".seer-pet-skill-level")?.remove();
+        if (record.stoneChoice) {
+            card.querySelector(".seer-pet-skill-level")?.remove();
+            if (slots.some(row => sameStone(record.stoneChoice, row?.stoneChoice)))
+                appendGemEffects(card, getGems(), record, traditional);
+        }
         card.querySelector(".seer-pet-skill-meta").append(el("span", "#" + record.id));
         for (const link of card.querySelectorAll("a")) {
             link.target = "_blank";
@@ -312,14 +317,15 @@ export function createSkillEditor(root, repository, traditional, changed, getGem
             const stone = value.stoneChoice;
             const row = stone ? value : rows.get(value);
             return {
-                id: stone ? null : row.id, name: traditional(row.name), icon: skillIconUrl(row),
+                id: stone ? null : row.id, stoneChoice: stone, name: traditional(row.name), icon: skillIconUrl(row),
                 category: skillCategoryName(row),
                 power: row.power ?? "—", pp: row.max_pp ?? "—"
             };
         }
         return { fifth: describe(fifth) ?? {name: fallback}, slots: selected.map(describe) };
     }
-    return { sync, load, render, capture, exportLoadout, name,
+    return { sync, load, render, capture, exportLoadout,
+        name: id => id === STONE_TARGET ? traditional(slots.find(row => row?.stoneChoice).name) : name(id),
         current:() => ({slots:slots.map(id => Number.isInteger(id) ? {id,name:name(id)} : id)}),
         restore: (pet, config, resolved) => sync(pet, config.awakened, config, resolved) };
 }

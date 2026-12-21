@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { toV6, checkConfigSize, encodeShareConfig, decodeShareConfig, createShareUrl, resolveShareConfig, createShareRestorer, MAX_BUILD_LENGTH } from "../js/training/share-config.js";
+import { toV7, checkConfigSize, encodeShareConfig, decodeShareConfig, createShareUrl, resolveShareConfig, createShareRestorer, MAX_BUILD_LENGTH } from "../js/training/share-config.js";
 import { calculateTraining, zeroStats } from "../js/seer-training-core.js";
 import { createSuitEyeDetector } from "../js/training/suit-equipment.js";
 import { createNavigation } from "../js/app/navigation.js";
@@ -20,7 +20,7 @@ test("v6 counts UTF-8 and PostgreSQL jsonb separator spaces", () => {
 });
 
 test("v6 rejects malformed or unknown traits and preserves other equipment", () => {
-    const base = toV6(config());
+    const base = {...toV7(config()),v:6};
     const {trait,...missing} = base;
     assert.equal(trait,null);
     assert.throws(() => encodeShareConfig(missing));
@@ -43,7 +43,7 @@ test("all 300 v6 choices resolve from one snapshot, failed restore is atomic and
         assert.match(String(url),/\/data\/training-traits.json$/);
         return ++requests === 1 ? new Response(null,{status:503}) : Response.json(traits);
     });
-    const base = toV6(config());
+    const base = {...toV7(config()),v:6};
     const build = {...base,trait:{id:49,star:0}};
     const messages = [];
     const restorer = createShareRestorer({resolve:c => resolveShareConfig(c,dependencies(records())),
@@ -114,7 +114,7 @@ test("lonely nature ID zero can be shared and restored",async () => {
     data["nature/0"]={id:0,name:"孤獨",attributes:{atk:10,def:-10}};
     const url=new URL(createShareUrl("https://example.com/seer-info/",c));
     const encoded=url.searchParams.get("build");
-    assert.deepEqual(decodeShareConfig(encoded),toV6(c));
+    assert.deepEqual(decodeShareConfig(encoded),toV7(c));
     const restorer=createShareRestorer({
         resolve:value => resolveShareConfig(value,dependencies(data)),
         apply:(value,resolved) => applied.push({value,resolved}),
@@ -122,7 +122,7 @@ test("lonely nature ID zero can be shared and restored",async () => {
     });
     await restorer.restore(encoded);
     assert.equal(applied.length,1);
-    assert.deepEqual(applied[0].value,toV6(c));
+    assert.deepEqual(applied[0].value,toV7(c));
     assert.deepEqual(applied[0].resolved.nature,data["nature/0"]);
     assert.match(messages.at(-1),/已開啟分享副本/);
 });
@@ -403,4 +403,28 @@ test("v5 resolves gems once, validates ordinary skills and preserves legacy stat
     await assert.rejects(resolveShareConfig({...build,fifthSkill:"auto",skills:[456,null,null,null],
         gems:[{...a,skillId:456},null,b]},deps),/技能/);
     assert.equal(reads,1);
+});
+
+test("v7 isolates stone bindings from normal IDs and rejects invalid legacy upgrades", async () => {
+    const {fingerprint} = await import("../js/account/training-builds.js");
+    const {sameStone,gemTarget} = await import("../js/training/skill-loadout.js");
+    const stone = {slot:1,id:5,attackType:"special",effectId:1};
+    const gem = {id:1800205,skillId:"stone"};
+    const build = {...toV7(config()),trait:{id:49,star:5},skills:[5,null,null,null],
+        skillStone:stone,fifthSkill:9,gems:[{id:1800010,skillId:5},null,gem]};
+    assert.equal(gemTarget({id:5}),5);
+    assert.equal(gemTarget({id:5,stoneChoice:stone}),"stone");
+    assert.ok(sameStone(stone,{...stone,slot:3}));
+    for (const patch of [{id:10},{attackType:"physical"},{effectId:null}])
+        assert.ok(!sameStone(stone,{...stone,...patch}));
+    assert.deepEqual(decodeShareConfig(encodeShareConfig(build)),build);
+    const {trait,...v5} = {...build,v:5};
+    for (const bad of [v5,{...build,v:6},{...build,skillStone:null},{...build,gems:[gem,null,gem]},
+        {...build,trait:{id:49,star:6}},{...build,mint:[3,null,null]},
+        ...[9,"5","STONE",0].map(skillId => ({...build,gems:[{...gem,skillId},null,null]}))])
+        assert.throws(() => toV7(bad));
+    const legacy = {...build,v:6,gems:[build.gems[0],null,null]};
+    assert.deepEqual(toV7(legacy),{...legacy,v:7});
+    assert.equal(fingerprint(legacy),fingerprint(toV7(legacy)));
+    assert.notEqual(fingerprint(legacy),fingerprint(build));
 });

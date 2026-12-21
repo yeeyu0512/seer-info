@@ -2,11 +2,11 @@ import { createTermRenderer } from "../lookup/glossary.js";
 import { createSkillEffectMode } from "../lookup/skill-effect-mode.js";
 import { createMintmarkDetail } from "../seer-mintmarks.js";
 import { trainingDescription } from "./model.js";
-import { gemEffect, gemIcon } from "./gems.js";
+import { appendGemEffects, gemEffect, gemIcon } from "./gems.js";
 import { appendSkillIcon, buildSkillCard, skillCategoryName } from "../lookup/skill-card.js";
 import { element as el, button, actions, showActionDialog } from "../shared/action-dialog.js";
 import { appearance, modeName } from "./build-summary.js";
-import { skillRecords } from "./skill-loadout.js";
+import { gemTarget, skillRecords } from "./skill-loadout.js";
 import { waitForRestore } from "./share-config.js";
 import { observeMintmarkImage } from "../seer-mintmark-images.js";
 import { createSuitImageService } from "../seer-suit-images.js";
@@ -91,7 +91,7 @@ export function createBuildPreview(resources, options) {
             slot.setAttribute("aria-label","刻印 " + (index+1));
             const gem = data.gems[index];
             if (gem) {
-                const skill = data.skills.slots.find(row => row && !row.stoneChoice && row.id === gem.skillId);
+                const skill = data.skills.slots.find(row => row && gemTarget(row) === gem.skillId);
                 const summary = el("div","","build-mark-gem");
                 summary.append(gemBadge(gem,index,options.convertToTraditionalChinese,"mark"),
                     el("b",name(gem)),el("small",skill ? name(skill) : "未綁定"));
@@ -177,6 +177,7 @@ export function createBuildPreview(resources, options) {
                 link.rel = "noopener";
             }
             body.append(effectMode.header,card);
+            if (!isFifth) appendGemEffects(body, data.gems, skill, options.convertToTraditionalChinese);
         }
 
         const grid = el("div","","build-skill-grid");
@@ -194,8 +195,8 @@ export function createBuildPreview(resources, options) {
                 stats.append(el("span",skillCategoryName(skill),"build-skill-category"),el("span","威力 " + (skill.power ?? "—")),el("span","PP " + (skill.max_pp ?? "—")));
                 open.append(heading,stats);
                 row.append(open);
-                const index = data.gems.findIndex(gem => gem?.skillId === skill.id);
-                if (!isFifth && !skill.stoneChoice && index >= 0)
+                const index = data.gems.findIndex(gem => gem?.skillId === gemTarget(skill));
+                if (!isFifth && index >= 0)
                     row.append(gemBadge(data.gems[index],index,options.convertToTraditionalChinese));
             } else row.append(el("span",fallback,"build-skill-empty"));
             (isFifth ? skills : grid).append(row);

@@ -1,3 +1,4 @@
+import { gemTarget } from "./skill-loadout.js";
 import { TRAINING_STATS } from "../seer-training-core.js";
 
 // A standalone image layout, independent of the page's controls and viewport.
@@ -210,7 +211,8 @@ function drawLoadoutSheet(canvas, data, {traitLabel, drawYear, ctx, font, wrap, 
     const skillGap=12, skillWidth=(end-right-skillGap)/2;
     const slots=data.loadout.slots.map(slot=>{
         if (!slot) return null;
-        const gemIndex=slot.id == null ? -1 : data.mintmarks.findIndex(mark=>mark.gem?.skillId===slot.id);
+        const target=gemTarget(slot);
+        const gemIndex=data.mintmarks.findIndex(mark=>mark.gem?.skillId===target);
         const names=wrap(slot.name,skillWidth-80-(gemIndex>=0 ? 52 : 0),24,true);
         return {...slot,gemIndex,names,height:114+(names.length-1)*32};
     });

@@ -119,8 +119,8 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
             }
         }
     }
-    const skillEditor = createSkillEditor(root, repository, traditional, () => {
-        gemPicker.sync();
+    const skillEditor = createSkillEditor(root, repository, traditional, stoneChanged => {
+        gemPicker.sync(stoneChanged);
         builds?.refresh();
     }, () => gemPicker.current());
     const traitPicker = createTraitPicker({root,traditional,simplified,changed:() => builds?.refresh()});
@@ -384,7 +384,7 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
     function capture() {
         const id = kind => selected.get(kind)?.id ?? null;
         return {
-            v: 6, trait:traitPicker.capture(), gems:gemPicker.capture(), ...skillEditor.capture(), pet: id("pet"), skin: selectedSkin?.id ?? null,
+            v: 7, trait:traitPicker.capture(), gems:gemPicker.capture(), ...skillEditor.capture(), pet: id("pet"), skin: selectedSkin?.id ?? null,
             nature: Number(query("[data-nature]").value), iv: query("[data-iv]").valueAsNumber,
             ev: vector(query("[data-ev]")), team: vector(query("[data-extra]")),
             hp: query("[data-hp-training]").valueAsNumber, year: query("[data-year-bonus]").checked,

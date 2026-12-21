@@ -23,7 +23,9 @@ test('module revisions ignore checkout line endings but track code changes', () 
 test('gem consumers and their shared assets use versioned URLs', () => {
     for (const page of ['training', 'builds', 'plaza']) {
         const { imports } = JSON.parse(renderIndex(page).match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
-        for (const name of ['shared/assets', 'training/gems', 'seer-training-export']) {
+        for (const name of ['shared/assets', 'training/gems', 'seer-training-export', 'seer-training',
+            'account/training-builds', 'training/share-config', 'training/skill-loadout', 'training/skill-editor',
+            'training/gem-picker', 'training/build-preview', 'training/export-layout']) {
             const path = './js/' + name + '.js';
             const source = readFileSync(new URL('../' + path, import.meta.url), 'utf8');
             assert.equal(imports[path], path + '?v=' + moduleRevision(source));

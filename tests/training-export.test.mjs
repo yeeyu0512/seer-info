@@ -211,7 +211,7 @@ test('preview copy and download reuse the generated PNG without re-rendering',as
     assert.ok(copied && downloaded);assert.equal(link.download,'測試-PVE-培養.png');
 });
 
-test("loadout binds gem icons by ordinary skill ID and keeps the four cards evenly spaced",()=>{
+test("loadout binds gem icons by ordinary skill ID and stone and keeps the four cards evenly spaced",()=>{
     const boxes=[],drawn=[],texts=[];
     const ctx={...backdropContext,fillRect(){},fillText(value){texts.push(String(value));},
         drawImage(...args){drawn.push(args);},measureText(value){return {width:String(value).length*20};},
@@ -221,7 +221,7 @@ test("loadout binds gem icons by ordinary skill ID and keeps the four cards even
     const gems=[{...image},{...image},{...image}];
     const skill=id=>({id,name:"技能"+id,category:"物理攻擊",power:100,pp:5});
     const data={petName:"精靈",appearance:"泳池健將",petId:1,mode:"PVP",stats:{},team:{},ev:{},suit:"甲",eye:"乙",title:"丙",
-        mintmarks:[8,null,7].map((skillId,i)=>({id:400+i,name:"刻印"+i,gem:{id:1800001+i,skillId,name:"寶石"+i}})),
+        mintmarks:[8,"stone",7].map((skillId,i)=>({id:400+i,name:"刻印"+i,gem:{id:1800001+i,skillId,name:"寶石"+i}})),
         loadout:{slots:[skill(7),skill(8),null,{...skill(null),stoneChoice:{}}],fifth:skill(9)}};
     drawTrainingExport(canvas,data,{art:{...image},portrait:image,marks:[],gems});
     assert.equal(texts.filter(value=>value.includes("泳池健將")).length,1);
@@ -231,7 +231,7 @@ test("loadout binds gem icons by ordinary skill ID and keeps the four cards even
     assert.equal(cards[1][0]-x-w,12);
     assert.equal(cards[2][1]-y-h,12);
     const icons=drawn.filter(([img,,,width])=>gems.includes(img)&&width===30);
-    assert.deepEqual(icons.map(row=>gems.indexOf(row[0])),[2,0]);
+    assert.deepEqual(icons.map(row=>gems.indexOf(row[0])),[2,0,1]);
     assert.ok(!texts.some(text=>/^#40[012]$/.test(text)));
     assert.equal(texts.filter(text=>text==="技能7").length,1);
 });

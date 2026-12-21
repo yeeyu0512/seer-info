@@ -1,3 +1,4 @@
+import { gemTarget } from "./skill-loadout.js";
 import { gemIconUrl } from "../shared/assets.js";
 import { element as el } from "../shared/action-dialog.js";
 
@@ -22,7 +23,8 @@ export function gemLabel(gem, traditional, binding) {
     return line;
 }
 
-export function appendGemEffects(parent, gems, id, traditional) {
+export function appendGemEffects(parent, gems, skill, traditional) {
+    const id = gemTarget(skill);
     if (!id) return;
     for (const gem of gems) {
         if (gem?.skillId !== id) continue;

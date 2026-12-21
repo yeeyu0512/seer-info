@@ -1,6 +1,6 @@
 import { resolveTrait, validateTrait } from "../data/training-traits.js";
 import { loadGems } from "../data/training-snapshot.js";
-import { resolveSkills } from "./skill-loadout.js";
+import { gemTargets, resolveSkills } from "./skill-loadout.js";
 import { hasAdvanceStats } from "../data/pet-advance.js";
 import { petSkinOwnerId } from "../lookup/pet-forms.js";
 import { TRAINING_STATS, calculateTraining, trainingModes } from "../seer-training-core.js";
@@ -13,7 +13,7 @@ export const MAX_BUILD_LENGTH = 2048;
 const keys = TRAINING_STATS.map(([key]) => key);
 const fail = message => { throw new Error(message); };
 export function validateShareConfig(value) {
-    if (!value || typeof value !== "object" || Array.isArray(value) || ![1,2,3,4,5,6].includes(value.v)) fail("分享配置版本不支援。");
+    if (!value || typeof value !== "object" || Array.isArray(value) || ![1,2,3,4,5,6,7].includes(value.v)) fail("分享配置版本不支援。");
     const fields = ["v","pet","skin","nature","iv","ev","team","hp","year","mint","suit","eye","title","mode","awakened"];
     if (value.v >= 2) fields.push("skills");
     if (value.v >= 3) fields.push("fifthSkill");
@@ -21,7 +21,7 @@ export function validateShareConfig(value) {
     if (value.v >= 5) fields.push("gems");
     if (value.v >= 6) fields.push("trait");
     if (Object.keys(value).length !== fields.length || fields.some(key => !Object.hasOwn(value,key))) fail("分享配置格式不完整。");
-    if (value.v === 6) validateTrait(value.trait);
+    if (value.v >= 6) validateTrait(value.trait);
     const integer = (n,max,min = 0) => Number.isSafeInteger(n) && n >= min && n <= max;
     if (value.v >= 2) {
         const { skills } = value;
@@ -53,10 +53,11 @@ export function validateShareConfig(value) {
     if (keys.reduce((sum,key) => sum + value.ev[key],0) > 510) fail("學習力總和不能超過 510。");
     if (!Array.isArray(value.mint) || value.mint.length !== 3 || value.mint.some(id => id !== null && !integer(id,99999999,1))) fail("刻印欄位無效。");
     if (value.v >= 5) {
+        const targets = gemTargets(value);
         if (!Array.isArray(value.gems) || value.gems.length !== 3 || [...value.gems].some((gem,i) =>
             gem !== null && (!value.mint[i] || !gem || typeof gem !== "object" || Array.isArray(gem)
                 || Object.keys(gem).length !== 2 || !Object.hasOwn(gem,"id") || !Object.hasOwn(gem,"skillId")
-                || !integer(gem.id,99999999,1) || (gem.skillId !== null && !value.skills.includes(gem.skillId)))))
+                || !integer(gem.id,99999999,1) || (gem.skillId !== null && !targets.includes(gem.skillId)))))
             fail("寶石或綁定技能無效。");
         const bound = value.gems.map(gem => gem?.skillId).filter(Boolean);
         if (new Set(bound).size !== bound.length) fail("同一技能只能綁定一顆寶石。");
@@ -72,11 +73,11 @@ export function checkConfigSize(value) {
     if (new TextEncoder().encode(jsonb).byteLength > 2048) fail("配置過長。");
 }
 
-export function toV6(config) {
+export function toV7(config) {
     validateShareConfig(config);
-    if (config.v === 6) return config;
+    if (config.v === 7) return config;
     return validateShareConfig({skills:[null,null,null,null], fifthSkill:"auto", skillStone:null,
-        gems:[null,null,null], ...config, v:6, trait:null});
+        gems:[null,null,null], trait:null, ...config, v:7});
 }
 
 export function encodeShareConfig(config) {
@@ -92,7 +93,7 @@ export function decodeShareConfig(encoded) {
 export function createShareUrl(href,config) {
     const url = new URL(href);
     url.search = ""; url.hash = "";
-    url.pathname = new URL("./training.html", url).pathname; url.searchParams.set("build",encodeShareConfig(toV6(config)));
+    url.pathname = new URL("./training.html", url).pathname; url.searchParams.set("build",encodeShareConfig(toV7(config)));
     return url.href;
 }
 

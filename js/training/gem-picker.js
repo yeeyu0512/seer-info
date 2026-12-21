@@ -1,3 +1,4 @@
+import { gemTargets, STONE_TARGET } from "./skill-loadout.js";
 import { loadGems } from "../data/training-snapshot.js";
 import { button, element as el, actions } from "../shared/action-dialog.js";
 import { openDialog, closeDialog, getDialogSession } from "../shared/dialog-motion.js";
@@ -43,8 +44,8 @@ export function createGemPicker({root, selected, traditional, simplified, skills
     const triggers = [...root.querySelectorAll("[data-gem-slot]")];
     const rendered = [];
     const binding = gem => gem.skillId ? skills.name(gem.skillId) : "未綁定";
-    function sync() {
-        const ids = skills.capture().skills;
+    function sync(stoneChanged = false) {
+        const ids = gemTargets(skills.capture());
         let removed = false;
         triggers.forEach((trigger,i) => {
             const mark = selected.get("mint" + i)?.id;
@@ -54,7 +55,7 @@ export function createGemPicker({root, selected, traditional, simplified, skills
             }
             marks[i] = mark;
             let gem = gems[i];
-            if (gem?.skillId && !ids.includes(gem.skillId)) gem = gems[i] = {...gem,skillId:null};
+            if (gem?.skillId && (!ids.includes(gem.skillId) || (stoneChanged && gem.skillId === STONE_TARGET))) gem = gems[i] = {...gem,skillId:null};
             if (trigger.disabled === !mark && rendered[i] === gem) return;
             rendered[i] = gem;
             trigger.disabled = !mark;
@@ -165,8 +166,8 @@ export function createGemPicker({root, selected, traditional, simplified, skills
         }
         filters.hidden = false;
         skillId = gems[i]?.skillId ?? null;
-        const ids = skills.capture().skills.filter(Boolean);
-        if (!ids.length) bindings.append(el("span","尚未配置普通技能，可先保留寶石。","training-hint"));
+        const ids = gemTargets(skills.capture());
+        if (!ids.length) bindings.append(el("span","尚未配置技能，可先保留寶石。","training-hint"));
         for (const id of [null,...ids]) {
             const owner = id ? gems.findIndex((gem,index) => index !== slot && gem?.skillId === id) : -1;
             const label = id ? skills.name(id) : "未綁定";

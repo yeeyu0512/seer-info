@@ -8,7 +8,7 @@ import traits from "../data/training-traits.json" with {type:"json"};
 const config = { v:1, pet:1, skin:2, nature:1, iv:31, ev:{...zeroStats(),atk:255,spd:255},
     team:zeroStats(), hp:20, year:true, mint:[3,null,4], suit:5, eye:6, title:7, mode:"PVP", awakened:true };
 const input = {name:"方案",note:"備註",config};
-const upgraded = {...config,v:6,skills:[null,null,null,null],fifthSkill:"auto",skillStone:null,gems:[null,null,null],trait:null};
+const upgraded = {...config,v:7,skills:[null,null,null,null],fifthSkill:"auto",skillStone:null,gems:[null,null,null],trait:null};
 const user = crypto.randomUUID();
 const first = {...input,config:upgraded,pet_id:1,quota_slot:1,created_at:new Date().toISOString(),updated_at:new Date().toISOString(), id:crypto.randomUUID(), user_id:user, revision:1};
 const updated = {...first, revision:2};
@@ -16,7 +16,7 @@ const updated = {...first, revision:2};
 const code = "aBcD-123456789_0";
 const privateShare = {build_id:first.id,share_code:code,visibility:"private",publication:null};
 
-test("v6 trait edits, missing snapshot, retry and update use the correct RPC payload", async t => {
+test("v7 trait edits, missing snapshot, retry and update use the correct RPC payload", async t => {
     const {store,calls,responses} = fixture();
     const selected = {...upgraded,trait:{id:49,star:0}};
     const raised = {...selected,trait:{id:49,star:5}};
