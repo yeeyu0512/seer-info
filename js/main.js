@@ -100,6 +100,10 @@ const loaders = {
         ]);
         initEffectLookup({ ...converters, openPetInfo: petActions.openPetInfo });
     },
+    async "peak-section"() {
+        const { initPeak } = await import("./app/peak.js");
+        initPeak(petActions);
+    },
     async "competitive-pool-section"() {
         const [{ createCompetitiveView }, { createPetTypeIcons }, { getCurrentCompetitivePool }, converters] =
             await Promise.all([import("./competitive/view-controller.js"), import("./shared/pet-type-icons.js"),

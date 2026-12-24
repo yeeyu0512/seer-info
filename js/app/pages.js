@@ -5,6 +5,7 @@ export const pages = {
     mintmark: { section: "seal-encyclopedia-section", title: "刻印圖鑑" },
     suit: { section: "suit-encyclopedia-section", title: "套裝圖鑑" },
     abnormal: { section: "abnormal-encyclopedia-section", title: "異常狀態圖鑑" },
+    peak: { section: "peak-section", title: "巔峰數據中心" },
     competitive: { section: "competitive-pool-section", title: "競技池" },
     types: { section: "type-chart-section", title: "屬性克制" },
     training: { section: "training-section", title: "模擬培養" },

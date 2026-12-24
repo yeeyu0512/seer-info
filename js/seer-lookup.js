@@ -1,3 +1,4 @@
+import { peakSummary } from "./data/peak-snapshots.js";
 import { mountHeart } from "./account/favorite-ui.js";
 import { trainingPetHref } from "./training/pet-entry.js";
 import { createArtworkProgress } from "./shared/art-progress.js";
@@ -1279,6 +1280,7 @@ export function initSeerLookup(dependencies) {
             if (section === "form" || section === "type") return;
             if (section === "base") {
                 void startDialogSkins();
+                seerPetInfoPanel.append(peakSummary(petId));
                 loading.textContent = `精靈資料載入失敗：${error.message}`;
             } else if (section === "render") {
                 const message = document.createElement("p");
@@ -1305,6 +1307,7 @@ export function initSeerLookup(dependencies) {
                     const type = getElementTypeCombinations().find(entry => entry.id === Number(details.type?.id));
                     if (type) knownType = { id: type.id, name: convertToTraditionalChinese(type.name) };
                     view = beginSeerPetInfoSections(details, knownType);
+                    seerPetInfoPanel.prepend(peakSummary(petId));
                 },
                 onForm: updateDialogPetActions,
                 onType(type) {

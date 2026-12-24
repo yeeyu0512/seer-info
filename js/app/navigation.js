@@ -19,6 +19,7 @@ export function createNavigation(options) {
     primaryMainTabs.forEach((tab) => {
         tab.addEventListener("click", () => {
             const target = tab.dataset.mainTarget;
+            if (target === "peak") return activateTab(publicRoutes.peak.section);
             activateTab(target === "plaza" ? "plaza-section" : target === "damage" ? "damage-calculator-section" : target === "home" ? "home-section" : target === "competitive"
                 ? "competitive-pool-section"
                 : target === "encyclopedia"
@@ -83,7 +84,8 @@ export function createNavigation(options) {
         const isAbout = targetId === "about-section";
         const isHome = targetId === "home-section";
         const isPlaza = targetId === "plaza-section";
-        const mainTarget = isPlaza ? "plaza" : isDamage ? "damage" : isHome ? "home" : isAbout
+        const isPeak = targetId === publicRoutes.peak.section;
+        const mainTarget = isPeak ? "peak" : isPlaza ? "plaza" : isDamage ? "damage" : isHome ? "home" : isAbout
             ? "about"
             : isCompetitive
                 ? "competitive"
@@ -118,7 +120,7 @@ export function createNavigation(options) {
         if (encyclopediaSubTabs) encyclopediaSubTabs.hidden = mainTarget !== "encyclopedia";
         encyclopediaNavSummary?.classList.toggle("is-active", mainTarget === "encyclopedia");
         encyclopediaNavSummary?.setAttribute("aria-selected", String(mainTarget === "encyclopedia"));
-        const isTool = isPlaza || isTypeChart || isTraining || isCompetitive || isDamage;
+        const isTool = isPeak || isPlaza || isTypeChart || isTraining || isCompetitive || isDamage;
         toolsNavSummary?.classList.toggle("is-active", isTool);
         toolsNavSummary?.setAttribute("aria-selected", String(isTool));
         const typeTabs = document.getElementById("type-chart-sub-tabs");

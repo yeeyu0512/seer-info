@@ -51,7 +51,7 @@ for (const [file, page] of files) {
         assert.ok(published.replaceAll('\r\n', '\n') === html, 'Run npm run build:html');
         assert.doesNotMatch(html, /\{\{\w+\}\}|<!-- catalog:/);
         const preview = html.match(/<template id="pet-preview-template">([\s\S]*?)<\/template>/);
-        assert.equal(Boolean(preview), ['home', 'competitive', 'effect', 'favorites'].includes(page));
+        assert.equal(Boolean(preview), ['home', 'competitive', 'peak', 'effect', 'favorites'].includes(page));
         if (preview) {
             const markup = renderIndex('preview');
             if (page === 'favorites') {

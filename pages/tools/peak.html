@@ -1,0 +1,23 @@
+        <section class="panel" id="peak-section" aria-labelledby="peak-heading">
+            <div class="panel-header">
+                <h1 class="panel-title" id="peak-heading">巔峰數據中心</h1>
+                <div role="group" aria-label="台服模式" data-group="mode"></div>
+            </div>
+            <div class="peak-controls">
+                <div role="group" aria-label="排行類別" data-group="kind"></div>
+                <div role="group" aria-label="統計週期" data-group="period"></div>
+                <label>最低出場 <input type="number" id="peak-min" min="0" step="1" placeholder="不限"></label>
+                <input id="peak-search"  type="search" aria-label="搜尋名稱或編號" placeholder="搜尋名稱或編號" autocomplete="off">
+            </div>
+            <div role="group" aria-label="競技段位" data-group="tier"></div>
+            <p class="panel-description" id="peak-status"  role="status"></p>
+            <button type="button" class="secondary-button compact-button" id="peak-retry" hidden>重試</button>
+            <p class="panel-description" id="peak-range"></p>
+            <p class="panel-description" id="peak-note">勝率僅比較已取得出場和勝場的榜單樣本。— 表示未知，榜外資料不代表零場。</p>
+            <table hidden aria-label="台服巔峰排行榜" id="peak-table">
+                <thead></thead><tbody></tbody>
+            </table>
+            <div class="peak-controls" id="peak-pages" hidden></div>
+            <p id="peak-empty"  role="status"></p>
+            <p class="panel-description">序號依目前排序。點選「原榜」或「原榜與趨勢」查看各榜原始名次。</p>
+        </section>

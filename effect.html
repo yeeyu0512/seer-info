@@ -90,11 +90,15 @@
                 "./js/training/export-preview.js": "./js/training/export-preview.js?v=e6d6c5eb7a4f5667",
                 "./js/training/plaza.js": "./js/training/plaza.js?v=ccf7d7c7a3051e31",
                 "./js/training/plaza-composer.js": "./js/training/plaza-composer.js?v=1a6a032b9c9647b2",
+                "./js/app/navigation.js": "./js/app/navigation.js?v=951b492b2fcc8e51",
+                "./js/app/pages.js": "./js/app/pages.js?v=683bd9563c862036",
+                "./js/app/peak.js": "./js/app/peak.js?v=84e3414b697d4c70",
+                "./js/data/peak-snapshots.js": "./js/data/peak-snapshots.js?v=54c57cdf3e9677be",
                 "./js/app/home.js": "./js/app/home.js?v=421246e4a761c87c",
                 "./js/app/home-weekly.js": "./js/app/home-weekly.js?v=de9290f3bba638cb",
                 "./js/app/effect-lookup.js": "./js/app/effect-lookup.js?v=ee12ba2bca14025b",
                 "./js/lookup/repository.js": "./js/lookup/repository.js?v=b2cb47aaffdc8f9b",
-                "./js/seer-lookup.js": "./js/seer-lookup.js?v=63824ec041f7071c",
+                "./js/seer-lookup.js": "./js/seer-lookup.js?v=1a1cdcb0b2e280c6",
                 "./js/lookup/pet-filters.js": "./js/lookup/pet-filters.js?v=641cf69f4f18cab1",
                 "./js/shared/pet-search.js": "./js/shared/pet-search.js?v=3a8fc13674c03913",
                 "./js/training/pet-search.js": "./js/training/pet-search.js?v=810179a66233327c",
@@ -103,7 +107,6 @@
                 "./js/data/pet-catalog-snapshot.js": "./js/data/pet-catalog-snapshot.js?v=f2c3cd5778167d8b",
                 "./js/data/weekly-updates.js": "./js/data/weekly-updates.js?v=bee810b7cdf13e02",
                 "./js/shared/weekly-badge.js": "./js/shared/weekly-badge.js?v=7df3ecf616662bfa",
-                "./js/app/pages.js": "./js/app/pages.js?v=20261217_download",
                 "./js/app/home-search.js": "./js/app/home-search.js?v=20261216_mintmark_snapshot",
                 "./js/app/home-search-data.js": "./js/app/home-search-data.js?v=20261216_mintmark_snapshot",
                 "./js/app/home-carousel.js": "./js/app/home-carousel.js?v=20261213_pages",
@@ -112,7 +115,6 @@
                 "./js/account/auth-view.js": "./js/account/auth-view.js?v=20261213_staff_menu",
                 "./js/shared/chinese.js": "./js/shared/chinese.js?v=20261213_pages",
                 "./js/app/session-controller.js": "./js/app/session-controller.js?v=20261213_staff_menu",
-                "./js/app/navigation.js": "./js/app/navigation.js?v=20261217_download",
                 "./js/lookup/pet-info-view.js": "./js/lookup/pet-info-view.js?v=20261213_details",
                 "./js/competitive/view-controller.js": "./js/competitive/view-controller.js?v=20261103_competitive_list",
                 "./js/competitive/votes-view.js": "./js/competitive/votes-view.js?v=20261103_vote_layout",
@@ -121,7 +123,7 @@
         }
     </script>
     <link rel="stylesheet" href="./css/home-portal.css?v=20261218_weekly_summary">
-    <link rel="stylesheet" href="./css/portal-pages.css?v=20261217_download">
+    <link rel="stylesheet" href="./css/portal-pages.css?v=20261223_peak">
     <link rel="stylesheet" href="./css/catalog.css?v=20261218_list_badge">
     <link rel="stylesheet" href="./css/effect-lookup.css?v=20261217_type_icons">
     <link rel="stylesheet" href="./css/public-dialogs.css">
@@ -172,9 +174,10 @@
                     </div>
                 </details>
                 <details id="tools-nav" class="admin-nav">
-                    <summary class="main-tab" role="tab" aria-selected="false" aria-controls="type-chart-section training-section plaza-section competitive-pool-section damage-calculator-section">工具 <span aria-hidden="true">▾</span></summary>
+                    <summary class="main-tab" role="tab" aria-selected="false" aria-controls="type-chart-section training-section plaza-section competitive-pool-section peak-section damage-calculator-section">工具 <span aria-hidden="true">▾</span></summary>
                     <div class="admin-nav-menu" aria-label="工具選單">
                         <button id="competitive-pool-trigger" type="button" data-main-target="competitive" aria-controls="competitive-pool-section">競技池</button>
+                        <button type="button" data-main-target="peak" aria-controls="peak-section">巔峰數據中心</button>
                         <button type="button" aria-controls="type-chart-section" data-main-target="type-chart">屬性克制</button>
                         <button type="button" aria-controls="training-section" data-main-target="training">模擬培養</button>
                         <button type="button" aria-controls="plaza-section" data-main-target="plaza">配置廣場</button>
@@ -653,7 +656,7 @@
         </nav>
     </footer>
 
-    <script type="module" src="./js/main.js?v=20261217_scroll_actions"></script>
+    <script type="module" src="./js/main.js?v=20261223_peak"></script>
     <dialog id="lookup-explanation" class="lookup-explanation" aria-labelledby="lookup-explanation-title">
         <h2 id="lookup-explanation-title">查詢原理</h2>
         <p>選擇台服或陸服後，由伺服器上的測試帳號向對應遊戲伺服器查詢玩家資料。台服需要驗證碼時，由查詢者填寫。</p>

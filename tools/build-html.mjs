@@ -22,7 +22,7 @@ function snapshotImports() {
         'training/gems', 'training/gem-picker', 'training/mintmark-picker',
         'training/export-data', 'training/export-layout', 'training/export-preview',
         'training/plaza', 'training/plaza-composer',
-        'app/home', 'app/home-weekly', 'app/effect-lookup', 'lookup/repository',
+        'app/navigation', 'app/pages', 'app/peak', 'data/peak-snapshots', 'app/home', 'app/home-weekly', 'app/effect-lookup', 'lookup/repository',
         'seer-lookup', 'lookup/pet-filters', 'shared/pet-search', 'training/pet-search', 'training/pet-picker',
         'data/skill-snapshot', 'data/pet-catalog-snapshot', 'data/weekly-updates', 'shared/weekly-badge'
     ].map(name => {
@@ -34,7 +34,7 @@ function snapshotImports() {
 
 const catalog = ['pet', 'skin', 'mintmark', 'suit', 'effect', 'abnormal'];
 const catalogStyle = '    <link rel="stylesheet" href="./css/catalog.css?v=20261218_list_badge">';
-const tools = ['competitive', 'types', 'training', 'damage'];
+const tools = ['peak', 'competitive', 'types', 'training', 'damage'];
 const stylesBySection = {
     11: ['types','damage'], 12: ['training','builds','plaza'], 14: ['about'], 15: ['damage'],
     17: ['abnormal'], 18: ['competitive'], 19: ['pet','skin'], 23: ['changelog']
@@ -82,12 +82,12 @@ export function renderIndex(page = 'home') {
         types: () => components('type-picker'), damage: () => components('type-picker'),
         training: () => components('pet-types')
     };
-    const preview = ['home', 'effect', 'competitive', 'favorites'].includes(page)
+    const preview = ['home', 'effect', 'competitive', 'peak', 'favorites'].includes(page)
         ? '<template id="pet-preview-template">' + (page === 'favorites' ? previewContent() : renderIndex('preview')) + '</template>' : '';
     const slots = {
         snapshotImports: snapshotImports(), page, styles: styles(page), content, dialogs: (dialogs[page]?.() || '') + preview,
         skipLink: page === 'privacy' ? '    <a class="privacy-skip" href="#privacy-content">跳至隱私權政策內容</a>\n' : '',
-        pageStyle: libraryStyles ? libraryStyles : page === 'download' ? '    <link rel="stylesheet" href="./css/download.css">' : page === 'privacy' ? '    <link rel="stylesheet" href="./css/privacy.css">' : page === 'effect' ? catalogStyle + '\n    <link rel="stylesheet" href="./css/effect-lookup.css?v=20261217_type_icons">' : isCatalog ? catalogStyle : page === 'result' ? '    <meta name="robots" content="noindex, follow">\n    <link rel="stylesheet" href="./css/result.css?v=20261214_catalog">' : '',
+        pageStyle: page === 'peak' ? '    <link rel="stylesheet" href="./css/peak.css">' : libraryStyles ? libraryStyles : page === 'download' ? '    <link rel="stylesheet" href="./css/download.css">' : page === 'privacy' ? '    <link rel="stylesheet" href="./css/privacy.css">' : page === 'effect' ? catalogStyle + '\n    <link rel="stylesheet" href="./css/effect-lookup.css?v=20261217_type_icons">' : isCatalog ? catalogStyle : page === 'result' ? '    <meta name="robots" content="noindex, follow">\n    <link rel="stylesheet" href="./css/result.css?v=20261214_catalog">' : '',
         header: withAccountMenu(components('header'), components('staff-login').trimEnd().replace(/^/gm, '                        ')),
         footer: components('scroll-actions', 'footer'),
         login: components('login'), player: components('player')

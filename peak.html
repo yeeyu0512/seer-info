@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<!-- Generated from pages/index.html and page fragments by npm run build:html -->
+
+<html lang="zh-Hant">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+
+    <title>巔峰數據中心｜賽爾號資訊站</title>
+    <meta name="description" content="賽爾號非官方玩家資訊站，整合精靈、皮膚、刻印與套裝圖鑑，提供屬性克制、模擬培養、PVE 傷害試算、競技池與台服玩家查詢。">
+    <link rel="canonical" href="https://seerinfo.app/peak.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="賽爾號資訊站">
+    <meta property="og:title" content="巔峰數據中心｜賽爾號資訊站">
+    <meta property="og:description" content="賽爾號非官方玩家資訊站，整合精靈、皮膚、刻印與套裝圖鑑，提供屬性克制、模擬培養、PVE 傷害試算、競技池與台服玩家查詢。">
+    <meta property="og:url" content="https://seerinfo.app/peak.html">
+    <meta property="og:image" content="https://seerinfo.app/assets/site/seer-info-og.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="賽爾號資訊站">
+    <meta property="og:locale" content="zh_TW">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="巔峰數據中心｜賽爾號資訊站">
+    <meta name="twitter:description" content="賽爾號非官方玩家資訊站，整合精靈、皮膚、刻印與套裝圖鑑，提供屬性克制、模擬培養、PVE 傷害試算、競技池與台服玩家查詢。">
+    <meta name="twitter:image" content="https://seerinfo.app/assets/site/seer-info-og.jpg">
+    <meta name="twitter:image:alt" content="賽爾號資訊站">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "賽爾號資訊站",
+      "alternateName": "Seer Information Station",
+      "description": "賽爾號非官方玩家資訊站，整合精靈、皮膚、刻印與套裝圖鑑，提供屬性克制、模擬培養、PVE 傷害試算、競技池與台服玩家查詢。",
+      "inLanguage": "zh-Hant",
+      "url": "https://seerinfo.app/"
+    }
+    </script>
+
+    <link rel="icon" href="./favicon.ico?v=20261104" type="image/x-icon" sizes="16x16 32x32 48x48 64x64 128x128">
+    <link rel="icon" href="./assets/site/favicon-32.png?v=20261104" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="./assets/site/apple-touch-icon.png?v=20261104" sizes="180x180">
+    <script src="./js/theme.js"></script>
+    <link rel="stylesheet" href="./css/theme.css">
+    <link rel="stylesheet" href="./css/sections/00-base.css?v=20261214_auth_heading">
+    <link rel="stylesheet" href="./css/sections/01-admin-and-lookup-base.css?v=20261103_login_only">
+    <link rel="stylesheet" href="./css/sections/02-pet-dialogs.css?v=20261216_progress">
+    <link rel="stylesheet" href="./css/sections/03-footer-and-responsive.css">
+    <link rel="stylesheet" href="./css/sections/04-product-refinements.css?v=20261214_auth_heading">
+    <link rel="stylesheet" href="./css/sections/05-catalog-and-about-refinements.css?v=20261214_auth_heading">
+    <link rel="stylesheet" href="./css/sections/06-auth-and-character-refinements.css">
+    <link rel="stylesheet" href="./css/sections/07-admin-and-auth-overrides.css?v=20261214_auth_heading">
+    <link rel="stylesheet" href="./css/sections/08-background-and-account.css">
+    <link rel="stylesheet" href="./css/sections/09-date-inputs.css">
+    <link rel="stylesheet" href="./css/sections/10-catalog-and-type-picker.css">
+    <link rel="stylesheet" href="./css/sections/13-home.css?v=20261103_bot_guide">
+    <link rel="stylesheet" href="./css/sections/16-site-search.css?v=20261216_about_tooltip">
+    <link rel="stylesheet" href="./css/sections/20-selection-pickers.css">
+    <link rel="stylesheet" href="./css/sections/21-dialog-motion.css">
+    <link rel="stylesheet" href="./css/sections/22-seerapi-status.css">
+    <link rel="stylesheet" href="./css/public-background.css?v=20261103_mobile_background">
+
+
+    <script type="importmap">
+        {
+            "imports": {
+                "./js/shared/seerapi-health.js": "./js/shared/seerapi-health.js?v=20261212_retry",
+                "./js/shared/assets.js": "./js/shared/assets.js?v=83f9d42acfda0a7a",
+                "./js/seer-training.js": "./js/seer-training.js?v=7f360cc23f49a829",
+                "./js/seer-training-export.js": "./js/seer-training-export.js?v=03c20b20698bee08",
+                "./js/seer-mintmarks.js": "./js/seer-mintmarks.js?v=ac61cfe9b633479d",
+                "./js/account/training-builds.js": "./js/account/training-builds.js?v=f4cfcacbf5f12dd7",
+                "./js/data/training-snapshot.js": "./js/data/training-snapshot.js?v=249a5550c6d9e54a",
+                "./js/training/share-config.js": "./js/training/share-config.js?v=4d7686c3afef1403",
+                "./js/training/build-dialogs.js": "./js/training/build-dialogs.js?v=7328b2aa10968dee",
+                "./js/training/build-preview.js": "./js/training/build-preview.js?v=c9f76646e7004abe",
+                "./js/training/template.js": "./js/training/template.js?v=416f8eba9e2aec8e",
+                "./js/training/skill-editor.js": "./js/training/skill-editor.js?v=96709f9ad8b6b3a7",
+                "./js/training/skill-loadout.js": "./js/training/skill-loadout.js?v=67b1c1746b7628d7",
+                "./js/data/training-traits.js": "./js/data/training-traits.js?v=4aabaae833bea4d0",
+                "./js/data/training-trait-notes.js": "./js/data/training-trait-notes.js?v=15be5ed133f6f7c3",
+                "./js/training/trait-picker.js": "./js/training/trait-picker.js?v=e9d8c0c1d40517cd",
+                "./js/training/gems.js": "./js/training/gems.js?v=11cd66cc07892aba",
+                "./js/training/gem-picker.js": "./js/training/gem-picker.js?v=0eae3ad61e3e08bb",
+                "./js/training/mintmark-picker.js": "./js/training/mintmark-picker.js?v=c1c24ac91c78d5ec",
+                "./js/training/export-data.js": "./js/training/export-data.js?v=46f96c05e1403178",
+                "./js/training/export-layout.js": "./js/training/export-layout.js?v=3ae64fa39e0df12a",
+                "./js/training/export-preview.js": "./js/training/export-preview.js?v=e6d6c5eb7a4f5667",
+                "./js/training/plaza.js": "./js/training/plaza.js?v=ccf7d7c7a3051e31",
+                "./js/training/plaza-composer.js": "./js/training/plaza-composer.js?v=1a6a032b9c9647b2",
+                "./js/app/navigation.js": "./js/app/navigation.js?v=951b492b2fcc8e51",
+                "./js/app/pages.js": "./js/app/pages.js?v=683bd9563c862036",
+                "./js/app/peak.js": "./js/app/peak.js?v=84e3414b697d4c70",
+                "./js/data/peak-snapshots.js": "./js/data/peak-snapshots.js?v=54c57cdf3e9677be",
+                "./js/app/home.js": "./js/app/home.js?v=421246e4a761c87c",
+                "./js/app/home-weekly.js": "./js/app/home-weekly.js?v=de9290f3bba638cb",
+                "./js/app/effect-lookup.js": "./js/app/effect-lookup.js?v=ee12ba2bca14025b",
+                "./js/lookup/repository.js": "./js/lookup/repository.js?v=b2cb47aaffdc8f9b",
+                "./js/seer-lookup.js": "./js/seer-lookup.js?v=1a1cdcb0b2e280c6",
+                "./js/lookup/pet-filters.js": "./js/lookup/pet-filters.js?v=641cf69f4f18cab1",
+                "./js/shared/pet-search.js": "./js/shared/pet-search.js?v=3a8fc13674c03913",
+                "./js/training/pet-search.js": "./js/training/pet-search.js?v=810179a66233327c",
+                "./js/training/pet-picker.js": "./js/training/pet-picker.js?v=cf15c49e9b33fb10",
+                "./js/data/skill-snapshot.js": "./js/data/skill-snapshot.js?v=dbba0f499340d3c4",
+                "./js/data/pet-catalog-snapshot.js": "./js/data/pet-catalog-snapshot.js?v=f2c3cd5778167d8b",
+                "./js/data/weekly-updates.js": "./js/data/weekly-updates.js?v=bee810b7cdf13e02",
+                "./js/shared/weekly-badge.js": "./js/shared/weekly-badge.js?v=7df3ecf616662bfa",
+                "./js/app/home-search.js": "./js/app/home-search.js?v=20261216_mintmark_snapshot",
+                "./js/app/home-search-data.js": "./js/app/home-search-data.js?v=20261216_mintmark_snapshot",
+                "./js/app/home-carousel.js": "./js/app/home-carousel.js?v=20261213_pages",
+                "./js/shared/selection-picker.js": "./js/shared/selection-picker.js?v=20261213_pages",
+                "./js/supabase.js": "./js/supabase.js?v=20261213_pages",
+                "./js/account/auth-view.js": "./js/account/auth-view.js?v=20261213_staff_menu",
+                "./js/shared/chinese.js": "./js/shared/chinese.js?v=20261213_pages",
+                "./js/app/session-controller.js": "./js/app/session-controller.js?v=20261213_staff_menu",
+                "./js/lookup/pet-info-view.js": "./js/lookup/pet-info-view.js?v=20261213_details",
+                "./js/competitive/view-controller.js": "./js/competitive/view-controller.js?v=20261103_competitive_list",
+                "./js/competitive/votes-view.js": "./js/competitive/votes-view.js?v=20261103_vote_layout",
+                "./js/player-lookup.js": "./js/player-lookup.js?v=20261215_player_loading"
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="./css/home-portal.css?v=20261218_weekly_summary">
+    <link rel="stylesheet" href="./css/portal-pages.css?v=20261223_peak">
+    <link rel="stylesheet" href="./css/peak.css">
+    <link rel="stylesheet" href="./css/public-dialogs.css">
+    <link rel="stylesheet" href="./css/member-profile.css">
+</head>
+
+<body data-page="peak">
+    <script type="module" async src="./js/seerapi-status.js?v=20261212_retry"></script>
+
+    <header class="site-header">
+
+        <div class="header-inner">
+
+            <div class="header-brand">
+                <a href="./index.html" class="logo" aria-label="首頁">
+                    <img class="logo-mark" src="./assets/site/site-icon.png?v=20261104" width="128" height="128" alt="">
+                    <span>賽爾號資訊站</span>
+                </a>
+                <button class="header-about" type="button" aria-label="關於本站"
+                    aria-pressed="false" aria-controls="about-section" data-main-target="about">
+                    <svg width="15" height="15" viewBox="1.5 1.5 21 21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M12 11v6"/>
+                        <circle cx="12" cy="7.5" r=".8" fill="currentColor" stroke="none"/>
+                    </svg>
+                    <span class="header-about-tooltip" aria-hidden="true">關於本站</span>
+                </button>
+            </div>
+
+            <button id="home-search-open" class="main-tab" type="button" aria-label="全站搜尋" aria-haspopup="dialog" aria-controls="home-search-dialog">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+                <span>搜尋</span>
+            </button>
+            <div id="portal-search" hidden>
+                <div id="portal-matches" hidden></div>
+            </div>
+
+            <nav class="main-tabs primary-main-tabs" aria-label="主要功能" role="tablist">
+                <details id="encyclopedia-nav" class="admin-nav encyclopedia-nav">
+                    <summary class="main-tab" role="tab" aria-selected="false" aria-controls="seer-lookup-section">圖鑑 <span aria-hidden="true">▾</span></summary>
+                    <div class="admin-nav-menu encyclopedia-nav-menu" aria-label="選擇圖鑑">
+                        <button type="button" data-lookup-mode="pet">精靈</button>
+                        <button type="button" data-lookup-mode="skin">皮膚</button>
+                        <button type="button" data-lookup-mode="seal">刻印</button>
+                        <button type="button" data-lookup-mode="suit">套裝</button>
+                        <button type="button" data-lookup-mode="effect">技能</button>
+                        <button type="button" data-lookup-mode="abnormal">異常狀態</button>
+                    </div>
+                </details>
+                <details id="tools-nav" class="admin-nav">
+                    <summary class="main-tab" role="tab" aria-selected="false" aria-controls="type-chart-section training-section plaza-section competitive-pool-section peak-section damage-calculator-section">工具 <span aria-hidden="true">▾</span></summary>
+                    <div class="admin-nav-menu" aria-label="工具選單">
+                        <button id="competitive-pool-trigger" type="button" data-main-target="competitive" aria-controls="competitive-pool-section">競技池</button>
+                        <button type="button" data-main-target="peak" aria-controls="peak-section">巔峰數據中心</button>
+                        <button type="button" aria-controls="type-chart-section" data-main-target="type-chart">屬性克制</button>
+                        <button type="button" aria-controls="training-section" data-main-target="training">模擬培養</button>
+                        <button type="button" aria-controls="plaza-section" data-main-target="plaza">配置廣場</button>
+                        <button type="button" aria-controls="damage-calculator-section" data-main-target="damage">傷害計算</button>
+                        <button type="button" data-open-player-lookup aria-haspopup="dialog" aria-controls="player-lookup-dialog">玩家查詢</button>
+                    </div>
+                </details>
+                <a class="header-app" href="./download.html" aria-label="APP 下載資訊（Android 版開發中）">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                        <rect x="5" y="2" width="14" height="20" rx="3"/>
+                        <path d="M11 18h2M12 6v8m-3-3 3 3 3-3"/>
+                    </svg>
+                    <span class="header-about-tooltip" aria-hidden="true">Android 版開發中</span>
+                </a>
+                <button id="theme-toggle" type="button" title="切換至黑暗模式" aria-label="黑暗模式" aria-pressed="false">
+                    <svg class="theme-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+                    </svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20.9 13.4A9 9 0 0 1 10.6 3.1a9 9 0 1 0 10.3 10.3Z"/>
+                    </svg>
+                </button>
+                <details id="admin-tools" class="admin-nav">
+                    <summary aria-label="帳號登入" title="帳號登入" aria-haspopup="dialog" aria-controls="login-modal">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                            <circle cx="12" cy="8" r="4"/>
+                            <path d="M4 21v-1a8 6 0 0 1 16 0v1"/>
+                        </svg>
+                    </summary>
+                    <div class="admin-nav-menu" aria-label="帳號選項">
+                        <button id="staff-login-trigger" type="button" aria-label="帳號登入" title="帳號登入" aria-haspopup="dialog" aria-controls="login-modal">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                                <path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5M3 12h12m-5-5 5 5-5 5" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
+                        <strong id="account-name" hidden></strong>
+                        <strong id="account-role"></strong>
+                        <a id="favorites-link" href="./favorites.html" hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21 3 12C-3 5 6 0 12 6c6-6 15-1 9 6Z"/></svg>
+                            收藏中心
+                        </a>
+                        <a id="builds-link" href="./builds.html" hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h18v16H3zM7 16v-5m5 5V7m5 9v-3"/></svg>
+                            我的培養配置
+                        </a>
+                        <button type="button" id="profile-settings" aria-haspopup="dialog" hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/>
+                            </svg>
+                            個人設定
+                        </button>
+                        <button type="button" id="security-settings" aria-haspopup="dialog" hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6Z"/><path d="m8 12 3 3 5-6"/>
+                            </svg>
+                            帳號安全
+                        </button>
+                        <a id="admin-link" href="./admin.html" aria-label="管理後台" hidden>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <rect x="3" y="3" width="7" height="10" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/>
+                                <rect x="3" y="17" width="7" height="4" rx="1.5"/><rect x="14" y="13" width="7" height="8" rx="1.5"/>
+                            </svg>
+                            管理後台
+                        </a>
+                        <button id="logout-button" type="button" aria-label="登出帳號" hidden>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5"/>
+                            </svg>
+                            登出帳號
+                        </button>
+                    </div>
+                </details>
+            </nav>
+
+        </div>
+
+    </header>
+
+
+            <dialog id="home-search-dialog" aria-labelledby="home-search-dialog-title">
+                <header class="home-search-dialog-header">
+                    <div><h2 id="home-search-dialog-title">全站搜尋</h2><p>搜尋圖鑑與工具，直接前往你要的內容。</p></div>
+                    <button id="home-search-close" type="button" aria-label="關閉全站搜尋">×</button>
+                </header>
+                <form id="home-search-form" action="./result.html" method="get" role="search" aria-label="全站搜尋">
+                    <div class="home-search-scope-picker">
+                        <select id="home-search-scope" name="scope" aria-label="搜尋範圍" hidden tabindex="-1">
+                            <option value="all">全部分類</option>
+                            <option value="pet">精靈</option><option value="skin">皮膚</option>
+                            <option value="mintmark">刻印</option><option value="suit">套裝</option>
+                            <option value="abnormal">異常狀態</option>
+                            <option value="tools">工具</option>
+                        </select>
+                        <button id="home-search-scope-trigger" type="button" role="combobox" aria-label="搜尋範圍" aria-haspopup="listbox" aria-expanded="false" aria-controls="home-search-scope-options"><span>全部分類</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+                        <div id="home-search-scope-options" role="listbox" aria-label="搜尋範圍" popover="manual"></div>
+                    </div>
+                    <div class="home-search-field">
+                        <label for="home-search-input" class="home-search-sr">名稱、ID、效果或工具名稱</label>
+                        <input id="home-search-input" name="q" type="search" placeholder="輸入名稱、ID、效果或工具名稱…" autocomplete="off" maxlength="80" aria-describedby="home-search-status" required>
+                        <button id="home-search-clear" type="button" aria-label="清除搜尋" hidden>×</button>
+                    </div>
+                    <button class="home-search-submit" type="submit" aria-label="搜尋" title="搜尋">
+                        <span>搜尋</span>
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+                    </button>
+                </form>
+                <p id="home-search-status" role="status" aria-live="polite">支援名稱、ID 與繁簡中文；圖鑑資料包含陸服進度。</p>
+                <div id="home-search-results" aria-label="全站搜尋結果" aria-busy="false" hidden></div>
+            </dialog>
+
+    <main class="container">
+        <p id="route-load-status" role="status" hidden></p>
+        <dialog id="login-modal" hidden role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-description">
+            <section id="login-section">
+
+                <div class="auth-modal-topbar">
+                    <span class="auth-modal-brand"><img src="./assets/site/site-icon.png?v=20261104" width="32" height="32" alt="">賽爾號資訊站</span>
+                    <button id="login-close" class="modal-close" type="button" aria-label="關閉登入視窗">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+                    </button>
+                </div>
+
+                <h2 id="auth-title">帳號登入</h2>
+
+                <p id="auth-description" class="panel-description">
+                    不登入也能使用所有公開功能。
+                </p>
+
+                <div role="tablist" aria-label="登入方式">
+                    <button type="button" role="tab" id="quick-tab" aria-selected="true" aria-controls="quick-login">快速登入</button>
+                    <button type="button" role="tab" id="password-tab" aria-selected="false" aria-controls="staff-credentials" tabindex="-1">密碼登入</button>
+                </div>
+                <div role="tabpanel" id="quick-login" aria-labelledby="quick-tab">
+                    <button type="button" data-provider="google">
+                        <svg width="20" height="20" viewBox="0 0 18 18" aria-hidden="true">
+                            <path fill="#4285F4" d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.716v2.259h2.909c1.702-1.567 2.683-3.875 2.683-6.615Z"/>
+                            <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.957-2.18l-2.909-2.259c-.806.54-1.836.859-3.048.859-2.344 0-4.329-1.583-5.037-3.71H.956v2.332A9 9 0 0 0 9 18Z"/>
+                            <path fill="#FBBC05" d="M3.963 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.281-1.71V4.958H.956A8.966 8.966 0 0 0 0 9c0 1.452.348 2.827.956 4.042l3.007-2.332Z"/>
+                            <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.441 1.346l2.581-2.582C13.464.891 11.427 0 9 0A9 9 0 0 0 .956 4.958L3.963 7.29C4.671 5.163 6.656 3.58 9 3.58Z"/>
+                        </svg>
+                        使用 Google 登入
+                    </button>
+                    <button type="button" data-provider="discord">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M20.32 4.37a19.8 19.8 0 0 0-4.88-1.51c-.21.38-.45.89-.62 1.29a18.3 18.3 0 0 0-5.64 0 13 13 0 0 0-.63-1.29 19.7 19.7 0 0 0-4.88 1.52C.58 9-.26 13.51.16 17.96a19.9 19.9 0 0 0 5.99 3.03c.48-.65.91-1.34 1.28-2.07a12.7 12.7 0 0 1-2.02-.96l.5-.39a14.2 14.2 0 0 0 12.18 0l.5.39c-.65.38-1.33.7-2.02.96.37.73.8 1.42 1.28 2.07a19.9 19.9 0 0 0 5.99-3.03c.49-5.16-.84-9.63-3.52-13.59ZM8.02 15.25c-1.17 0-2.13-1.08-2.13-2.41s.94-2.41 2.13-2.41 2.15 1.09 2.13 2.41c0 1.33-.94 2.41-2.13 2.41Zm7.96 0c-1.17 0-2.13-1.08-2.13-2.41s.94-2.41 2.13-2.41 2.15 1.09 2.13 2.41c0 1.33-.94 2.41-2.13 2.41Z"/>
+                        </svg>
+                        使用 Discord 登入
+                    </button>
+                </div>
+                <div role="tabpanel" id="staff-credentials" aria-labelledby="password-tab" hidden>
+                    <p class="password-hint">供已設定密碼的站務人員備援使用。</p>
+                    <label class="field-label" for="email">Email</label>
+                    <input id="email" type="email" placeholder="name@example.com" autocomplete="email">
+
+                    <label class="field-label" for="password">密碼</label>
+                    <input id="password" type="password" placeholder="輸入密碼" autocomplete="current-password">
+
+                    <button id="login-button" type="button">
+                        登入
+                    </button>
+                </div>
+                <p id="login-message" role="status"></p>
+                <button id="login-redirect" type="button" hidden>改用此頁登入</button>
+                <p class="account-policy">登入前請閱讀
+                    <a href="./privacy.html"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v5c0 5 3 8 8 11 5-3 8-6 8-11V6zM9 12l2 2 4-4"/></svg>隱私權政策</a>
+                </p>
+
+            </section>
+        </dialog>
+
+        <section class="panel" id="peak-section" aria-labelledby="peak-heading">
+            <div class="panel-header">
+                <h1 class="panel-title" id="peak-heading">巔峰數據中心</h1>
+                <div role="group" aria-label="台服模式" data-group="mode"></div>
+            </div>
+            <div class="peak-controls">
+                <div role="group" aria-label="排行類別" data-group="kind"></div>
+                <div role="group" aria-label="統計週期" data-group="period"></div>
+                <label>最低出場 <input type="number" id="peak-min" min="0" step="1" placeholder="不限"></label>
+                <input id="peak-search"  type="search" aria-label="搜尋名稱或編號" placeholder="搜尋名稱或編號" autocomplete="off">
+            </div>
+            <div role="group" aria-label="競技段位" data-group="tier"></div>
+            <p class="panel-description" id="peak-status"  role="status"></p>
+            <button type="button" class="secondary-button compact-button" id="peak-retry" hidden>重試</button>
+            <p class="panel-description" id="peak-range"></p>
+            <p class="panel-description" id="peak-note">勝率僅比較已取得出場和勝場的榜單樣本。— 表示未知，榜外資料不代表零場。</p>
+            <table hidden aria-label="台服巔峰排行榜" id="peak-table">
+                <thead></thead><tbody></tbody>
+            </table>
+            <div class="peak-controls" id="peak-pages" hidden></div>
+            <p id="peak-empty"  role="status"></p>
+            <p class="panel-description">序號依目前排序。點選「原榜」或「原榜與趨勢」查看各榜原始名次。</p>
+        </section>
+
+    </main>
+<template id="pet-preview-template"><link rel="stylesheet" href="./css/sections/19-pet-catalog.css">
+<div id="seer-lookup-section" class="panel seer-lookup-layout" data-lookup-mode="pet" data-pet-view="list" data-pet-presentation="browse" hidden>
+    <section class="panel seer-lookup-panel">
+        <div class="panel-header">
+            <div>
+                <div class="seer-lookup-title-row">
+                    <h2 id="seer-lookup-title" class="panel-title">精靈圖鑑</h2>
+                    <div id="pet-view-switch" role="group" aria-label="圖鑑顯示方式">
+                        <button type="button" data-layout="grid">縮圖</button>
+                        <button type="button" data-layout="list">清單</button>
+                    </div>
+                    <label class="seer-edition-progress-filter" title="依管理後台設定的台服最新精靈與皮膚編號篩選，並保留精靈 #5000">
+                        <input id="seer-edition-progress-only" type="checkbox" role="switch" aria-label="只顯示台服進度，保留精靈 #5000">
+                        <span class="seer-edition-progress-filter-copy">
+                            <span>僅顯示至最新台服進度</span>
+                            <small>部分合作項目無法完全排除</small>
+                        </span>
+                    </label>
+                </div>
+                <p id="seer-lookup-description" class="panel-description">輸入精靈 ID 或中文名稱即可查找結果。</p>
+            </div>
+        </div>
+        <div id="seer-skin-search-tabs" class="seer-skin-search-tabs" role="tablist" aria-label="皮膚查詢方式" hidden>
+            <button class="seer-skin-search-tab is-active" type="button" role="tab" aria-selected="true"
+                data-skin-search-mode="skin">搜尋皮膚</button>
+            <button class="seer-skin-search-tab" type="button" role="tab" aria-selected="false"
+                data-skin-search-mode="pet">綁定精靈查詢</button>
+            <button class="seer-skin-search-tab" type="button" role="tab" aria-selected="false"
+                data-skin-search-mode="category">種類查詢</button>
+        </div>
+        <div id="seer-pet-search-toolbar">
+        <section id="seer-pet-type-filter" class="seer-pet-type-filter" aria-label="依屬性篩選精靈" hidden>
+            <div class="seer-pet-attribute-control">
+            <button id="seer-pet-type-open-modal" class="secondary-button compact-button seer-pet-filter-button"
+                type="button" aria-haspopup="dialog" aria-label="選擇精靈屬性">
+                <img id="seer-pet-type-current-icon" class="seer-pet-type-current-icon" alt="" hidden>
+                <span id="seer-pet-type-current-name">全部屬性</span><span aria-hidden="true">▾</span>
+            </button>
+            <button id="seer-pet-clear-type" type="button" aria-label="清除屬性篩選" title="清除屬性篩選" hidden>×</button>
+            </div>
+        </section>
+        <form id="seer-lookup-form" class="seer-lookup-form">
+            <label id="seer-lookup-input-label" class="field-label" for="seer-lookup-id">精靈 ID／名稱</label>
+            <input id="seer-lookup-id" type="search" autocomplete="off" placeholder="名稱或編號（部分精靈支援別名搜尋）" required>
+            <div id="seer-skin-category-filter" class="seer-skin-category-filter" aria-label="依皮膚種類篩選" hidden>
+                <div id="seer-skin-category-options" class="seer-skin-category-options"></div>
+            </div>
+        </form>
+        </div>
+        <div id="seer-lookup-results-toolbar">
+            <p id="seer-lookup-message" class="vote-message" aria-live="polite"></p>
+            <div id="seer-pet-results-controls" hidden>
+                <label id="seer-pet-sort-label" for="seer-pet-sort"><span class="seer-pet-sort-caption">排序</span>
+                    <select id="seer-pet-sort"><option value="id-desc">編號新 → 舊</option><option value="id-asc">編號舊 → 新</option><option value="name">名稱排序</option></select>
+                </label>
+            </div>
+        </div>
+        <div id="seer-lookup-results" class="seer-lookup-results" aria-label="精靈搜尋結果" hidden></div>
+        <div id="seer-lookup-preview" class="seer-pet-preview" hidden>
+            <img id="seer-lookup-avatar" alt="精靈頭像" loading="lazy">
+            <div class="seer-pet-preview-content">
+                <span class="seer-preview-label">查詢結果</span>
+                <strong id="seer-lookup-name">-</strong>
+                <div class="seer-pet-meta">
+                    <span id="seer-lookup-id-result">#-</span>
+                    <span id="seer-lookup-related-pet" hidden></span>
+                    <span class="seer-pet-type"><img id="seer-lookup-type-icon" class="seer-pet-type-icon"
+                            alt="" aria-hidden="true"><span id="seer-lookup-type-name">-</span></span>
+                    <div id="seer-pet-preview-forms" role="group" aria-label="出戰型態" hidden>
+                        <button type="button" class="seer-pet-stat-tab" data-pet-form="3311" aria-pressed="false">原型態</button>
+                        <button type="button" class="seer-pet-stat-tab" data-pet-form="13311" aria-label="SP 型態" aria-pressed="false">SP</button>
+                    </div>
+                    <span id="seer-pet-preview-form-status" role="status"></span>
+                </div>
+                <img id="seer-lookup-skin-category-icon" class="seer-lookup-skin-category-icon" alt="皮膚種類"
+                    hidden>
+                <div class="seer-lookup-preview-actions">
+                    <button id="seer-pet-info-toggle"
+                        class="secondary-button compact-button seer-pet-info-toggle" type="button"
+                        aria-haspopup="dialog" hidden>精靈資訊</button>
+                    <button id="seer-lookup-pet-skins"
+                        class="secondary-button compact-button seer-lookup-more-info" type="button"
+                        hidden>關聯皮膚</button>
+                    <button id="seer-pet-browse-latest" class="secondary-button compact-button" type="button"
+                        hidden>瀏覽最新精靈</button>
+                    <button id="seer-lookup-skin-more-info"
+                        class="secondary-button compact-button seer-lookup-more-info" type="button"
+                        hidden>前往百科</button>
+                </div>
+            </div>
+        </div>
+    </section>
+    <aside id="seer-lookup-illustration" class="panel seer-lookup-illustration" aria-label="立繪預覽">
+        <button id="seer-pet-back-to-results" type="button" hidden>‹ 返回清單</button>
+        <div class="seer-lookup-illustration-header">
+            <div>
+                <h3 id="seer-lookup-illustration-title" class="seer-lookup-illustration-title">立繪預覽</h3>
+                <p id="seer-lookup-illustration-description" class="seer-lookup-illustration-description">
+                    先搜尋並選擇精靈，即可在此查看立繪。</p>
+            </div>
+            <img id="seer-lookup-illustration-category-icon" class="seer-lookup-illustration-category-icon"
+                alt="皮膚種類" hidden>
+        </div>
+        <div class="seer-lookup-illustration-stage">
+            <img id="seer-lookup-illustration-image" alt="精靈立繪" decoding="async" hidden>
+            <div class="seer-art-status" role="status" hidden>
+                <span>立繪載入中</span>
+                <b class="seer-art-percent" aria-hidden="true"></b>
+                <progress max="100" value="0" aria-label="立繪載入預估進度"></progress>
+            </div>
+            <p class="seer-pet-illustration-empty">從清單選擇精靈<br><span>查看立繪與完整精靈資訊</span></p>
+        </div>
+    </aside>
+</div>
+    <div id="seer-external-link-modal" class="admin-confirm-modal" role="presentation" hidden>
+        <section class="admin-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="seer-external-link-title"
+            aria-describedby="seer-external-link-description">
+            <button type="button" id="seer-external-link-close" aria-label="關閉站外連結提示">×</button>
+            <h2 id="seer-external-link-title">即將前往站外連結</h2>
+            <p id="seer-external-link-description">請留意外部網站內容與個資安全。</p>
+            <div class="admin-confirm-actions">
+                <button id="seer-external-link-cancel" class="secondary-button" type="button">取消</button>
+                <a id="seer-external-link-open" class="primary-button compact-button" target="_blank"
+                    rel="noopener noreferrer">繼續</a>
+            </div>
+        </section>
+    </div>
+
+    <div id="seer-pet-info-modal" class="admin-confirm-modal seer-pet-info-modal" role="presentation" hidden>
+        <section class="admin-confirm-dialog seer-pet-info-dialog" role="dialog" aria-modal="true"
+            aria-labelledby="seer-pet-info-title">
+            <header class="seer-pet-info-modal-header">
+                <div class="seer-pet-info-identity">
+                    <img id="seer-pet-info-avatar" class="seer-pet-info-avatar" alt="" hidden>
+                    <div class="seer-pet-info-identity-copy">
+                        <h2 id="seer-pet-info-title">精靈資訊</h2>
+                        <div id="seer-pet-info-meta" class="seer-pet-info-meta"></div>
+                    </div>
+                </div>
+                <div class="seer-pet-info-header-actions">
+                    <button id="seer-pet-info-form" class="secondary-button compact-button seer-pet-info-wiki-button"
+                        type="button" hidden>切換型態</button>
+                    <button id="seer-pet-info-skins" class="secondary-button compact-button seer-pet-info-wiki-button"
+                        type="button">關聯皮膚</button>
+                    <a id="seer-pet-info-training" class="secondary-button compact-button seer-pet-info-wiki-button"
+                        hidden>模擬培養</a>
+                    <button id="seer-lookup-more-info" class="secondary-button compact-button seer-pet-info-wiki-button"
+                        type="button">前往百科</button>
+                    <button id="seer-pet-info-close" class="seer-pet-info-close" type="button"
+                        aria-label="關閉精靈資訊">×</button>
+                </div>
+            </header>
+            <div class="pet-detail-body">
+                <div class="pet-detail-art">
+                    <img id="pet-detail-image" alt="精靈立繪" hidden>
+                    <span id="pet-art-status" role="status"></span>
+                    <div class="pet-art-controls">
+                        <button type="button" aria-label="上一款皮膚" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+                        <span aria-live="polite" aria-atomic="true">
+                            <img class="pet-art-category" alt="" hidden>
+                            <span class="pet-art-name">原始立繪</span>
+                        </span>
+                        <button type="button" aria-label="下一款皮膚" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+                    </div>
+                </div>
+                <div id="seer-pet-info" class="seer-pet-info" aria-live="polite"></div>
+            </div>
+            <div class="seer-pet-info-modal-actions">
+                <button id="seer-pet-info-retry" class="secondary-button compact-button" type="button"
+                    hidden>重試載入</button>
+            </div>
+        </section>
+    </div>
+
+    <div id="seer-related-skins-modal" class="admin-confirm-modal seer-related-skins-modal" role="presentation" hidden>
+        <section class="admin-confirm-dialog seer-related-skins-dialog" role="dialog" aria-modal="true"
+            aria-labelledby="seer-related-skins-title" aria-describedby="seer-related-skins-message">
+            <header class="seer-related-skins-header">
+                <div>
+                    <h2 id="seer-related-skins-title">關聯皮膚</h2>
+                    <p id="seer-related-skins-message" class="seer-pet-info-message" aria-live="polite">正在載入皮膚…</p>
+                </div>
+                <button id="seer-related-skins-close" class="seer-pet-info-close" type="button"
+                    aria-label="關閉關聯皮膚">×</button>
+            </header>
+            <div id="seer-related-skins-results" class="seer-related-skins-results" aria-label="關聯皮膚搜尋結果"></div>
+        </section>
+    </div>
+</template>
+    <nav class="scroll-actions" aria-label="頁面快捷操作" inert>
+        <a href="./download.html" aria-label="App 下載">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <rect x="5" y="2" width="14" height="20" rx="3"/>
+                <path d="M11 18h2M12 6v8m-3-3 3 3 3-3"/>
+            </svg>
+            <span>App 下載</span>
+        </a>
+        <button type="button" aria-label="回到頂端">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 4h14M12 20V8m-6 6 6-6 6 6"/>
+            </svg>
+            <span>回到頂端</span>
+        </button>
+    </nav>
+
+    <footer class="site-footer">
+        <a class="footer-brand" href="./"><img src="./assets/site/site-icon.png?v=20261104" width="26" height="26" alt="">賽爾號資訊站</a>
+        <span class="footer-host">Hosted on GitHub Pages</span>
+        <nav aria-label="頁尾導覽">
+            <a href="./download.html">App 下載</a>
+            <a href="./about.html">關於本站</a>
+            <a class="site-privacy-link" href="./privacy.html">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v5c0 5 3 8 8 11 5-3 8-6 8-11V6zM9 12l2 2 4-4"/></svg>隱私權政策
+            </a>
+        </nav>
+    </footer>
+
+    <script type="module" src="./js/main.js?v=20261223_peak"></script>
+    <dialog id="lookup-explanation" class="lookup-explanation" aria-labelledby="lookup-explanation-title">
+        <h2 id="lookup-explanation-title">查詢原理</h2>
+        <p>選擇台服或陸服後，由伺服器上的測試帳號向對應遊戲伺服器查詢玩家資料。台服需要驗證碼時，由查詢者填寫。</p>
+        <p>僅顯示在線狀態、巔峰統計及出戰與待戰精靈的名稱與編號，不提供配招或配置，也不保存查詢歷史。</p>
+        <p>陸服玩家與票選查詢會排隊處理，跨區連線可能較慢；每週三台灣時間 23:45～23:59 暫停陸服玩家查詢，週四 00:00 恢復。</p>
+        <p>資料以遊戲伺服器回傳為準。連線狀態僅表示查詢帳號目前有沒有建立遊戲連線，無法據此判定官方是否開服。</p>
+        <button id="close-lookup-explanation" type="button">知道了</button>
+    </dialog>
+    <!-- 玩家查詢中的米米號是訪客自行指定的查詢目標；不用此功能的訪客無須輸入，且這不是註冊或帳號綁定。 -->
+    <dialog id="player-lookup-dialog" class="player-lookup-dialog" aria-label="玩家資料查詢">
+        <div class="player-lookup-dialog-bar">
+            <h2>玩家資料查詢</h2>
+            <button id="open-lookup-explanation" type="button">查詢原理 ⓘ</button>
+            <button id="close-player-lookup" type="button" aria-label="關閉玩家查詢">×</button>
+        </div>
+        <div class="player-lookup-content">
+<section class="player-lookup-card">
+
+            <div class="player-query">
+            <div class="player-search-toolbar">
+            <form id="player-lookup-form" class="player-lookup-form">
+                <label class="field-label" for="player-lookup-mimi-id">米米號</label>
+                <div class="player-lookup-input-row">
+                    <input id="player-lookup-mimi-id" name="mimi_id" type="text" placeholder="例如：20000001" inputmode="numeric" pattern="[0-9]+"
+                        autocomplete="off" required aria-describedby="player-lookup-mimi-id-help">
+                    <select id="player-lookup-region" name="region" aria-label="查詢區服"><option value="tw">台服</option><option value="cn">陸服</option></select>
+                    <button id="lookup-submit" class="primary-button compact-button" type="submit">查詢</button>
+                </div>
+                <small id="player-lookup-mimi-id-help">請輸入半形數字米米號。</small>
+                <p id="player-region-note" class="player-region-note" hidden></p>
+            </form>
+            <aside class="player-service-status" aria-label="服務狀態">
+                <div class="service-indicator"><span class="service-label">查詢服務</span><strong id="api-health" aria-describedby="player-service-help" data-state="pending">檢查中</strong><small id="player-service-help">查詢服務正常時可送出查詢</small></div>
+                <div class="service-indicator"><span id="player-game-label" class="service-label">台服連線</span><strong id="game-health" aria-describedby="player-game-help" data-state="pending">未知</strong><small id="player-game-help">連線狀態不代表官方開服狀態</small></div>
+            </aside>
+            </div>
+
+            <section id="captcha-panel" class="player-lookup-message captcha-panel" hidden
+                aria-labelledby="captcha-title">
+                <h2 id="captcha-title">需要驗證</h2>
+                <p id="captcha-description">請完成驗證後重新送出查詢。</p>
+                <img id="captcha-image" class="captcha-image" alt="驗證碼圖片" hidden>
+                <label for="captcha-answer">驗證答案</label>
+                <div class="player-lookup-input-row">
+                    <input id="captcha-answer" type="text" autocomplete="off">
+                    <button id="captcha-submit" type="button">送出驗證</button>
+                </div>
+            </section>
+
+            <p id="player-lookup-status" class="player-lookup-message" role="status" aria-live="polite"></p>
+            </div>
+
+            <section id="player-result" class="player-result" aria-live="polite" hidden>
+                <header class="player-result-heading">
+                    <div class="player-identity">
+                        <div class="player-identity-title"><h2 id="player-nickname">-</h2><span id="player-result-region" class="player-region-badge">台服</span><span id="player-online" class="player-online-badge">-</span></div>
+                        <div class="player-identity-meta"><span id="player-user-id" class="player-result-id">-</span><span id="player-server">-</span></div>
+                        <p id="player-last-login" hidden></p>
+                    </div>
+                </header>
+                <div class="player-peak-modes">
+                    <section class="player-peak-mode" aria-labelledby="sport-title">
+                        <h3 id="sport-title">巔峰競技</h3>
+                        <p>當前賽季：<span id="sport-current-rank">-</span></p>
+                        <p>歷史最高：<span id="sport-highest-rank">-</span></p>
+                        <p>本季勝率：<span id="win-rate">-</span></p>
+                    </section>
+                    <section class="player-peak-mode" aria-labelledby="wild-title">
+                        <h3 id="wild-title">巔峰狂野</h3>
+                        <p>當前賽季：<span id="wild-current-rank">-</span></p>
+                        <p>歷史最高：<span id="wild-highest-rank">-</span></p>
+                        <p>本季勝率：<span id="wild-win-rate">-</span></p>
+                    </section>
+                    <section id="expert-mode" class="player-peak-mode player-expert-mode" aria-labelledby="expert-title" hidden>
+                        <h3 id="expert-title">巔峰專家</h3>
+                        <p>當前賽季：<span id="expert-current-rank">-</span></p>
+                        <p>歷史最高：<span id="expert-highest-rank">-</span></p>
+                        <p>本季勝率：<span id="expert-win-rate">-</span></p>
+                    </section>
+                </div>
+                <div class="player-bags">
+                <section class="player-bag" aria-labelledby="primary-bag-title">
+                    <h3 id="primary-bag-title">出戰</h3><div id="primary-pet">-</div>
+                </section>
+                <section class="player-bag" aria-labelledby="secondary-bag-title">
+                    <h3 id="secondary-bag-title">待戰</h3><div id="secondary-pet">-</div>
+                </section>
+                </div>
+            </section>
+        </section>
+</div>
+    </dialog>
+    <link rel="stylesheet" href="./css/player-lookup.css">
+    <link rel="stylesheet" href="./css/player-lookup-dialog.css">
+    <script type="module" src="./js/player-lookup-dialog.js?v=20261212_lazy"></script>
+
+</body>
+</html>

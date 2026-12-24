@@ -1,4 +1,4 @@
-body[data-page]:is([data-page="favorites"], [data-page="builds"],[data-page="plaza"], [data-page="competitive"], [data-page="types"], [data-page="training"], [data-page="damage"], [data-page="changelog"], [data-page="result"], [data-page="download"], [data-page="privacy"], [data-page="about"], :has(#encyclopedia-sub-tabs:not([hidden]))) {
+body[data-page]:is([data-page="favorites"], [data-page="builds"],[data-page="plaza"], [data-page="competitive"], [data-page="peak"], [data-page="types"], [data-page="training"], [data-page="damage"], [data-page="changelog"], [data-page="result"], [data-page="download"], [data-page="privacy"], [data-page="about"], :has(#encyclopedia-sub-tabs:not([hidden]))) {
     background: linear-gradient(#102b50a8, #24507933 100px, var(--night-page, #f5f8fb) 325px),
         url("../assets/site/background-scene-1634.png") center top / 100% 330px no-repeat,
         var(--night-page, #f5f8fb);
@@ -444,7 +444,7 @@ body[data-page]:not([data-page="home"]) {
 /* Floating pickers and dialogs keep their own theme. */
 @scope (main.container > .panel) to (dialog, [role="dialog"], [role="listbox"], .site-picker-options) {
     :scope:is(#plaza-section, #builds-section, #favorites-section, #seer-lookup-section, #seal-encyclopedia-section, #suit-encyclopedia-section,
-        #abnormal-encyclopedia-section, #type-chart-section, #competitive-pool-section,
+        #abnormal-encyclopedia-section, #type-chart-section, #competitive-pool-section, #peak-section,
         #training-section, #damage-calculator-section, #about-section, #search-page, #effect-lookup-section) {
         color-scheme: var(--site-scheme, light);
         accent-color: #007b8d;
@@ -913,4 +913,37 @@ body[data-page] .primary-main-tabs > #admin-tools > summary {
         &:hover { background: #bf253b; color: white; }
         &:focus-visible { outline: 2px solid #bf253b; }
     }
+}
+
+.peak-summary {
+    grid-column: 1 / -1;
+    padding: 12px;
+    border-radius: 12px;
+    color: var(--night-ink, #19364f);
+    background: var(--night-page, #f5f8fb);
+    font-size: 14px;
+    line-height: 1.7;
+    summary { cursor: pointer; font-weight: 700; }
+    a { display: block; color: var(--night-accent, #006777); }
+}
+
+.peak-insights {
+    color: var(--night-ink, #19364f);
+    font-size: 14px;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+    margin: 12px 0;
+    strong, div > b { display: block; margin-top: 12px; }
+    p { margin: 3px 0; font-size: inherit; }
+    small { color: var(--night-secondary, #38546c); display: block; }
+    svg { width: 100%; height: 88px; background: var(--night-page, #f5f8fb); stroke: var(--night-accent, #007785); stroke-width: 2; stroke-linecap: round; fill: none; }
+    .peak-grid {
+        display: grid;
+        grid-template-columns: 1.35fr 1fr 1fr 1.2fr 1fr;
+        text-align: right;
+        margin: 6px 0;
+        > * { margin: 0; padding: 5px 1px; overflow-wrap: anywhere; border-bottom: 1px solid var(--night-edge, #dce7ee); }
+        > :nth-child(5n+1) { text-align: left; }
+    }
+    @media(max-width: 480px) { font-size: 12px; }
 }
