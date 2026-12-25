@@ -1,3 +1,4 @@
+import { note, reused } from './sync-summary.mjs';
 import { pathToFileURL } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { decodeMintmarkList, MINTMARK_CATEGORIES } from '../js/data/mintmark-snapshot-format.js';
@@ -33,7 +34,10 @@ export async function preparePublishedMintmarks({
     const existingIds = necessaryIds.size ? await readPublishedIds() : new Set();
     const needsWeeklyRefresh = expectedNewIds.some(id => !existingIds.has(id));
     const ordinaryRefresh = !published || refreshRequested || new Date(published.fetchedAt) < latestMintmarkRefresh(now);
-    if (!ordinaryRefresh && !needsWeeklyRefresh) return existingIds;
+    if (!ordinaryRefresh && !needsWeeklyRefresh) {
+        note('刻印使用排程內已發布版本 ' + published.fetchedAt);
+        return existingIds;
+    }
     let refreshedIds;
     try {
         await refresh({ directory, ...(needsWeeklyRefresh && weeklySourceCommit ? {
@@ -49,9 +53,11 @@ export async function preparePublishedMintmarks({
         } } : {}) });
     } catch (error) {
         if (!published || !necessaryIds.size) throw error;
+        reused('刻印 ' + error.message);
         log.warn('Keeping verified mintmark generation: ' + error.message);
         return existingIds;
     }
+    note('刻印已更新');
     return refreshedIds ?? new Set();
 }
 

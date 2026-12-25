@@ -1,3 +1,5 @@
+import { note, reused } from './sync-summary.mjs';
+import { readJson } from './sync-request.mjs';
 import { readFile, writeFile, rename } from "node:fs/promises";
 import { readShardIndex, readAllShards } from "./prepare-pet-catalog.mjs";
 import { validateGems } from "../js/data/training-snapshot.js";
@@ -5,9 +7,7 @@ import { validateGems } from "../js/data/training-snapshot.js";
 const output = new URL("../data/training-gems.json", import.meta.url);
 const {sourceCommit} = JSON.parse(await readFile(new URL("pet-catalog.json", output)));
 async function read(url) {
-    const response = await fetch(url, {signal:AbortSignal.timeout(20000)});
-    if (!response.ok) throw Error("Gem HTTP " + response.status);
-    return response.json();
+    return readJson(url);
 }
 async function resource(kind) {
     const base = "https://raw.githubusercontent.com/SeerAPI/api-data/" + sourceCommit + "/data/v1/sharded_data/" + kind + "/";
@@ -40,6 +40,7 @@ if (previous?.sourceCommit !== sourceCommit) {
         if (previous?.gems.some(row => !ids.has(row.id))) throw Error("Unexpected gem loss");
     } catch (error) {
         if (!previous) throw error;
+        reused('gems ' + error.message);
         console.warn("Keeping verified gems", error.message);
         data = previous;
     }
@@ -49,4 +50,7 @@ if (previous?.sourceCommit !== sourceCommit) {
         await rename(temp,output);
     }
     console.log("Training gems", data.counts);
+    note('使用版本 ' + data.sourceCommit);
+} else {
+    note('已有相同版本 ' + sourceCommit);
 }

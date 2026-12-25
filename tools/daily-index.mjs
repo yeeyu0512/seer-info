@@ -1,12 +1,12 @@
+import { note, reused } from './sync-summary.mjs';
+import { readJson } from './sync-request.mjs';
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { mapWithConcurrency } from "../js/shared/concurrency.js";
 
 const size = 200;
 
 async function getJson(url) {
-    const response = await fetch(url, { signal: AbortSignal.timeout(60000) });
-    if (!response.ok) throw new Error(`Catalog data: HTTP ${response.status}`);
-    return response.json();
+    return readJson(url);
 }
 
 export async function readCatalog(resource, read) {
@@ -43,12 +43,14 @@ export async function prepareDailyIndex({ published, valid, buildIndex, daily = 
             index = await buildIndex(read, now);
         } catch (error) {
             if (!index) throw error;
+            reused(error.message);
             console.warn(`Reusing previous index: ${error.message}`);
         }
     }
     const temp = new URL(path.href + ".tmp");
     await writeFile(temp, JSON.stringify(index) + "\n");
     await rename(temp, path);
+    note(index.count + ' 筆，更新時間 ' + new Date(index.updatedAt).toISOString());
     console.log(`${path.pathname}: ${index.count} updated ${new Date(index.updatedAt).toISOString()}`);
     return index;
 }

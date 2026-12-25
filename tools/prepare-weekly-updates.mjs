@@ -1,3 +1,5 @@
+import { note, reused } from './sync-summary.mjs';
+import { readJson } from './sync-request.mjs';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { readShardIndex } from './prepare-pet-catalog.mjs';
@@ -9,9 +11,7 @@ const resources = { pets: 'pet', skins: 'pet_skin', skills: 'skill', mintmarks: 
 const published = 'https://seerinfo.app/data/weekly-updates.json';
 
 async function getJson(url) {
-    const response = await fetch(url, { signal: AbortSignal.timeout(12000), headers: { Accept: 'application/json' } });
-    if (!response.ok) throw Error('Weekly catalog source returned HTTP ' + response.status);
-    return response.json();
+    return readJson(url);
 }
 
 export async function buildWeeklyUpdates(snapshot, { now = new Date(), read = getJson } = {}) {
@@ -94,6 +94,7 @@ export async function prepareWeeklyReport(snapshot, {
     try {
         report = await buildWeeklyUpdates(snapshot, { now, read });
     } catch (error) {
+        reused('每週更新 ' + error.message);
         log.warn('Weekly refresh deferred: ' + error.message);
     }
     // Pick a whole verified batch. Never mix categories across revisions or publish a partial refresh.
@@ -115,6 +116,8 @@ export async function prepareWeeklyReport(snapshot, {
         selected = candidates.find(candidate => candidate.mintmarks.every(id => ids.has(id)));
         if (selected !== candidates[0]) log.warn('Weekly batch deferred until published mintmark lists include its visible new entries.');
     }
+    if (selected !== report && report) reused('每週更新保留其他完整批次');
+    note('每週資料 ' + (selected?.sourceCommit ?? '無可用批次'));
     return selected ?? { schema: 3, unavailable: true };
 }
 

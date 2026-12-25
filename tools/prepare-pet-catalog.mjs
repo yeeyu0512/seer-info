@@ -1,9 +1,11 @@
+import { note, reused } from './sync-summary.mjs';
+import { readJson } from './sync-request.mjs';
 import { readFile, writeFile, rename } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { mapWithConcurrency } from '../js/shared/concurrency.js';
 import { validatePetCatalogSnapshot } from '../js/data/pet-catalog-snapshot.js';
 
-const sourceRepo = 'https://api.github.com/repos/SeerAPI/api-data/commits/main';
+const sourceRepo = 'https://api.github.com/repos/SeerAPI/api-data/commits?sha=main&per_page=1';
 const rawRoot = 'https://raw.githubusercontent.com/SeerAPI/api-data/';
 const liveUrl = 'https://seerinfo.app/data/pet-catalog.json';
 const destination = new URL('../data/pet-catalog.json', import.meta.url);
@@ -11,9 +13,7 @@ const hashPattern = /^[a-f0-9]{7,64}$/i;
 const commitPattern = /^[a-f0-9]{40}$/i;
 
 async function fetchJson(url) {
-    const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(25000) });
-    if (!response.ok) throw new Error(`精靈目錄來源 HTTP ${response.status}`);
-    return response.json();
+    return readJson(url);
 }
 
 export function readShardIndex(index, { allowZero = false, maxIds = 20000 } = {}) {
@@ -47,11 +47,13 @@ export async function readAllShards(base, index, getJson) {
     return groups.flat();
 }
 
-export async function buildPetCatalogSnapshot({ getJson = fetchJson, previous }) {
-    const revision = await getJson(sourceRepo);
+export async function buildPetCatalogSnapshot({ getJson = fetchJson, previous, onRevision = () => {} }) {
+    const revisions = await getJson(sourceRepo);
+    const revision = Array.isArray(revisions) && revisions.length === 1 ? revisions[0] : null;
     const sourceCommit = revision?.sha;
     const sourceUpdatedAt = revision?.commit?.committer?.date;
     if (!commitPattern.test(sourceCommit || '') || !Number.isFinite(Date.parse(sourceUpdatedAt))) throw new Error('Invalid SeerAPI source revision');
+    onRevision(sourceCommit, sourceUpdatedAt);
     if (previous?.schema === 2 && (previous.sourceCommit === sourceCommit
         || Date.parse(previous.sourceUpdatedAt) > Date.parse(sourceUpdatedAt))) return previous;
     const base = `${rawRoot}${sourceCommit}/data/v1/sharded_data/`;
@@ -97,11 +99,19 @@ export async function preparePetCatalog({ getJson = fetchJson, path = destinatio
     ]);
     const previous = live && (!bundled || (live.schema >= bundled.schema
         && Date.parse(live.sourceUpdatedAt) >= Date.parse(bundled.sourceUpdatedAt))) ? live : bundled;
-    let snapshot;
+    let snapshot, upstream;
     try {
-        snapshot = await buildPetCatalogSnapshot({ getJson, previous });
+        snapshot = await buildPetCatalogSnapshot({ getJson, previous, onRevision(sha, date) {
+            upstream = sha;
+            note('上游最新版本 ' + sha + ' (' + date + ')');
+            if (previous?.schema === 2 && previous.sourceCommit !== sha && Date.parse(previous.sourceUpdatedAt) > Date.parse(date)) {
+                reused('上游版本較舊，已阻止版本倒退');
+            }
+        } });
     } catch (error) {
+        if (!upstream) note('上游最新版本無法確認');
         if (!previous) throw error;
+        reused('精靈目錄更新失敗 ' + error.message);
         log.warn(`精靈目錄更新失敗，沿用完整版本 ${previous.sourceCommit.slice(0, 7)}：${error.message}`);
         snapshot = previous;
     }
@@ -109,6 +119,8 @@ export async function preparePetCatalog({ getJson = fetchJson, path = destinatio
     // Atomic replace only after the next complete or last known good snapshot was validated.
     await writeFile(temp, JSON.stringify(snapshot) + '\n');
     await rename(temp, output);
+    note('實際採用版本 ' + snapshot.sourceCommit + '，來源更新時間 ' + snapshot.sourceUpdatedAt);
+    note('精靈 ' + snapshot.petCount + '，皮膚 ' + (snapshot.skinCount ?? 0));
     log.info(`精靈目錄：${snapshot.petCount} 隻、${snapshot.skinCount ?? 0} 款皮膚，來源 ${snapshot.sourceCommit.slice(0, 7)}。`);
     return snapshot;
 }

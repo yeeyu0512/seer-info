@@ -1,3 +1,5 @@
+import { note, reused } from './sync-summary.mjs';
+import { readJson } from './sync-request.mjs';
 import { readFile, writeFile, rename } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { readShardIndex, readAllShards } from "./prepare-pet-catalog.mjs";
@@ -8,9 +10,7 @@ const published = new URL("https://seerinfo.app/data/");
 const validators = {equipment:validateEquipment, suits:validateSuits};
 const file = (base, kind) => new URL("training-" + kind + ".json", base);
 async function getJson(url) {
-    const response = await fetch(url, { signal:AbortSignal.timeout(20000) });
-    if (!response.ok) throw Error("Equipment HTTP " + response.status);
-    return response.json();
+    return readJson(url);
 }
 
 const hashPattern = /^[a-f0-9]{7,64}$/i;
@@ -113,6 +113,7 @@ export async function prepareEquipment(sourceCommit, directory = destination, re
             }
         } catch (error) {
             if (!previous) throw error;
+            reused('training snapshots ' + error.message);
             console.warn("Keeping verified training snapshots", error.message);
             if (!live) return local;
             data = live;
@@ -131,5 +132,6 @@ export async function prepareEquipment(sourceCommit, directory = destination, re
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const {sourceCommit} = JSON.parse(await readFile(new URL("../data/pet-catalog.json", import.meta.url)));
     const {equipment,suits} = await prepareEquipment(sourceCommit);
+    note('裝備 ' + equipment.sourceCommit + '，套裝 ' + suits.sourceCommit);
     console.log("Training resources", equipment.counts, suits.counts, equipment.titleHash, equipment.equipHash, suits.suitHash);
 }
