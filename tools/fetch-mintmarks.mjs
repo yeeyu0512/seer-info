@@ -1,3 +1,4 @@
+import { readJson } from './sync-request.mjs';
 import { pathToFileURL } from 'node:url';
 import { fetchMintmarkCatalog, fetchMintmarkSeries, isExclusiveMintmark } from '../js/data/mintmark-catalog.js';
 import { buildMintmarkFiles, LOCAL_MINTMARKS, readMintmarkFiles, writeMintmarkFiles } from './mintmark-files.mjs';
@@ -62,9 +63,7 @@ function prepareMintmarkSnapshot(records, series, fetchedAt) {
 
 export async function refreshMintmarkFiles({ directory = LOCAL_MINTMARKS, verifyBundle, fallbackSourceCommit,
     log = console, fetchJson = async url => {
-        const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
-        if (!response.ok) throw new Error(`SeerAPI HTTP ${response.status}`);
-        return response.json();
+        return readJson(url);
     } } = {}) {
     let snapshot;
     try {

@@ -1,3 +1,4 @@
+import { createReader } from '../tools/sync-request.mjs';
 import assert from 'node:assert/strict';
 import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -38,7 +39,7 @@ const shardIndex = (rows, hash) => {
         shards: { '0000': { path: 'id/shards/0000.json', count: ids.length } } };
 };
 const source = (records = pets) => async url => {
-    if (url.endsWith('/commits/main')) return { sha: newer, commit: { committer: { date: newDate } } };
+    if (url.endsWith('/commits?sha=main&per_page=1')) return [{ sha: newer, commit: { committer: { date: newDate } } }];
     assert(url.includes('/' + newer + '/'), 'each data file is fetched by the same immutable Git revision');
     const resource = url.match(/sharded_data\/([^/]+)\//)[1];
     const fixtures = { pet: [pets, '22222222'], element_type_combination: [types, '33333333'],
@@ -179,4 +180,71 @@ test('the actual skin browse controller shows the whole list without live API pa
     assert.equal(results.hidden, false);
     assert.equal(rendered.length, snapshot.skinCount);
     assert.equal(status.textContent, `共 ${snapshot.skinCount} 款皮膚`);
+});
+
+const quiet = { log() {}, wait: async () => {} };
+const pinned = 'https://raw.githubusercontent.com/SeerAPI/api-data/' + newer + '/data/v1/sharded_data/pet/id-index.json';
+
+test('revision requires a single valid commit and cannot roll back a complete snapshot', async () => {
+    const previous = await buildPetCatalogSnapshot({ getJson: source() });
+    for (const invalid of [[], { sha: newer }, [{ sha: newer }], [{ sha: 'main', commit: { committer: { date: newDate } } }]]) {
+        await assert.rejects(buildPetCatalogSnapshot({ getJson: async () => invalid }), /source revision/);
+    }
+    const getJson = async () => [{ sha: older, commit: { committer: { date: oldDate } } }];
+    assert.equal(await buildPetCatalogSnapshot({ previous, getJson }), previous);
+});
+
+test('504 and socket reset recover with backoff respecting Retry-After', async () => {
+    const delays = [];
+    let calls = 0;
+    const read = createReader({ ...quiet, wait: async ms => delays.push(ms), request: async () => {
+        if (++calls === 1) return new Response(null, { status: 504, headers: { 'Retry-After': '3' } });
+        if (calls === 2) throw Object.assign(Error(), { code: 'ECONNRESET' });
+        return Response.json([1]);
+    } });
+    assert.deepEqual(await read(pinned), [1]);
+    assert.equal(delays[0], 3000);
+    assert.ok(delays[1] >= 2000 && delays[1] < 2500);
+});
+
+test('permanent errors and malformed JSON never retry or switch sources', async () => {
+    for (const status of [200, 403, 404]) {
+        let calls = 0;
+        const read = createReader({ ...quiet, request: async () => {
+            calls++;
+            return new Response('broken', { status });
+        } });
+        await assert.rejects(read(pinned), { status });
+        assert.equal(calls, 1);
+    }
+});
+
+test('persistent raw 504 uses identical Contents ref and path, or restores the whole verified snapshot', async t => {
+    const directory = await mkdtemp(join(tmpdir(), 'seer-retry-'));
+    t.after(() => rm(directory, { recursive: true, force: true }));
+    const path = pathToFileURL(join(directory, 'catalog.json'));
+    for (const mode of ['success', 'unavailable', 'corrupt']) {
+        await writeFile(path, JSON.stringify(sample));
+        let raw = 0, backup = 0;
+        const getJson = createReader({ ...quiet, request: async (url, options) => {
+            if (url === pinned) {
+                raw++;
+                return new Response(null, { status: 504 });
+            }
+            if (url.includes('/contents/')) {
+                backup++;
+                assert.equal(url, 'https://api.github.com/repos/SeerAPI/api-data/contents/data/v1/sharded_data/pet/id-index.json?ref=' + newer);
+                assert.equal(options.headers.Accept, 'application/vnd.github.raw+json');
+                if (mode === 'unavailable') return new Response(null, { status: 504 });
+                if (mode === 'corrupt') return Response.json({});
+                return Response.json(await source()(pinned));
+            }
+            return Response.json(await source()(url));
+        } });
+        const result = await preparePetCatalog({ getJson, path, published: null, log: { info() {}, warn() {} } });
+        assert.equal(raw, 4);
+        assert.equal(backup, mode === 'unavailable' ? 4 : 1);
+        assert.deepEqual(result, mode === 'success' ? await buildPetCatalogSnapshot({ getJson: source() }) : sample);
+        assert.deepEqual(JSON.parse(await readFile(path)), result);
+    }
 });

@@ -1,3 +1,5 @@
+import { note } from './sync-summary.mjs';
+import { readJson } from './sync-request.mjs';
 import { createHash } from "node:crypto";
 import { readdir, unlink, readFile, mkdir, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -94,9 +96,7 @@ export async function prepareEffectLookup(directory = new URL("../data/", import
         if (process.argv.includes("--offline")) {
             return JSON.parse(await readFile("tmp/reverse-" + sourceCommit + "/" + url.slice(root.length)));
         }
-        const response = await fetch(url, { signal: AbortSignal.timeout(60000) });
-        if (!response.ok) throw new Error("Catalog HTTP " + response.status);
-        return response.json();
+        return readJson(url);
     }
     async function rows(resource) {
         const base = root + resource + "/";
@@ -153,6 +153,7 @@ export async function prepareEffectLookup(directory = new URL("../data/", import
     for (const name of await readdir(dir)) {
         if (/^(?:\d+|[a-f0-9]{64})\.json$/.test(name) && !files.has(name.slice(0, -5))) await unlink(new URL(name, dir));
     }
+    note(index.count + " skills, " + files.size + " shards");
     console.log(index.count + " skills, " + files.size + " shards, largest " +
         Math.max(...[...files.values()].map(s => Buffer.byteLength(s))) + " bytes");
 }

@@ -1,3 +1,4 @@
+import { readText } from './sync-request.mjs';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile, rename, rm, readdir } from 'node:fs/promises';
 import { MINTMARK_CATEGORIES, decodeMintmarkList, validateMintmarkFull, validateMintmarkManifest } from '../js/data/mintmark-snapshot-format.js';
@@ -105,9 +106,7 @@ export async function writeMintmarkFiles(bundle, directory = LOCAL_MINTMARKS) {
 }
 
 export async function fetchMintmarkText(url) {
-    const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(30000) });
-    if (!response.ok) throw Object.assign(new Error(`刻印來源 HTTP ${response.status}`), { status: response.status });
-    return response.text();
+    return readText(url);
 }
 
 export async function syncPublishedMintmarks({ directory = LOCAL_MINTMARKS, source = PUBLISHED_MINTMARKS, fetchText = fetchMintmarkText, keepNewerThan } = {}) {
