@@ -22,7 +22,7 @@ function snapshotImports() {
         'training/gems', 'training/gem-picker', 'training/mintmark-picker',
         'training/export-data', 'training/export-layout', 'training/export-preview',
         'training/plaza', 'training/plaza-composer',
-        'app/navigation', 'app/pages', 'app/peak', 'data/peak-snapshots', 'app/home', 'app/home-weekly', 'app/effect-lookup', 'lookup/repository',
+        'app/navigation', 'app/pages', 'app/peak', 'app/peak-scatter', 'data/peak-snapshots', 'app/home', 'app/home-weekly', 'app/effect-lookup', 'lookup/repository',
         'seer-lookup', 'lookup/pet-filters', 'shared/pet-search', 'training/pet-search', 'training/pet-picker',
         'data/skill-snapshot', 'data/pet-catalog-snapshot', 'data/weekly-updates', 'shared/weekly-badge'
     ].map(name => {

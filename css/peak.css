@@ -227,3 +227,51 @@ body[data-page="peak"] #peak-section {
         .matrix .matrix-grid>div {padding-inline:1px}
     }
 }
+
+body[data-page="peak"] main.container > #peak-section.panel {
+    .pk-tray:not([hidden]) {
+        display:flex;align-items:center;gap:8px;margin-top:12px;padding:8px 12px;
+        position:sticky;top:76px;z-index:4;overflow-x:auto;
+    }
+    .pk-tray button {flex:none;white-space:nowrap;min-height:38px}
+    .pk-tray .link {margin-left:auto}
+    .pk-tray .suggestion span:nth-child(2) {max-width:10em;text-overflow:ellipsis;overflow:hidden}
+    .rank-tools label:has(select) {width:166px}
+    .rank-tools .site-picker-trigger {flex:1}
+    .distribution .rank-tools {margin:14px 0}
+    #pk-scatter svg {display:block;width:100%;font-size:11px;color:var(--muted);fill:currentColor}
+    #pk-scatter circle {cursor:pointer;fill:var(--accent);fill-opacity:.58;stroke:var(--paper);stroke-width:1}
+    #pk-scatter circle:is(:focus,.active) {fill:#ee9234;fill-opacity:1;stroke:var(--ink);stroke-width:2}
+    #pk-scatter .line {min-height:52px;color:var(--ink);padding:6px 0}
+    #pk-scatter output {font:inherit}
+    #pk-tier + button::before {content:"";width:22px;height:22px;flex:none;background:var(--badge) center/contain no-repeat}
+    #pk-tier:has([value="0"]:checked) + button::before {display:none}
+    @media(max-width:650px) {
+        .pk-tray:not([hidden]) {top:110px;flex-wrap:wrap;gap:4px;padding:6px}
+        .pk-tray .suggestion {flex:1 1 45%;font-size:12px;padding:3px}
+        .pk-tray .suggestion span:nth-child(2) {max-width:6em}
+        .pk-tray .portrait {width:24px;height:24px}
+        .rank-tools label:has(select) {width:100%}
+        .rank-tools input[type=search] {width:100%}
+        #page-buttons button {min-width:32px;min-height:40px}
+        #page-buttons small {width:100%;text-align:center}
+        .toolbar h2 small {display:block;margin:3px 0}
+        .pk-tray:not([hidden]) ~ #pk-view button {scroll-margin-top:250px}
+        .matrix {overflow-x:auto}
+        .matrix .matrix-grid {min-width:calc(64px + var(--cols)*76px)}
+        #pk-tier + button::before {width:16px;height:18px}
+    }
+}
+body[data-page="peak"] .site-picker-options[aria-label="段位"] button:not([data-value="0"])::before {
+    content:"";display:inline-block;vertical-align:middle;margin-right:4px;width:20px;height:20px;background:var(--badge) center/contain no-repeat;
+}
+#pk-tier:has([value="1"]:checked) + button,
+body[data-page="peak"] .site-picker-options[aria-label="段位"] [data-value="1"] {--badge:url("../assets/icons/peak-level/學徒.png")}
+#pk-tier:has([value="2"]:checked) + button,
+body[data-page="peak"] .site-picker-options[aria-label="段位"] [data-value="2"] {--badge:url("../assets/icons/peak-level/猛將.png")}
+#pk-tier:has([value="3"]:checked) + button,
+body[data-page="peak"] .site-picker-options[aria-label="段位"] [data-value="3"] {--badge:url("../assets/icons/peak-level/天驕.png")}
+#pk-tier:has([value="4"]:checked) + button,
+body[data-page="peak"] .site-picker-options[aria-label="段位"] [data-value="4"] {--badge:url("../assets/icons/peak-level/王者.png")}
+#pk-tier:has([value="5"]:checked) + button,
+body[data-page="peak"] .site-picker-options[aria-label="段位"] [data-value="5"] {--badge:url("../assets/icons/peak-level/聖皇.png")}

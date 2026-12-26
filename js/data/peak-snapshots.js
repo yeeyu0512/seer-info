@@ -37,7 +37,7 @@ export async function snapshot(route, params, fresh = false) {
 export function duration(r) {
     if (!r) return "資料累積中";
     const mins = Math.floor(r.seconds/60);
-    return Math.floor(mins/60)+" 小時 "+mins%60+" 分";
+    return (r.full===false?"未滿期間 ":"")+Math.floor(mins/60)+" 小時 "+mins%60+" 分";
 }
 
 export function plot(container, lines, field = "win_rate") {
@@ -74,11 +74,12 @@ export function plot(container, lines, field = "win_rate") {
         const label = stamp(t*1000);
         markup += `<text x="${x(t)}" y="${height-10}" text-anchor="${i===0?"start":i===ticks?"end":"middle"}">${ticks===2 && i===1 ? label.slice(-5) : label}</text>`;
     }
+    const gap=(p,prev)=>p.time-prev.time>(p.interval_seconds||14400)+900;
     lines.forEach(({points},i)=>{
         let d="", prev;
         for (const p of points) {
             if(Number.isFinite(p[field])) {
-                d += (prev && p.time-prev.time<=7200 ? "L" : "M")+x(p.time)+" "+y(p[field]);
+                d += (prev && !gap(p,prev) ? "L" : "M")+x(p.time)+" "+y(p[field]);
                 markup += `<circle cx="${x(p.time)}" cy="${y(p[field])}" r="${points.length>50?1.6:3}" fill="${colors[i]}"/>`;
                 prev=p;
             } else prev=null;
@@ -105,8 +106,8 @@ export function plot(container, lines, field = "win_rate") {
         inspect(Math.min(times.length-1,Math.max(0,index+(e.key==="ArrowLeft"?-1:1))));
     };
     container.append(chart,tip);
-    if (times.some((t,i)=>i && t-times[i-1]>7200)) {
-        container.append(element("small","取樣間隔超過 2 小時，僅標記實際觀測值，缺口不連線也不計算近期差值。","pk-gap"));
+    if (lines.some(({points})=>points.some((p,i)=>i && gap(p,points[i-1])))) {
+        container.append(element("small","取樣間隔超過排程週期加 15 分鐘，僅標記實際觀測值，缺口不連線也不計算近期差值。","pk-gap"));
     }
     inspect(index);
 }

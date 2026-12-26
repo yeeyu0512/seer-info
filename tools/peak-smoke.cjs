@@ -3,47 +3,49 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const url="http://127.0.0.1:5500";
 const demo=process.argv.includes("--history");
-const dir="tmp/peak-v2";
+const dir="tmp/peak-v21";
 fs.mkdirSync(dir,{recursive:true});
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});
  try {
- const p=await browser.newPage();
+ const p=await browser.newPage({hasTouch:true});
  await p.addLocatorHandler(p.locator("#seerapi-status-dialog[open]"),()=>p.click("#seerapi-status-dismiss"));
  const errors=[], images=new Map();
  p.on("response",async r=>{
     if(r.ok() && r.url().includes("/monster/head/"))try{images.set(r.url(),await r.body())}catch{}
  });
  p.on("pageerror",e=>{errors.push(e.message); console.log(e.message)});
- p.setDefaultTimeout(8500);
+ p.setDefaultTimeout(30000);
  await p.route("**/*",async route=>{
     const u=new URL(route.request().url());
     if(u.origin===url)return route.continue();
     if(u.port==="8765"){
+        u.port=process.env.PEAK_PREVIEW_PORT||u.port;
         assert.match(u.pathname,/^\/api\/tw\/peak\/(history|statistics|compare)$/);
         if(demo && u.pathname.endsWith("history")){
-            const res=await route.fetch({headers:{...route.request().headers(),origin:url}});
+            const res=await route.fetch({url:u.href,headers:{...route.request().headers(),origin:url}});
             const data=await res.json();
             const series=Array.isArray(data.series)?{one:data.series}:data.series;
             for(const [i,pts] of Object.values(series).entries()){
                 const last=pts.at(-1);if(!last?.id)continue;
                 const hours=Number(u.searchParams.get("hours"));
-                pts.splice(0,pts.length,...Array.from({length:hours+1},(_,n)=>{
-                    const t=n/hours;
+                pts.splice(0,pts.length,...Array.from({length:hours/4+1},(_,n)=>{
+                    const t=n*4/hours;
                     const appearances=last.appearances-Math.round((1-t)*120);
                     const wins=last.wins-Math.round((1-t)*(52+15*i)+Math.sin(t*6.28)*9+Math.sin(t*12.56)*4);
-                    return {...last,time:last.time-(hours-n)*3600,appearances,wins,win_rate:n===7&&i===0?null:wins/appearances,bans:last.bans==null?null:last.bans-Math.round((1-t)*3)};
+                    return {...last,time:last.time-(hours-n*4)*3600,appearances,wins,win_rate:n===7&&i===0?null:wins/appearances,bans:last.bans==null?null:last.bans-Math.round((1-t)*3)};
                 }));
                 const r=data.items.find(v=>v.id===last.id);
                 if(r) r.recent[hours]={seconds:hours*3600,appearances:120,wins:52+15*i,bans:last.bans==null?null:3,win_rate:(52+15*i)/120,appearances_rank_change:2-i,bans_rank_change:-1};
             }
             return route.fulfill({response:res,json:data});
         }
-        return route.continue();
+        return route.fulfill({response:await route.fetch({url:u.href,headers:{...route.request().headers(),origin:url}})});
     }
     if(u.hostname==="newseer.61.com"&&u.pathname.includes("/monster/head/")){
         if(images.has(u.href))return route.fulfill({contentType:"image/png",body:images.get(u.href)});
-        return route.continue();
+        try {return await route.fulfill({response:await route.fetch({timeout:4500})});}
+        catch {return route.abort();}
     }
     if(u.hostname==="api.seerapi.com")return route.fulfill({json:{results:[],count:0,next:null}});
     if(u.href.includes("opencc-js")){
@@ -67,14 +69,16 @@ fs.mkdirSync(dir,{recursive:true});
     await p.setViewportSize({width,height:940});
     await p.goto(url+"/peak.html?peakSource=local",{waitUntil:"domcontentloaded"});
     await p.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
-    await $(".leader").waitFor();
+    await $(".leader").waitFor().catch(async e=>{console.log(await $("#peak-status").textContent());throw e;});
     if(!demo&&width===1440) {
         await $("#pk-threshold").fill("1000000");
         assert.equal(await p.locator(".win_rate .leader").count(),0);
         await $("#pk-threshold").fill("30");
         const picker=$("#pk-tier + button");
         await picker.click();
-        await p.locator(".site-picker-options:popover-open button").nth(4).click();
+        const king=p.locator(".site-picker-options:popover-open button").nth(4);
+        assert.ok(await king.evaluate(el=>getComputedStyle(el,"::before").backgroundImage.includes("peak-level")));
+        await king.click();
         await p.waitForFunction(()=>document.querySelector(".kpis strong")?.textContent==="27");
         await picker.click();
         await p.locator(".site-picker-options:popover-open button").nth(5).click();
@@ -86,12 +90,47 @@ fs.mkdirSync(dir,{recursive:true});
     if(demo)await p.evaluate(()=>{const tag=document.createElement("b");tag.textContent="合成歷史測試　僅供介面驗收";tag.style="display:block;text-align:center;background:#ffd886;color:#382200;padding:6px";document.querySelector("#peak-section").prepend(tag)});
     const prefix=(demo?"synthetic-":"")+width+"-";
     await p.waitForTimeout(800);
-    if(!demo)await shot(prefix+"home");
+    if(!demo){
+        await shot(prefix+"home");
+        await $('[data-scale="linear"]').click();
+        await $("#plot-type + button").click();
+        await p.locator(".site-picker-options:popover-open button").nth(1).click();
+        assert.ok(await p.locator("#pk-scatter circle").count()<267);
+        await $("#plot-type + button").click();
+        await p.locator(".site-picker-options:popover-open button").first().click();
+        await $("#plot-min").fill("99999999");
+        assert.equal(await p.locator("#pk-scatter circle").count(),0);
+        await $("#plot-min").fill("0");
+        await $("#plot-search").fill("3613");
+        if(width<500)await p.touchscreen.tap(...await $("#pk-scatter circle").evaluate(el=>{el.scrollIntoView({block:"center"});const r=el.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}));
+        else await $("#pk-scatter circle").hover();
+        await p.waitForFunction(()=>document.querySelector("#pk-scatter output").textContent.includes("勝場"));
+        if(width<500)await $("#pk-scatter button").click();else await $("#pk-scatter circle").click();
+        await $("[data-back]").click();
+        await $("#plot-search").fill("");
+        await $('[data-scale="log"]').click();
+        for(const [i,key] of ["appearances","wins","bans","win_rate"].entries()){
+            const card=p.locator(".kpis button").nth(i+1);
+            const count=await card.locator("strong").innerText();
+            await card.click();
+            assert.ok((await $("#rank-total").innerText()).startsWith(count+" "));
+            assert.equal(await $('[data-sort="'+key+'"]').getAttribute("aria-pressed"),"true");
+            await tab("home");
+        }
+    }
     await tab("rank");
+    await $(".rank-row").waitFor({timeout:6000}).catch(async e=>{console.log(p.url(),(await $("#pk-view").innerText()).slice(0,140));throw e;});
     assert.equal(await p.locator(".rank-row").count(),25);
     if(!demo&&width===1440){
+        await $("#rank-type + button").click();
+        await p.locator(".site-picker-options:popover-open button").nth(1).click();
+        assert.ok(await p.locator(".rank-row").count());
+        await $("[data-reset]").click();
         await $("#peak-search").fill("3613");
         assert.equal(await p.locator(".rank-row").count(),1);
+        await p.reload({waitUntil:"domcontentloaded"});
+        await $(".rank-row").waitFor();
+        assert.equal(await $("#peak-search").inputValue(),"3613");
         await $("#peak-search").fill("芳馨");
         assert.ok(await p.locator(".rank-row").count());
         await $("#peak-search").fill("");
@@ -121,10 +160,15 @@ fs.mkdirSync(dir,{recursive:true});
     await $("[data-back]").click();
     await tab("compare");
     await $(".matrix").waitFor();
+    if(!demo && width===1440){
+        await p.reload({waitUntil:"domcontentloaded"});
+        await $(".matrix").waitFor();
+        assert.equal(await p.locator(".pk-tray [data-remove]").count(),3);
+    }
     if(!demo){
         await shot(prefix+"compare");
         await $("#pk-choose").fill("4677");
-        await $(".suggestion").click();
+        await $("#pk-suggestions .suggestion").click();
         assert.equal(await p.locator(".picks [data-remove]").count(),4);
         await $('[data-tier-field="bans"]').click();
         await p.locator(".picks [data-remove]").last().click();
@@ -133,6 +177,8 @@ fs.mkdirSync(dir,{recursive:true});
     await shot(prefix+"history");
     if(demo){await $(".pk-plot svg").focus();await p.keyboard.press("ArrowLeft");await $('[data-hours="168"]').click();await $(".pk-plot").waitFor();}
     else assert.ok(await p.locator(".pk-chart").count());
+    await $(".chooser [data-clear]").click();
+    assert.equal(await p.locator(".pk-tray [data-remove]").count(),0);
  }
  assert.deepEqual(errors,[]);
  } finally {await browser.close()}

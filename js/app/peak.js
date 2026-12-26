@@ -1,3 +1,4 @@
+import { scatter } from "./peak-scatter.js";
 import { loadPublishedPetCatalog } from "../data/pet-catalog-snapshot.js";
 import { loadChineseConverters } from "../shared/chinese.js";
 import { toast } from "../shared/toast.js";
@@ -19,11 +20,41 @@ export function initPeak({openPetInfo}) {
     const url=new URLSearchParams(location.search);
     let tab="home", detail=/^[1-9][0-9]{0,9}$/.test(url.get("pet"))?Number(url.get("pet")):null, tier=0, hours=24, revision=0;
     let stats, items=[], records=new Map(), threshold=30, historyField="win_rate", tierField="win_rate";
-    const selected=[];
+    const types=new Map();
+    const selected=[...new Set((url.get("ids")||"").split(",").map(Number)
+        .filter(n=>Number.isInteger(n)&&n>0&&n<=0xffffffff))].slice(0,4);
+    const tray=document.createElement("aside");
+    tray.className="surface pk-tray";
+    view.before(tray);
+    if(["home","rank","compare","history"].includes(url.get("tab"))) tab=url.get("tab");
+    tier=tiers[+url.get("tier")] ? +url.get("tier") : 0;
+    select.value=tier;
+    hours=url.get("hours")==="168"?168:24;
     const rank={q:"",min:0,valid:false,sort:"appearances",desc:true,page:1,size:25};
+    const readNumber=k=>Math.min(99999999,Math.max(0,Math.floor(+url.get(k)||0)));
+    Object.assign(rank,{q:url.get("q")||"",min:readNumber("min"),type:readNumber("type"),
+        valid:url.has("valid"),desc:!url.has("asc"),sort:Object.hasOwn(names,url.get("sort"))?url.get("sort"):"appearances",
+        board:Object.hasOwn(names,url.get("board"))?url.get("board"):"",direction:url.get("direction")});
+    const chart={q:url.get("search")||"",type:readNumber("element"),min:readNumber("limit"),log:!url.has("linear")};
+    function save(){
+        const state={tab,tier,hours,pet:detail,ids:selected.join(","),q:rank.q,min:rank.min,type:rank.type,
+            valid:rank.valid,asc:!rank.desc,sort:rank.sort,board:rank.board,direction:rank.direction,
+            search:chart.q,element:chart.type,limit:chart.min,linear:!chart.log};
+        for(const [key,v] of Object.entries(state)) if(v)url.set(key,v);else url.delete(key);
+        if(location.search!=="?"+url)history.replaceState(null,"","?"+url+location.hash);
+    }
+    const typePicker=(id,current)=>`<label>屬性<select id="${id}" aria-label="精靈屬性"><option value="0">全部屬性</option>
+        ${[...types].map(([id,title])=>`<option value="${id}" ${current===id?"selected":""}>${esc(title)}</option>`).join("")}</select></label>`;
     const find=id=>items.find(r=>r.id===id);
     const name=id=>records.get(id)?.name || "精靈 #"+id;
-    const stampLong=d=>stamp(d);
+    function showStatus(){
+        if(!stats)return;
+        const {offline,partial_failure,complete,fetched_at,next_update_at,interval_seconds=14400}=stats;
+        const stale=stats.stale || Date.now()-Date.parse(fetched_at)>(interval_seconds+300)*1000;
+        const next=Date.parse(next_update_at)>Date.now()?stamp(next_update_at):"待排程";
+        status.innerHTML=`<span>${offline?"離線樣本":"台服"}</span> ${stale?"過期 / ":""}${partial_failure?"採集異常 / ":""}${complete?(items.length?"三榜已取至尾頁":"三榜皆空"):"部分資料"}<br>擷取 ${stamp(fetched_at)}　每 ${interval_seconds/3600} 小時更新<br>預計下次 ${next}（UTC+8）`;
+    }
+    setInterval(showStatus,60000);
     const value=(r,k)=>k==="gain"?r.recent?.[hours]?.appearances:k==="change"?r.recent?.[hours]?.appearances_rank_change:
         k==="banChange"?r.recent?.[hours]?.bans_rank_change:r[k];
     const sorted=(rows,key,desc=true)=>[...rows].sort((a,b)=>{
@@ -34,6 +65,10 @@ export function initPeak({openPetInfo}) {
     const windows=()=>`<div class="switch">${[24,168].map(h=>choice(label(h),`data-hours="${h}"`,hours===h)).join("")}</div>`;
     const add=id=>choice(selected.includes(id)?"✓ 已加入":"＋ 比較",`data-add="${id}" aria-label="${esc(name(id))} 比較"`,selected.includes(id));
     function sync(){
+        save();
+        tray.hidden=!selected.length || (!detail && ["compare","history"].includes(tab));
+        tray.innerHTML=selected.map(id=>btn(img(id)+`<span>${esc(name(id))}</span> ×`,`data-remove="${id}" aria-label="移除${esc(name(id))}"`,"suggestion")).join("")+
+            btn("清空","data-clear","link")+btn("比較 ("+selected.length+")",'data-go="compare"',"choice");
         root.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-current",String(b.dataset.tab===tab)));
         $("#pk-count").textContent=selected.length?" "+selected.length:"";
         root.querySelectorAll("[data-add]").forEach(b=>{
@@ -44,6 +79,14 @@ export function initPeak({openPetInfo}) {
     }
     const empty=message=>`<p class="pk-empty">${message}</p>`;
     const amount=(r,k)=>k==="change"||k==="banChange"?delta(value(r,k)):fmt(value(r,k),k);
+    function span(){
+        const recent=items.find(r=>r.recent?.[hours])?.recent[hours];
+        return recent?"實際 "+duration(recent):"尚無連續取樣";
+    }
+    function draw(){
+        save();
+        scatter($("#pk-scatter"),items.filter(r=>Number.isFinite(r.win_rate)&&r.appearances>0&&r.appearances>=chart.min&&matches(r.id,chart.q,chart.type)),name,chart.log);
+    }
     function board(title,key,limit=10,descending=true) {
         const rows=sorted(items.filter(r=>value(r,key)!=null && (key!=="win_rate" || r.appearances>=threshold)
             && (key!=="change" || (descending?value(r,key)>0:value(r,key)<0))),key,descending).slice(0,limit);
@@ -54,20 +97,33 @@ export function initPeak({openPetInfo}) {
     function home(){
         const count=items.filter(r=>r.win_rate!=null).length;
         view.innerHTML=`<div class="surface kpis">${[["收錄精靈",items.length,"appearances"],...["appearances","wins","bans"].map(k=>[metrics[k]+"榜",stats.coverage[k]?.success?stats.coverage[k].count:null,k]),["有效勝率",count,"win_rate"]].map(([title,n,k],i)=>
-            btn(`<span>${title}</span><strong>${fmt(n)}</strong><small>${i===0||i===4?"隻":"筆"}</small>`,`data-all="${k}" data-min="0"`)).join("")}</div>
+            btn(`<span>${title}</span><strong>${fmt(n)}</strong><small>${i===0||i===4?"隻":"筆"}</small>`,`data-all="${k}" data-min="0" data-union="${i===0}"`)).join("")}</div>
         ${!items.length?empty("目前這個段位沒有上榜資料，可切換其他段位查看。"):""}<div class="surface toolbar"><h2>本季焦點 <small>TOP 10</small></h2><label>勝率榜最低出場 ${number("pk-threshold",threshold,99999999,"勝率榜最低出場")} 場</label></div>
         <div class="boards">${board("熱門出場","appearances")}${board("熱門禁用","bans")}${board("高勝率","win_rate")}</div>
-        <div class="surface toolbar"><h2>近期動向</h2>${windows()}</div>
+        <section class="surface distribution">
+            <div class="line"><h2>出場與勝率分布</h2><div class="switch">${choice("線性",'data-scale="linear"',!chart.log)}${choice("對數",'data-scale="log"',chart.log)}</div></div>
+            <div class="rank-tools"><input type="search" id="plot-search" aria-label="分布搜尋" placeholder="搜尋精靈名稱或 ID" value="${esc(chart.q)}">
+            ${typePicker("plot-type",chart.type)}<label>最低出場 ${number("plot-min",chart.min,99999999,"分布最低出場")}</label></div>
+            <div id="pk-scatter"></div><small>橫軸為出場次數，縱軸為勝率。虛線為 50% 勝率，只列有有效勝率的精靈。</small>
+        </section>
+        <div class="surface toolbar"><h2>近期動向 <small>${span()}</small></h2>${windows()}</div>
         ${items.some(r=>r.recent?.[hours])?`<div class="boards">${board("新增出場","gain",5)}${board("出場名次上升","change",5)}${board("出場名次下降","change",5,false)}</div>`:
           `<div class="surface notice">尚無連續取樣可計算增量與升降。${btn("查看取樣時間 →",'data-go="history"',"link")}</div>`}`;
+        draw();
+        let width=$("#pk-scatter").clientWidth;
+        observer=new ResizeObserver(()=>{if($("#pk-scatter") && width!==$("#pk-scatter").clientWidth){width=$("#pk-scatter").clientWidth;draw();}});
+        observer.observe($("#pk-scatter"));
     }
-    function matches(id,q) {
+    function matches(id,q,type) {
+        if(type && records.get(id)?.type!==type)return false;
         const search=q.trim().toLowerCase();
         return !search || (/^\d+$/.test(search)?String(id)===search:records.get(id)?.search.includes(search));
     }
     function ranking(){
         view.innerHTML=`<div class="surface pk-rank">
         <div class="rank-tools"><input id="peak-search" type="search" placeholder="搜尋精靈名稱或 ID" value="${esc(rank.q)}" aria-label="搜尋精靈">
+        ${typePicker("rank-type",rank.type)}
+        ${rank.board?btn(names[rank.board]+"榜 ×","data-unfilter","choice"):""}
         <label>最低出場 ${number("peak-min",rank.min,99999999,"最低出場")}</label>
         <div class="switch">${[0,30,100].map(n=>choice(n||"不限",`data-minimum="${n}"`,rank.min===n)).join("")}</div>
         <label><input id="valid-only" type="checkbox" ${rank.valid?"checked":""}> 僅有效勝率</label>
@@ -81,12 +137,14 @@ export function initPeak({openPetInfo}) {
         list();
     }
     function list(){
-        const rows=sorted(items.filter(r=>matches(r.id,rank.q)&&(!rank.min||r.appearances>=rank.min)&&(!rank.valid||r.win_rate!=null)),rank.sort,rank.desc);
+        const rows=sorted(items.filter(r=>matches(r.id,rank.q,rank.type)&&(!rank.board||value(r,rank.board)!=null)
+            &&(rank.board!=="change"||(rank.direction==="up"?value(r,"change")>0:value(r,"change")<0))&&(!rank.min||r.appearances>=rank.min)&&(!rank.valid||r.win_rate!=null)),rank.sort,rank.desc);
         const pages=Math.max(1,Math.ceil(rows.length/rank.size));
         rank.page=Math.max(1,Math.min(rank.page,pages));
         const start=(rank.page-1)*rank.size;
         const columns=[...fields,"gain","change","banChange"];
-        $("#rank-total").textContent=`${rows.length} 隻精靈　依${names[rank.sort]}${rank.desc?"由高到低":"由低到高"}`;
+        save();
+        $("#rank-total").textContent=`${rows.length} 隻精靈　依${names[rank.sort]}${rank.desc?"由高到低":"由低到高"}　${span()}`;
         $("#rank-body").innerHTML=`<div class="rank-head"><span>序</span><span>精靈 / 分析</span>${columns.map(k=>btn(names[k]+(rank.sort===k?(rank.desc?" ↓":" ↑"):""),`data-sort="${k}" aria-pressed="${rank.sort===k}"`)).join("")}<span>操作</span></div>`+
             (rows.slice(start,start+rank.size).map((r,i)=>`<div class="rank-row"><span>${start+i+1}</span>${head(r.id,"#"+r.id)}
             ${columns.map(k=>`<div class="metric ${value(r,k)>0&&k.endsWith("hange")?"up":value(r,k)<0?"down":""}"><small>${names[k]}</small>
@@ -134,7 +192,7 @@ export function initPeak({openPetInfo}) {
             <div class="line"><h2>${compare?"精靈比較":"歷史趨勢"} <small>${compare?"選擇 2 至 4 隻":"最多 4 隻"}</small></h2>${windows()}</div>
             <div class="picks">${ids.map((id,i)=>`<div style="--series:${colors[i]}">${head(id)}${selected.length?btn("×",`data-remove="${id}" aria-label="移除${esc(name(id))}"`):btn("保留",`data-pick="${id}"`,"link")}</div>`).join("")}
             <input type="search" id="pk-choose" placeholder="輸入精靈名稱或 ID" aria-label="新增精靈"></div>
-            <div id="pk-suggestions"></div></section><div id="pk-results"></div>`;
+            <div class="line"><div id="pk-suggestions"></div>${selected.length?btn("清空","data-clear","link"):""}</div></section><div id="pk-results"></div>`;
         suggestions();
         const target=$("#pk-results");
         if(ids.length<(compare?2:1)){
@@ -212,6 +270,13 @@ export function initPeak({openPetInfo}) {
         const control=e.target.closest("button");
         if(!control) return;
         const d=control.dataset;
+        if(d.clear!=null){selected.length=0;render();return;}
+        if(d.unfilter!=null){rank.board="";rank.direction=null;rank.page=1;render();return;}
+        if(d.scale){
+            chart.log=d.scale==="log";
+            root.querySelectorAll("[data-scale]").forEach(b=>b.setAttribute("aria-pressed",String(b===control)));
+            draw();return;
+        }
         if(d.book) return openPetInfo(+d.book);
         if(d.add||d.pick||d.remove) {
             if(d.pick && tab==="history" && !selected.length && items.length && +d.pick!==items[0].id)selected.push(items[0].id);
@@ -232,7 +297,7 @@ export function initPeak({openPetInfo}) {
             tab=d.tab||d.go;
             detail=null;
         } else if(d.all){
-            Object.assign(rank,{q:"",page:1,sort:d.all,desc:d.desc!=="false",min:d.min==="0"?0:d.all==="win_rate"?threshold:0,valid:d.all==="win_rate"});
+            Object.assign(rank,{q:"",type:0,board:d.union==="true"||d.all==="win_rate"?"":d.all,direction:d.all==="change"?(d.desc==="false"?"down":"up"):null,page:1,sort:d.all,desc:d.desc!=="false",min:d.min==="0"?0:d.all==="win_rate"?threshold:0,valid:d.all==="win_rate"});
             tab="rank";
         } else if(d.hours){hours=+d.hours;render();return;}
         else if(d.tierField){tierField=d.tierField;render();return;}
@@ -242,11 +307,16 @@ export function initPeak({openPetInfo}) {
             rank.desc=rank.sort===d.sort?!rank.desc:true;
             rank.sort=d.sort;rank.page=1;list();return;
         } else if(d.page){rank.page=+d.page;list();top();return;}
-        else if(d.reset!=null){Object.assign(rank,{q:"",min:0,valid:false,page:1,sort:"appearances",desc:true});}
+        else if(d.reset!=null){Object.assign(rank,{q:"",type:0,board:"",direction:null,min:0,valid:false,page:1,sort:"appearances",desc:true});}
         else return;
         render();top();
     });
     root.addEventListener("input",({target:t})=>{
+        if(["plot-search","plot-min"].includes(t.id)){
+            chart.q=$("#plot-search").value;
+            chart.min=Math.max(0,Math.floor($("#plot-min").valueAsNumber||0));
+            draw();return;
+        }
         if(t.id==="pk-choose") return suggestions();
         if(t.id==="pk-threshold"){
             threshold=Math.max(0,Math.floor(t.valueAsNumber||0));
@@ -258,6 +328,8 @@ export function initPeak({openPetInfo}) {
         list();
     });
     root.addEventListener("change",({target:t})=>{
+        if(t.id==="plot-type"){chart.type=+t.value;draw();}
+        if(t.id==="rank-type"){rank.type=+t.value;rank.page=1;list();}
         if(t===select){tier=+select.value;rank.page=1;load();}
         if(t.id==="pk-size"){rank.size=+t.value;rank.page=1;list();}
     });
@@ -279,11 +351,16 @@ export function initPeak({openPetInfo}) {
             const convert=conversion.convertToTraditionalChinese || (s=>s);
             if(!records.size)for(const record of book.pets){
                 const title=convert(record.name);
-                records.set(record.id,{name:title,search:[title,record.name,...(record.searchAliases||[])].join(" ").toLowerCase()});
+                records.set(record.id,{type:record.typeId,name:title,search:[title,record.name,...(record.searchAliases||[])].join(" ").toLowerCase()});
             }
+            const present=new Set(data.items.map(r=>records.get(r.id)?.type));
+            types.clear();
+            for(const type of book.types||[])if(present.has(type.id))types.set(type.id,convert(type.name));
+            if(!types.has(rank.type))rank.type=0;
+            if(!types.has(chart.type))chart.type=0;
             stats=data;
             items=data.items;
-            status.innerHTML=`<span>${data.offline?"離線樣本":"台服"}</span> ${data.stale?"過期 / ":""}${data.complete?"三榜已取至尾頁":"部分資料"}　${stampLong(data.fetched_at)} (UTC+8)`;
+            showStatus();
             render();
         }catch(error){
             if(current!==request)return;
