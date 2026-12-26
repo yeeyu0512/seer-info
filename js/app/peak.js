@@ -1,192 +1,295 @@
 import { loadPublishedPetCatalog } from "../data/pet-catalog-snapshot.js";
-import { loadEquipment, loadSuits } from "../data/training-snapshot.js";
-import { modes, periods, metrics, remember, format, tiers, insights, endpoint } from "../data/peak-snapshots.js";
-import { element, button, showActionDialog } from "../shared/action-dialog.js";
 import { loadChineseConverters } from "../shared/chinese.js";
+import { toast } from "../shared/toast.js";
+import { analysis, bar, colors, delta, duration, escapeText as esc, fmt, metrics, plot, snapshot, stamp, tiers } from "../data/peak-snapshots.js";
 
-const kinds = { pet: "精靈", suit: "套裝", title: "稱號" };
-const catalogs = {
-    pet: async () => (await loadPublishedPetCatalog()).pets,
-    suit: async () => (await loadSuits()).suit,
-    title: async () => (await loadEquipment()).title,
-};
+const names = {...metrics, gain:"新增出場", change:"出場升降", banChange:"禁用升降"};
+const fields = Object.keys(metrics);
+const label = hours => hours===24?"近 24 小時":"近 7 日";
+const btn = (text,attr,css="")=>`<button type="button" class="${css}" ${attr}>${text}</button>`;
+const choice = (text,attr,active)=>btn(text,attr+` aria-pressed="${active}"`,"choice");
+const img = id=>`<span class="portrait"><span>${id}</span><img loading="lazy" src="https://newseer.61.com/web/monster/head/${id}.png" alt=""></span>`;
+const number = (id,value,max,aria)=>`<input id="${id}" type="number" value="${value}" aria-label="${aria}" min="0" max="${max}" step="1">`;
 
-async function statistics(query, signal) {
-    const response = await fetch(endpoint + "?" + new URLSearchParams(query), {
-        signal, credentials: "omit", cache: "no-store",
+export function initPeak({openPetInfo}) {
+    const root=document.querySelector("#peak-section");
+    const $=q=>root.querySelector(q);
+    const view=$("#pk-view"), status=$("#peak-status"), select=$("#pk-tier");
+    const catalog=Promise.all([loadPublishedPetCatalog().catch(()=>({pets:[]})),loadChineseConverters().catch(()=>({}))]);
+    const url=new URLSearchParams(location.search);
+    let tab="home", detail=/^[1-9][0-9]{0,9}$/.test(url.get("pet"))?Number(url.get("pet")):null, tier=0, hours=24, revision=0;
+    let stats, items=[], records=new Map(), threshold=30, historyField="win_rate", tierField="win_rate";
+    const selected=[];
+    const rank={q:"",min:0,valid:false,sort:"appearances",desc:true,page:1,size:25};
+    const find=id=>items.find(r=>r.id===id);
+    const name=id=>records.get(id)?.name || "精靈 #"+id;
+    const stampLong=d=>stamp(d);
+    const value=(r,k)=>k==="gain"?r.recent?.[hours]?.appearances:k==="change"?r.recent?.[hours]?.appearances_rank_change:
+        k==="banChange"?r.recent?.[hours]?.bans_rank_change:r[k];
+    const sorted=(rows,key,desc=true)=>[...rows].sort((a,b)=>{
+        const x=value(a,key),y=value(b,key);
+        return x==null || y==null ? Number(x==null)-Number(y==null) : (x-y)*(desc?-1:1);
     });
-    const data = await response.json();
-    if (!response.ok) throw Error(data.code === "maintenance" ? "台服功能維護中。" :
-        data.code === "no_snapshot" && (query.kind !== "pet" || query.mode !== "sport" || query.period !== "total")
-            ? "這項擴充榜單尚未完成線上驗證，目前沒有快照。" : data.message || "服務暫時無法使用。");
-    if (data.server !== "tw" || Object.keys(query).some(key => String(data[key] ?? (key === "tier" ? 0 : "")) !== query[key])
-        || !Number.isFinite(Date.parse(data.fetched_at)) || !Array.isArray(data.items)
-        || !data.items.every(row => Number.isSafeInteger(row?.id) && row.id > 0)
-        || !data.coverage?.appearances || !data.coverage.wins
-        || (query.kind === "pet" && !data.coverage.bans)) throw Error("榜單資料不完整。");
-    return data;
-}
-
-export function initPeak({ openPetInfo }) {
-    const root = document.querySelector("#peak-section");
-    const find = selector => root.querySelector(selector);
-    const table = find("table"), search = find("#peak-search"), status = find("#peak-status");
-    const range = find("#peak-range"), empty = find("#peak-empty"), retry = find("#peak-retry");
-    const state = { mode: "sport", kind: "pet", period: "total", tier: "0" };
-    const minimum = find("#peak-min"), pager = find("#peak-pages");
-    const main = () => state.kind === "pet" && state.mode === "sport" && state.period === "total";
-    let page = 0;
-    const converters = loadChineseConverters().catch(() => ({}));
-    const pet = new URLSearchParams(location.search).get("pet");
-    if (/^[1-9][0-9]{0,9}$/.test(pet)) search.value = pet;
-    let sort = "appearances", descending = true, request, items = [], fields = [];
-    let traditional = value => value;
-
-    for (const [group, options] of Object.entries({ mode: modes, kind: kinds, period: periods, tier: tiers })) {
-        const container = find(`[data-group="${group}"]`);
-        for (const [value, title] of Object.entries(options)) {
-            const control = button(title, () => {
-                if (state[group] === value) return;
-                state[group] = value;
-                if (group === "kind") {
-                    search.value = "";
-                    if (sort === "bans") sort = "appearances";
-                }
-                load();
-            }, "secondary-button compact-button");
-            control.dataset.value = value;
-            container.append(control);
-        }
-    }
-
-    function detail(row) {
-        const { body } = showActionDialog("peak-detail", row.name + " #" + row.id);
-        for (const field of fields) {
-            if (field === "win_rate") continue;
-            const rank = row[field + "_rank"];
-            body.append(element("p", metrics[field] + "榜　" + (rank ? `第 ${rank} 名` : "—")));
-        }
-        if (main()) body.append(insights(row.id, Number(state.tier)));
-        if (row.description) body.append(element("p", traditional(row.description)));
-        if (state.kind === "suit") {
-            const link = element("a", "查看套裝圖鑑");
-            link.href = "suit.html?id=" + row.id;
-            body.append(link);
-        }
-    }
-
-    function render(next = 0) {
-        page = next;
-        const q = search.value.trim().toLowerCase();
-        const rows = items.filter(row => !(minimum.valueAsNumber > 0) || row.appearances >= minimum.valueAsNumber).filter(row => /^\d+$/.test(q) ? String(row.id) === q : row.search.includes(q)).sort((a, b) => {
-            if (a[sort] == null || b[sort] == null) return Number(a[sort] == null) - Number(b[sort] == null);
-            return (a[sort] - b[sort]) * (descending ? -1 : 1);
+    const head=(id,sub="")=>btn(img(id)+`<span>${esc(name(id))}${sub?`<small>${sub}</small>`:""}</span>`,`data-pet="${id}"`,"pk-name");
+    const windows=()=>`<div class="switch">${[24,168].map(h=>choice(label(h),`data-hours="${h}"`,hours===h)).join("")}</div>`;
+    const add=id=>choice(selected.includes(id)?"✓ 已加入":"＋ 比較",`data-add="${id}" aria-label="${esc(name(id))} 比較"`,selected.includes(id));
+    function sync(){
+        root.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-current",String(b.dataset.tab===tab)));
+        $("#pk-count").textContent=selected.length?" "+selected.length:"";
+        root.querySelectorAll("[data-add]").forEach(b=>{
+            const active=selected.includes(+b.dataset.add);
+            b.textContent=active?"✓ 已加入":"＋ 比較";
+            b.setAttribute("aria-pressed",String(active));
         });
-        const noMatch = state.kind === "pet" ? "目前榜單無此精靈資料" : "找不到符合的名稱或編號。";
-        empty.textContent = rows.length ? "" : items.length ? noMatch : "目前榜單沒有資料。";
-        table.hidden = !rows.length;
-        for (const th of table.querySelectorAll("th[data-sort]")) {
-            const active = th.dataset.sort === sort;
-            th.setAttribute("aria-sort", active ? descending ? "descending" : "ascending" : "none");
-            th.firstChild.textContent = metrics[th.dataset.sort] + (active ? descending ? "↓" : "↑" : "");
-        }
-        const size = 25, pages = Math.ceil(rows.length / size);
-        const prev = button("上一頁", () => render(page - 1), "secondary-button compact-button");
-        const nextPage = button("下一頁", () => render(page + 1), "secondary-button compact-button");
-        prev.disabled = !page;
-        nextPage.disabled = page >= pages - 1;
-        pager.hidden = pages < 2;
-        pager.replaceChildren(prev, element("span", `第 ${page + 1} / ${pages} 頁，共 ${rows.length} 筆`), nextPage);
-        table.tBodies[0].replaceChildren(...rows.slice(page*size, (page+1)*size).map((row, index) => {
-            const tr = element("tr"), cell = element("td");
-            const name = button("", () => state.kind === "pet" ? openPetInfo(row.id) : detail(row), "peak-name");
-            if (state.kind === "pet") {
-                const img = element("img");
-                img.alt = "";
-                img.loading = "lazy";
-                img.onerror = () => { img.hidden = true; };
-                img.src = `https://newseer.61.com/web/monster/head/${row.id}.png`;
-                name.append(img);
-            }
-            name.append(element("span", row.name));
-            const rank = button(main() ? "原榜與趨勢" : "原榜", () => detail(row), "peak-rank");
-            rank.setAttribute("aria-label", row.name + (main() ? " 原榜與趨勢" : " 原榜排名"));
-            cell.append(name, rank);
-            tr.append(element("td", String(page * size + index + 1)), cell);
-            for (const field of fields) tr.append(element("td", format(row[field], field), field === sort ? "peak-active" : ""));
-            return tr;
+    }
+    const empty=message=>`<p class="pk-empty">${message}</p>`;
+    const amount=(r,k)=>k==="change"||k==="banChange"?delta(value(r,k)):fmt(value(r,k),k);
+    function board(title,key,limit=10,descending=true) {
+        const rows=sorted(items.filter(r=>value(r,key)!=null && (key!=="win_rate" || r.appearances>=threshold)
+            && (key!=="change" || (descending?value(r,key)>0:value(r,key)<0))),key,descending).slice(0,limit);
+        const max=key==="win_rate"?1:Math.max(...rows.map(r=>Math.abs(value(r,key))));
+        return `<article class="surface board ${key}"><div class="line"><h2>${title}</h2>${btn("看全部 →",`data-all="${key}" data-desc="${descending}"`,"link")}</div>
+        ${rows.map((r,i)=>`<div class="leader"><b>${i+1}</b>${head(r.id)}<span class="score">${amount(r,key)}<i><b style="width:${max?Math.abs(value(r,key))*100/max:0}%"></b></i></span></div>`).join("") || empty(key==="win_rate"?"沒有符合門檻的精靈":"暫無可比較的資料")}</article>`;
+    }
+    function home(){
+        const count=items.filter(r=>r.win_rate!=null).length;
+        view.innerHTML=`<div class="surface kpis">${[["收錄精靈",items.length,"appearances"],...["appearances","wins","bans"].map(k=>[metrics[k]+"榜",stats.coverage[k]?.success?stats.coverage[k].count:null,k]),["有效勝率",count,"win_rate"]].map(([title,n,k],i)=>
+            btn(`<span>${title}</span><strong>${fmt(n)}</strong><small>${i===0||i===4?"隻":"筆"}</small>`,`data-all="${k}" data-min="0"`)).join("")}</div>
+        ${!items.length?empty("目前這個段位沒有上榜資料，可切換其他段位查看。"):""}<div class="surface toolbar"><h2>本季焦點 <small>TOP 10</small></h2><label>勝率榜最低出場 ${number("pk-threshold",threshold,99999999,"勝率榜最低出場")} 場</label></div>
+        <div class="boards">${board("熱門出場","appearances")}${board("熱門禁用","bans")}${board("高勝率","win_rate")}</div>
+        <div class="surface toolbar"><h2>近期動向</h2>${windows()}</div>
+        ${items.some(r=>r.recent?.[hours])?`<div class="boards">${board("新增出場","gain",5)}${board("出場名次上升","change",5)}${board("出場名次下降","change",5,false)}</div>`:
+          `<div class="surface notice">尚無連續取樣可計算增量與升降。${btn("查看取樣時間 →",'data-go="history"',"link")}</div>`}`;
+    }
+    function matches(id,q) {
+        const search=q.trim().toLowerCase();
+        return !search || (/^\d+$/.test(search)?String(id)===search:records.get(id)?.search.includes(search));
+    }
+    function ranking(){
+        view.innerHTML=`<div class="surface pk-rank">
+        <div class="rank-tools"><input id="peak-search" type="search" placeholder="搜尋精靈名稱或 ID" value="${esc(rank.q)}" aria-label="搜尋精靈">
+        <label>最低出場 ${number("peak-min",rank.min,99999999,"最低出場")}</label>
+        <div class="switch">${[0,30,100].map(n=>choice(n||"不限",`data-minimum="${n}"`,rank.min===n)).join("")}</div>
+        <label><input id="valid-only" type="checkbox" ${rank.valid?"checked":""}> 僅有效勝率</label>
+        ${btn("重設","data-reset","link")}</div>
+        <div class="line"><span id="rank-total"></span>${windows()}</div>
+        <div id="rank-body"></div>
+        <div class="pager"><label>每頁<select id="pk-size" aria-label="每頁筆數">${[25,50,100].map(n=>`<option ${rank.size===n?"selected":""}>${n}</option>`).join("")}</select></label><div id="page-buttons"></div>
+        <form id="pk-jump"><label>跳至 ${number("pk-page",rank.page,999,"頁碼")}</label><button type="submit" class="choice">前往</button></form></div>
+        <small>序號依目前排序，數字下方的 # 為原榜名次。— 表示未取得或無法計算。</small></div>
+        <div class="surface extensions">其他排行榜　<span>套裝（未開放）</span>　<span>稱號（未開放）</span></div>`;
+        list();
+    }
+    function list(){
+        const rows=sorted(items.filter(r=>matches(r.id,rank.q)&&(!rank.min||r.appearances>=rank.min)&&(!rank.valid||r.win_rate!=null)),rank.sort,rank.desc);
+        const pages=Math.max(1,Math.ceil(rows.length/rank.size));
+        rank.page=Math.max(1,Math.min(rank.page,pages));
+        const start=(rank.page-1)*rank.size;
+        const columns=[...fields,"gain","change","banChange"];
+        $("#rank-total").textContent=`${rows.length} 隻精靈　依${names[rank.sort]}${rank.desc?"由高到低":"由低到高"}`;
+        $("#rank-body").innerHTML=`<div class="rank-head"><span>序</span><span>精靈 / 分析</span>${columns.map(k=>btn(names[k]+(rank.sort===k?(rank.desc?" ↓":" ↑"):""),`data-sort="${k}" aria-pressed="${rank.sort===k}"`)).join("")}<span>操作</span></div>`+
+            (rows.slice(start,start+rank.size).map((r,i)=>`<div class="rank-row"><span>${start+i+1}</span>${head(r.id,"#"+r.id)}
+            ${columns.map(k=>`<div class="metric ${value(r,k)>0&&k.endsWith("hange")?"up":value(r,k)<0?"down":""}"><small>${names[k]}</small>
+            ${k==="win_rate"?bar(r[k],1,k):amount(r,k)}${fields.includes(k)&&k!=="win_rate"?`<small>${r[k+"_rank"]?"#"+r[k+"_rank"]:"—"}</small>`:""}</div>`).join("")}
+            <div class="row-actions">${add(r.id)}${btn("圖鑑",`data-book="${r.id}"`,"link")}</div></div>`).join("")||empty("沒有符合條件的精靈"));
+        $("#pk-page").value=rank.page;
+        $("#pk-page").min=1;
+        $("#pk-page").max=pages;
+        const left=Math.max(1,Math.min(rank.page-2,pages-4));
+        $("#page-buttons").innerHTML=btn("‹",`aria-label="上一頁" data-page="${rank.page-1}" ${rank.page===1?"disabled":""}`)+
+            Array.from({length:Math.min(5,pages)},(_,i)=>choice(left+i,`data-page="${left+i}"`,left+i===rank.page)).join("")+
+            btn("›",`aria-label="下一頁" data-page="${rank.page+1}" ${rank.page===pages?"disabled":""}`)+`<small>共 ${pages} 頁</small>`;
+        root.querySelectorAll("[data-minimum]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.minimum===rank.min)));
+    }
+
+    function pet(){
+        const r=find(detail);
+        view.innerHTML=`<div class="surface profile"><div class="line">${btn("← 返回"+$('[data-tab="'+tab+'"]').firstChild.textContent,"data-back","link")}<div>${add(detail)} ${btn("完整圖鑑",`data-book="${detail}"`,"secondary-button compact-button")}</div></div>
+        <div class="profile-name">${img(detail)}<div><h2>${esc(name(detail))}</h2><small>#${detail}　競技 / ${tiers[tier]}</small></div></div>
+        ${r?`<div class="pk-recent">${fields.map(k=>`<span>${metrics[k]}<b>${fmt(r[k],k)}</b>${r[k+"_rank"]?"原榜 #"+r[k+"_rank"]:""}</span>`).join("")}</div>`:empty("目前未取得此精靈的統計資料")}
+        <div class="line"><h2>精靈分析</h2>${windows()}</div></div><div id="pk-analysis"></div>`;
+        analysis($("#pk-analysis"),detail,tier,hours);
+    }
+    function suggestions(){
+        const q=$("#pk-choose").value;
+        const ids=q.trim()?[...records.keys()]:items.map(r=>r.id);
+        $("#pk-suggestions").innerHTML=selected.length===4?"已選滿 4 隻":ids.filter(id=>!selected.includes(id)&&matches(id,q)).slice(0,5)
+            .map(id=>btn(img(id)+esc(name(id)),`data-pick="${id}"`,"suggestion")).join("")||"無符合結果";
+    }
+    function matrix(title,labels,rows,tools="") {
+        return `<section class="surface matrix"><header class="line"><h2>${title}</h2>${tools}</header><div class="matrix-grid" style="--cols:${labels.length}"><b>項目</b>${labels.map(id=>btn(esc(name(id)),`data-pet="${id}"`,"link")).join("")}
+        ${rows.map(([label,...cells])=>`<strong>${label}</strong>${cells.map((cell,i)=>`<div style="--series:${colors[i]}">${cell}</div>`).join("")}`).join("")}</div></section>`;
+    }
+    function comparison(title,ids,rows,keys=fields){
+        return matrix(title,ids,keys.map(k=>{
+            const max=k==="win_rate"?1:Math.max(...rows.map(r=>r?.[k]||0));
+            return [names[k],...rows.map(r=>bar(r?.[k],max,k))];
         }));
     }
-
-    async function load() {
-        request?.abort();
-        const controller = request = new AbortController();
-        const { kind } = state;
-        const query = { ...state, period: kind === "pet" ? state.period : "total" };
-        if (!main() || query.tier === "0") delete query.tier;
-        find('[data-group="tier"]').hidden = !main();
-        pager.hidden = minimum.disabled = true;
-        for (const control of root.querySelectorAll("[data-value]")) {
-            control.setAttribute("aria-pressed", String(state[control.parentElement.dataset.group] === control.dataset.value));
+    async function explore(token){
+        const compare=tab==="compare";
+        const ids=selected.length?[...selected]:compare?[]:items.slice(0,1).map(r=>r.id);
+        sync();
+        view.innerHTML=`<section class="surface chooser">
+            <div class="line"><h2>${compare?"精靈比較":"歷史趨勢"} <small>${compare?"選擇 2 至 4 隻":"最多 4 隻"}</small></h2>${windows()}</div>
+            <div class="picks">${ids.map((id,i)=>`<div style="--series:${colors[i]}">${head(id)}${selected.length?btn("×",`data-remove="${id}" aria-label="移除${esc(name(id))}"`):btn("保留",`data-pick="${id}"`,"link")}</div>`).join("")}
+            <input type="search" id="pk-choose" placeholder="輸入精靈名稱或 ID" aria-label="新增精靈"></div>
+            <div id="pk-suggestions"></div></section><div id="pk-results"></div>`;
+        suggestions();
+        const target=$("#pk-results");
+        if(ids.length<(compare?2:1)){
+            target.innerHTML=`<div class="surface notice">${compare?"選取精靈後，可比較六個段位與近期表現。":"目前沒有歷史樣本。"}${btn("從排行選取 →",'data-go="rank"',"link")}</div>`;
+            return;
         }
-        find('[data-group="period"]').hidden = kind !== "pet";
-        retry.hidden = table.hidden = true;
-        search.disabled = true;
-        status.textContent = "正在取得台服榜單…";
-        status.classList.remove("peak-stale");
-        range.textContent = empty.textContent = "";
-        try {
-            const [data, records, conversion] = await Promise.all([
-                statistics(query, AbortSignal.any([controller.signal, AbortSignal.timeout(45000)])),
-                catalogs[kind]().catch(() => []), converters,
-            ]);
-            if (controller !== request) return;
-            traditional = conversion.convertToTraditionalChinese || (value => value);
-            const lookup = new Map(records.map(record => [record.id, record]));
-            items = data.items.map(row => {
-                const record = lookup.get(row.id);
-                const name = traditional(record?.name) || kinds[kind] + " #" + row.id;
-                const stats = record?.attr_bonus;
-                const labels = { hp: "體力", atk: "攻擊", def: "防禦", sp_atk: "特攻", sp_def: "特防", spd: "速度" };
-                const bonus = stats && Object.entries(labels).filter(([key]) => stats[key])
-                    .map(([key, label]) => label + (stats[key] > 0 ? "+" : "") + stats[key] + (stats.percent ? "%" : "")).join("、");
-                return { ...row, name, description: record?.ability_desc || record?.suit_desc || bonus,
-                    search: [name, record?.name, row.id, ...(record?.searchAliases || [])].join(" ").toLowerCase() };
-            });
-            if (!query.tier) remember(data);
-            fields = Object.keys(metrics).filter(field => field !== "bans" || kind === "pet");
-            const header = element("tr");
-            header.append(element("th", "序"), element("th", kinds[kind]));
-            for (const field of fields) {
-                const th = element("th");
-                th.dataset.sort = field;
-                th.append(button(metrics[field], () => {
-                    descending = sort !== field || !descending;
-                    sort = field;
-                    render();
-                }));
-                header.append(th);
-            }
-            table.tHead.replaceChildren(header);
-            const stamp = new Date(data.fetched_at).toLocaleString("zh-Hant", { timeZone: "Asia/Taipei", hour12: false });
-            const cache = data.offline ? "離線模擬資料" : data.stale ? "過期快照" : "已保存快照";
-            status.classList.toggle("peak-stale", data.stale);
-            status.textContent = `台服 ${modes[state.mode]}${periods[query.period]}　${main() ? tiers[state.tier] : "擴充榜單（未驗證）"}　${cache}　擷取於 ${stamp} (UTC+8)`;
-            range.textContent = Object.entries(data.coverage).map(([key, entry]) =>
-                `${metrics[key]}榜 ${entry.success ? entry.count + " 筆" : "未取得"}`).join("　") + (data.complete === false ? "　部分資料，榜單覆蓋不足。" : "");
-            if (!records.length) range.textContent += " 圖鑑載入失敗，暫以編號顯示。";
-            if (data.stale && data.last_attempt && Object.values(data.last_attempt).every(entry => !entry.success))
-                range.textContent += " 最近一次未取得資料，顯示上次快照。";
-            minimum.disabled = search.disabled = false;
-            render();
-        } catch (error) {
-            if (controller !== request) return;
-            status.textContent = error instanceof TypeError || error instanceof SyntaxError ? "無法取得台服榜單，請稍後再試。" :
-                error.name === "TimeoutError" ? "查詢逾時，請稍後再試。" : error.message;
-            retry.hidden = false;
+        target.innerHTML=empty("讀取分析資料中…");
+        const multi=snapshot("history",{ids:ids.join(","),tier,hours});
+        const cross=compare?Promise.all(ids.map(id=>snapshot("compare",{id}))):Promise.resolve([]);
+        const [hist,comp]=await Promise.allSettled([multi,cross]);
+        if(token!==revision) return;
+        const h=hist.value, c=comp.value;
+        const samples=ids.map(id=>h?.items.find(r=>r.id===id) || find(id));
+        const recent=samples.map(r=>r?.recent?.[hours]);
+        const series=ids.map(id=>({name:name(id),points:h?.series?.[id]||[]}));
+        const points=series[0].points;
+        const range=points.length===1?"目前僅有一份快照　"+stamp(points[0].time*1000)+"（UTC+8）":points.length?stamp(points[0].time*1000)+" 至 "+stamp(points.at(-1).time*1000)+"（UTC+8）":"尚無可用時間";
+        const keys=["appearances","wins","win_rate","bans"];
+        const all=compare&&c?comparison("全部段位累計",ids,c.map(v=>v.tiers[0]?.items[0])):"";
+        const byTier=compare&&c?matrix("分段表現",ids,tiers.map((t,i)=>{
+            const slots=c.map(v=>v.tiers[i]);
+            const vals=slots.map(s=>s?.items[0]?.[tierField]);
+            const max=tierField==="win_rate"?1:Math.max(...vals.map(n=>n??0));
+            const same=slots.every(s=>s?.fetched_at===slots[0]?.fetched_at);
+            const when=s=>s?stamp(s.fetched_at)+(s.stale?" 過期":s.complete?"":" *"):"未取樣";
+            return [t+(same?`<small>${when(slots[0])}</small>`:""),...vals.map((v,j)=>bar(v,max,tierField)+(same?"":`<small>${when(slots[j])}</small>`))];
+        }),`<div class="switch">${keys.map(k=>choice(metrics[k],`data-tier-field="${k}"`,tierField===k)).join("")}</div>`).replace("</section>","<small>UTC+8　* 部分榜單　— 未取得或無法計算</small></section>"):"";
+        const changes=recent.some(Boolean)?matrix(label(hours)+"增量與名次",ids,[
+            ["實際期間",...recent.map(duration)],
+            ...keys.map(k=>[k==="win_rate"?"近期勝率":"新增"+metrics[k],...recent.map(r=>fmt(r?.[k],k))]),
+            ...["appearances","bans"].map(k=>[metrics[k]+"升降",...recent.map(r=>delta(r?.[k+"_rank_change"]))])
+        ]):"";
+        const ranks=!compare && points.length?matrix("原榜名次對照",ids,
+            [...new Set([0,points.length-1])].flatMap(i=>["appearances","bans"].map(k=>[
+                metrics[k]+`<small>${stamp(points[i].time*1000)}</small>`,
+                ...series.map(line=>line.points[i]?.[k+"_rank"]?"#"+line.points[i][k+"_rank"]:"—")
+            ]))):"";
+        const graph=`<section class="surface graph"><div class="line"><h2>${tiers[tier]}累計走勢</h2><div class="switch">${keys.map(k=>choice(metrics[k],`data-field="${k}"`,historyField===k)).join("")}</div></div>
+            <p>${range}</p><div class="pk-chart"></div></section>`;
+        target.innerHTML=(comp.status==="rejected"?empty("跨段位資料暫時無法讀取"):"")+all+
+            (compare&&tier?comparison(tiers[tier]+"累計",ids,samples):"")+
+            byTier+(hist.status==="rejected"?empty("暫時無法取得歷史資料"):graph)+changes+ranks+
+            (!compare?comparison(tiers[tier]+"目前累計",ids,samples):"");
+        const chart=target.querySelector(".pk-chart");
+        if(chart){
+            const draw=()=>plot(chart,series,historyField);
+            draw();
+            let width=chart.clientWidth;
+            observer?.disconnect();
+            observer=new ResizeObserver(()=>{if(chart.clientWidth!==width){ width=chart.clientWidth; draw(); }});
+            observer.observe(chart);
         }
     }
-    retry.onclick = load;
-    search.oninput = minimum.oninput = () => render();
+    let observer, returnY=0, lastFocus;
+    function render(){
+        observer?.disconnect();
+        const token=++revision;
+        sync();
+        if(!stats) return;
+        if(detail) pet();
+        else if(tab==="home") home();
+        else if(tab==="rank") ranking();
+        else explore(token);
+    }
+    function toggle(id){
+        const at=selected.indexOf(id);
+        if(at>=0) selected.splice(at,1);
+        else if(selected.length===4) return toast("最多可比較 4 隻精靈","error");
+        else selected.push(id);
+        if(!detail&&["compare","history"].includes(tab)) render();
+        else { sync(); toast(at<0?"已加入精靈比較":"已移除精靈"); }
+    }
+    const top=()=>root.scrollIntoView({block:"start"});
+    root.addEventListener("click",e=>{
+        const control=e.target.closest("button");
+        if(!control) return;
+        const d=control.dataset;
+        if(d.book) return openPetInfo(+d.book);
+        if(d.add||d.pick||d.remove) {
+            if(d.pick && tab==="history" && !selected.length && items.length && +d.pick!==items[0].id)selected.push(items[0].id);
+            return toggle(+(d.add||d.pick||d.remove));
+        }
+        if(d.retry!=null) return load();
+        if(d.back!=null){
+            detail=null;
+            render();
+            requestAnimationFrame(()=>{window.scrollTo(0,returnY); $(lastFocus||"[data-tab=home]")?.focus({preventScroll:true});});
+            return;
+        }
+        if(d.pet){
+            returnY=scrollY;
+            lastFocus='[data-pet="'+d.pet+'"]';
+            detail=+d.pet;
+        } else if(d.tab||d.go){
+            tab=d.tab||d.go;
+            detail=null;
+        } else if(d.all){
+            Object.assign(rank,{q:"",page:1,sort:d.all,desc:d.desc!=="false",min:d.min==="0"?0:d.all==="win_rate"?threshold:0,valid:d.all==="win_rate"});
+            tab="rank";
+        } else if(d.hours){hours=+d.hours;render();return;}
+        else if(d.tierField){tierField=d.tierField;render();return;}
+        else if(d.field){historyField=d.field;render();return;}
+        else if(d.minimum!=null){rank.min=+d.minimum;$("#peak-min").value=rank.min;rank.page=1;list();return;}
+        else if(d.sort){
+            rank.desc=rank.sort===d.sort?!rank.desc:true;
+            rank.sort=d.sort;rank.page=1;list();return;
+        } else if(d.page){rank.page=+d.page;list();top();return;}
+        else if(d.reset!=null){Object.assign(rank,{q:"",min:0,valid:false,page:1,sort:"appearances",desc:true});}
+        else return;
+        render();top();
+    });
+    root.addEventListener("input",({target:t})=>{
+        if(t.id==="pk-choose") return suggestions();
+        if(t.id==="pk-threshold"){
+            threshold=Math.max(0,Math.floor(t.valueAsNumber||0));
+            $(".board.win_rate").outerHTML=board("高勝率","win_rate");
+            return;
+        }
+        if(!["peak-search","peak-min","valid-only"].includes(t.id))return;
+        Object.assign(rank,{page:1,q:$("#peak-search").value,min:Math.max(0,Math.floor($("#peak-min").valueAsNumber||0)),valid:$("#valid-only").checked});
+        list();
+    });
+    root.addEventListener("change",({target:t})=>{
+        if(t===select){tier=+select.value;rank.page=1;load();}
+        if(t.id==="pk-size"){rank.size=+t.value;rank.page=1;list();}
+    });
+    root.addEventListener("submit",e=>{
+        if(e.target.id==="pk-jump"){e.preventDefault();rank.page=+$("#pk-page").value;list();top();}
+    });
+    root.addEventListener("error",e=>{if(e.target.matches?.(".portrait img"))e.target.remove();},true);
+    let request=0;
+    async function load(){
+        const current=++request;
+        ++revision;
+        stats=null;
+        sync();
+        view.innerHTML="";
+        status.textContent="讀取競技快照中…";
+        try{
+            const [data,[book,conversion]]=await Promise.all([snapshot("statistics",{mode:"sport",kind:"pet",period:"total",tier},true),catalog]);
+            if(current!==request)return;
+            const convert=conversion.convertToTraditionalChinese || (s=>s);
+            if(!records.size)for(const record of book.pets){
+                const title=convert(record.name);
+                records.set(record.id,{name:title,search:[title,record.name,...(record.searchAliases||[])].join(" ").toLowerCase()});
+            }
+            stats=data;
+            items=data.items;
+            status.innerHTML=`<span>${data.offline?"離線樣本":"台服"}</span> ${data.stale?"過期 / ":""}${data.complete?"三榜已取至尾頁":"部分資料"}　${stampLong(data.fetched_at)} (UTC+8)`;
+            render();
+        }catch(error){
+            if(current!==request)return;
+            status.textContent=error.name==="Error"?error.message:"快照服務暫時無法連線";
+            view.innerHTML=`<div class="surface notice">尚無法顯示這個段位的統計。${btn("重新讀取","data-retry","link")}</div>`;
+        }
+    }
     load();
 }

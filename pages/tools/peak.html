@@ -1,23 +1,16 @@
         <section class="panel" id="peak-section" aria-labelledby="peak-heading">
-            <div class="panel-header">
-                <h1 class="panel-title" id="peak-heading">巔峰數據中心</h1>
-                <div role="group" aria-label="台服模式" data-group="mode"></div>
-            </div>
-            <div class="peak-controls">
-                <div role="group" aria-label="排行類別" data-group="kind"></div>
-                <div role="group" aria-label="統計週期" data-group="period"></div>
-                <label>最低出場 <input type="number" id="peak-min" min="0" step="1" placeholder="不限"></label>
-                <input id="peak-search"  type="search" aria-label="搜尋名稱或編號" placeholder="搜尋名稱或編號" autocomplete="off">
-            </div>
-            <div role="group" aria-label="競技段位" data-group="tier"></div>
-            <p class="panel-description" id="peak-status"  role="status"></p>
-            <button type="button" class="secondary-button compact-button" id="peak-retry" hidden>重試</button>
-            <p class="panel-description" id="peak-range"></p>
-            <p class="panel-description" id="peak-note">勝率僅比較已取得出場和勝場的榜單樣本。— 表示未知，榜外資料不代表零場。</p>
-            <table hidden aria-label="台服巔峰排行榜" id="peak-table">
-                <thead></thead><tbody></tbody>
-            </table>
-            <div class="peak-controls" id="peak-pages" hidden></div>
-            <p id="peak-empty"  role="status"></p>
-            <p class="panel-description">序號依目前排序。點選「原榜」或「原榜與趨勢」查看各榜原始名次。</p>
+            <header class="pk-head surface">
+                <div class="pk-top">
+                    <div><h1 id="peak-heading">巔峰數據中心</h1><div id="peak-status" role="status"></div></div>
+                    <div class="pk-filters">
+                        <label>模式<select aria-label="模式"><option>競技</option><option disabled>狂野（未開放）</option><option disabled>專家（未開放）</option><option disabled>大師（未開放）</option></select></label>
+                        <label>段位<select id="pk-tier" aria-label="段位"><option value="0">全部段位</option><option value="1">學徒</option><option value="2">猛將</option><option value="3">天驕</option><option value="4">王者</option><option value="5">聖皇及以上</option></select></label>
+                        <label>統計週期<select aria-label="統計週期"><option>本賽季</option><option disabled>賽月（未開放）</option></select></label>
+                    </div>
+                </div>
+                <nav class="pk-tabs" aria-label="巔峰分析">
+                    <button data-tab="home">環境總覽</button><button data-tab="rank">精靈排行</button><button data-tab="compare">精靈比較<span id="pk-count"></span></button><button data-tab="history">歷史趨勢</button>
+                </nav>
+            </header>
+            <div id="pk-view"></div>
         </section>
