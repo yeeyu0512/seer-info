@@ -1,27 +1,48 @@
 <section class="panel" id="peak-section" aria-labelledby="peak-heading">
     <header class="pk-top">
         <div><h1 id="peak-heading">巔峰數據中心</h1><div id="peak-status" role="status">讀取競技快照中…</div></div>
-        <div class="line"><b>競技 / 本賽季</b><select id="pk-tier" aria-label="段位"><option value="0">全部段位</option><option value="1">學徒</option><option value="2">猛將</option><option value="3">天驕</option><option value="4">王者</option><option value="5">聖皇及以上</option></select><button id="refresh">重新讀取</button></div>
+        <div class="line"><img id="badge" alt="" width="32" height="32"><select id="pk-tier" aria-label="段位"><option value="0">全部段位</option><option value="1">學徒</option><option value="2">猛將</option><option value="3">天驕</option><option value="4">王者</option><option value="5">聖皇及以上</option></select><button id="refresh">重新讀取</button></div>
     </header>
+    <div id="loading" aria-hidden="true"></div>
     <div id="workspace" hidden>
         <div class="line clock">
-            <strong id="moment"></strong>
+            <h2>本賽季焦點</h2>
             <button id="prev" aria-label="上一份">◀</button>
-            <input id="cursor" type="range" min="0" aria-label="歷史快照">
+            <details id="dates">
+                <summary><strong id="moment"></strong> ﹀</summary>
+                <div class="time-menu">
+                    <div id="times"></div>
+                    <div class="line"><input id="cursor" type="range" min="0" aria-label="歷史快照">
+                    <button id="play">播放</button><button id="speed">1×</button><button id="stop">停止</button>
+                    <button id="latest">最新</button><button id="pin">設為基準</button></div>
+                </div>
+            </details>
             <button id="next" aria-label="下一份">▶</button>
-            <button id="play">播放</button><button id="speed">1×</button><button id="stop">停止</button>
-            <button id="latest">最新</button><button id="pin">設為基準</button>
-            <details id="dates"><summary>時間列表</summary><div></div></details>
         </div>
         <div id="baseline"></div>
-        <div class="line filters">
-            <input id="peak-search" type="search" placeholder="搜尋名稱或編號" aria-label="搜尋名稱或編號">
-            <select id="rank-type" aria-label="屬性"><option value="0">全部屬性</option></select>
-            <label>出場 ≥ <input id="min" type="number" min="0" aria-label="最低出場"></label>
-            <label>勝率 <input id="low" aria-label="最低勝率" type="number" min="0" max="100" placeholder="0"> 至 <input id="high" aria-label="最高勝率" type="number" min="0" max="100" placeholder="100"> %</label>
-            <button id="rare">冷門高勝率</button><button id="reset">全部重設</button>
-        </div>
+        <div id="leaders"></div>
         <div class="arena">
+            <section class="ladder filters">
+                <div class="line list-top">
+                    <h2>精靈排行 <small id="summary"></small></h2>
+                    <input id="peak-search" type="search" placeholder="搜尋名稱或編號" aria-label="搜尋名稱或編號">
+                    <button id="filter" aria-expanded="false" aria-controls="options">篩選</button>
+                </div>
+                <div id="options" hidden>
+                    <div class="line"><select id="rank-type" aria-label="屬性"><option value="0">全部屬性</option></select>
+                    <label>出場 ≥ <input id="min" type="number" min="0" aria-label="最低出場"></label>
+                    <label>勝率 <input id="low" aria-label="最低勝率" type="number" min="0" max="100" placeholder="0"> 至 <input id="high" aria-label="最高勝率" type="number" min="0" max="100" placeholder="100"> %</label>
+                    <button id="rare">冷門高勝率</button><button id="reset">全部重設</button>
+                    <button id="group">比較前四</button></div>
+                    <div id="sort" class="line"></div>
+                </div>
+                <div id="columns"></div>
+                <div id="list"></div>
+            </section>
+        </div>
+        <dialog id="inspect" aria-labelledby="analysis-title"></dialog>
+        <details id="advanced">
+            <summary>進階分析</summary>
             <section class="sky">
                 <div class="line"><h2>環境星圖</h2><button id="brush">框選</button><button id="pan">平移</button><button id="minus" aria-label="縮小">−</button><button id="plus" aria-label="放大">＋</button><button id="origin">復位</button><button id="scale">對數</button><button id="color">勝率色</button></div>
                 <div class="space">
@@ -29,23 +50,21 @@
                     <div id="tip" hidden></div>
                 </div>
                 <div id="legend"></div>
-                <div class="line"><h2>平行座標</h2><small>沿軸拖曳篩選</small><button id="unbrush">清除選區</button></div>
-                <canvas id="axes" tabindex="0" aria-label="左右選軸，上下調下限，按住 Shift 調上限，Delete 取消"></canvas>
-                <small id="axis-key" aria-live="polite"></small>
-                <div id="ranges" class="line"></div>
+                <button id="clear-map" hidden>清除選區</button>
+                <details id="parallel">
+                    <summary>平行座標</summary>
+                    <div class="line"><small>沿軸拖曳篩選</small><button id="unbrush">清除選區</button></div>
+                    <canvas id="axes" tabindex="0" aria-label="左右選軸，上下調下限，按住 Shift 調上限，Delete 取消"></canvas>
+                    <small id="axis-key" aria-live="polite"></small>
+                    <div id="ranges" class="line"></div>
+                </details>
             </section>
-            <section class="ladder">
-                <div class="line"><h2>精靈排行</h2><strong id="summary"></strong><button id="group">比較前四</button></div>
-                <div id="sort" class="line"></div>
-                <div id="list"></div>
+            <section class="heat">
+                <div class="line"><h2>跨段位熱力矩陣</h2><div id="metric" class="line"></div><button id="only">只看比較</button></div>
+                <small>點欄名排序，點數值定位精靈與段位。顏色越深，數值越高。* 部分資料，— 缺值。</small>
+                <div id="page" class="line"></div><div id="matrix"></div>
             </section>
-        </div>
-        <aside id="inspect" hidden></aside>
-        <section class="heat">
-            <div class="line"><h2>跨段位熱力矩陣</h2><div id="metric" class="line"></div><button id="only">只看比較</button></div>
-            <small>點欄名排序，點數值定位精靈與段位。顏色越深，數值越高。* 部分資料，— 缺值。</small>
-            <div id="page" class="line"></div><div id="matrix"></div>
-        </section>
+        </details>
         <details id="coverage"><summary>採集範圍與資料限制</summary><div></div></details>
         <aside id="tray" hidden></aside>
     </div>

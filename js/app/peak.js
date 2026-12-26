@@ -1,3 +1,5 @@
+import { typeIconUrl } from "../shared/assets.js";
+import { openDialog, closeDialog } from "../shared/dialog-motion.js";
 import { createMap } from "./peak-scatter.js";
 import { loadPublishedPetCatalog } from "../data/pet-catalog-snapshot.js";
 import { loadChineseConverters } from "../shared/chinese.js";
@@ -34,7 +36,7 @@ export function initPeak({openPetInfo}){
     const type=id=>records.get(id)?.type;
     const name=id=>records.get(id)?.name||"精靈 #"+id;
     const title=id=>esc(name(id));
-    const head=id=>button(avatar(id)+"<span>"+title(id)+"</span>",'data-pet="'+id+'"',id===state.pet);
+    const head=(id,sub="")=>button(avatar(id)+"<span>"+title(id)+sub+"</span>"+icon(id),'data-pet="'+id+'"',id===state.pet);
     const value=(r,k)=>k==="gain"?r?.recent?.[state.hours]?.appearances:
         k==="change"?r?.recent?.[state.hours]?.appearances_rank_change:
         k==="banChange"?r?.recent?.[state.hours]?.bans_rank_change:r?.[k];
@@ -46,21 +48,23 @@ export function initPeak({openPetInfo}){
         $("#pk-tier").value=t;
         $("#pk-tier").dispatchEvent(new Event("change",{bubbles:true}));
     };
-    const narrow=matchMedia("(max-width: 800px)");
     const panel=$("#inspect");
-    $(".ladder").append(panel);
-    function dock(){
-        if(!panel.showPopover)return;
-        const shown=panel.matches(":popover-open");
-        const floating=narrow.matches&&!panel.hidden&&!$("#workspace").hidden;
-        if(shown&&!floating)panel.hidePopover();
-        if(floating&&!shown){
-            panel.popover="manual";
-            panel.showPopover();
+    panel.addEventListener("cancel",()=>{state.open=false;});
+    panel.addEventListener("click",e=>{
+        if(e.target!==panel)return;
+        const r=panel.getBoundingClientRect();
+        if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){
+            state.open=false;closeDialog(panel);
         }
-        if(!narrow.matches)panel.removeAttribute("popover");
-    }
-    narrow.addEventListener("change",dock);
+    });
+    for(const el of [$("#advanced"),$("#parallel")])el.addEventListener("toggle",()=>{
+        if(el.open){map.draw();matrix();}
+    });
+    document.addEventListener("click",e=>{
+        if(!e.target.closest("#dates"))$("#dates").open=false;
+    });
+    const badge=()=>$("#badge").src="assets/icons/peak-level/"+(state.tier===5?"聖皇":state.tier?tiers[state.tier]:"宇宙聖皇")+".png";
+    const icon=id=>type(id)?'<img class="element" loading="lazy" alt="'+esc(types.get(type(id))||"")+'" src="'+typeIconUrl(type(id))+'">':"";
     const catalog=Promise.all([loadPublishedPetCatalog().catch(()=>({pets:[]})),loadChineseConverters().catch(()=>({}))])
         .then(([book,conversion])=>{
             const convert=conversion.convertToTraditionalChinese||(s=>s);
@@ -101,7 +105,7 @@ export function initPeak({openPetInfo}){
         const latest=i===last&&!s.historical;
         $("#moment").textContent=(latest?"最新 ":"歷史 ")+stamp(s.fetched_at);
         $("#moment").classList.toggle("past",!latest);
-        $("#dates div").innerHTML=samples.map((v,j)=>button(stamp(v.time*1000)+(v.complete?"":" *"),'data-time="'+j+'"',i===j)).join("");
+        $("#times").innerHTML=samples.map((v,j)=>button(stamp(v.time*1000)+(v.complete?"":" *"),'data-time="'+j+'"',i===j)).join("");
         const cfg=s.sampling;
         const reasons={round_budget:"本輪額度不足",daily_budget:"每日額度不足",short:"短頁",empty:"空頁",page_limit:"達頁深"};
         const describe=c=>Object.entries(c||{}).map(([k,v])=>metrics[k]+" "+(v.success?fmt(v.count)+" 筆":"未取得")+"（"+esc(reasons[v.reason]||v.reason||"未記錄")+(v.target_pages?" "+v.pages.length+"/"+v.target_pages+" 頁":"")+"）").join("　");
@@ -118,9 +122,11 @@ export function initPeak({openPetInfo}){
     }
     async function boot(targetId=+url.get("at"),time=null){
         pause();
+        badge();
+        $("#loading").hidden=false;
         const token=++generation;
         $("#workspace").hidden=true;
-        dock();
+        closeDialog(panel);
         $("#peak-status").textContent="讀取競技快照中…";
         state.baseline=null;
         try{
@@ -130,10 +136,11 @@ export function initPeak({openPetInfo}){
             const target=time==null?list.samples.findIndex(r=>r.id===targetId):
                 list.samples.findIndex(r=>Math.abs(r.time-time)<=600);
             if((time!=null||targetId)&&target<0)toast("該段位沒有相近快照，已改看最新資料");
+            if(!timeline().length)throw Error("目前尚無快照");
             await load(target<0?timeline().length-1:target,true);
         }catch(error){
             if(token===generation)$("#peak-status").textContent=error.message;
-        }
+        }finally{if(token===generation)$("#loading").hidden=true;}
     }
     async function load(index,fresh=false){
         const token=++generation,t=state.tier,list=timeline(),anchor=list[index];
@@ -159,39 +166,49 @@ export function initPeak({openPetInfo}){
                 $("#rank-type").replaceChildren(new Option("全部屬性","0"),...choices.map(([k,v])=>new Option(v,k,false,k===current)));
             }
             $("#workspace").hidden=false;
-            clock();
+            clock();leaders();
             render(true);
             if(state.playing)schedule();
-            if(state.pet)locate(state.targetScroll===true);
-            if(state.targetScroll){$(".arena").scrollIntoView({block:"start"});state.targetScroll=false;}
+            if(state.pet&&state.open)locate();
         }catch(error){
             if(token!==generation)return;
             pause();
             $("#workspace").hidden=true;
-            dock();
+            closeDialog(panel);
             $("#peak-status").textContent=error.message+"，請重新讀取";
         }finally{
+            if(token===generation)$("#loading").hidden=true;
             if(token===generation)$("#workspace").removeAttribute("aria-busy");
         }
+    }
+    const primary=["appearances","win_rate","bans"];
+    function leaders(){
+        const labels={appearances:"出場最多",win_rate:"勝率最高",bans:"禁用最多"};
+        $("#leaders").innerHTML=Object.entries(labels).map(([key,label])=>{
+            const top=state.sample.items.reduce((best,r)=>r[key]!=null&&(!best||r[key]>best[key])?r:best,null);
+            if(!top)return "";
+            return button(avatar(top.id)+'<span><small>'+label+(key==='win_rate'?' ('+fmt(top.appearances)+' 場)':'')+'</small><strong>'+title(top.id)+'</strong></span><b>'+amount(top,key)+'</b>','data-pet="'+top.id+'"');
+        }).join("");
     }
     function rankList(animate){
         const list=$("#list"),positions=new Map();
         if(animate&&!reduced.matches)for(const el of list.children)positions.set(el.dataset.id,el.offsetTop);
         const {sort,desc,rows,ids,pet}=state;
-        const sig=[sort,desc,state.hours].join("/");
-        if(list.dataset.sort!==sig)list.scrollTop=0;
-        list.dataset.sort=sig;
-        $("#sort").innerHTML=Object.entries(sorts).map(([key,label])=>button(label+(key===sort?(desc?" ↓":" ↑"):""),'data-sort="'+key+'"',key===sort)).join("")+
+        const sortButton=key=>button(sorts[key]+(key===sort?(desc?" ↓":" ↑"):""),'data-sort="'+key+'"',key===sort);
+        const keys=primary.includes(sort)?primary:[sort,...primary.slice(1)];
+        list.scrollTop=0;
+        $("#columns").innerHTML='<span>#</span><span>精靈 '+sortButton('appearances')+'</span>'+keys.map(sortButton).join("")+'<span>比較</span>';
+        $("#sort").innerHTML="其他排序 "+Object.keys(sorts).filter(k=>!primary.includes(k)).map(sortButton).join("")+
             button(state.hours===24?"近 24 小時":"近 7 日","data-window");
-        const max=Math.max(1,...rows.map(r=>Math.abs(value(r,sort)??0)));
-        list.innerHTML=rows.map((r,i)=>`<div data-id="${r.id}" class="${r.id===pet?"current":""}" style="--score:${Math.abs(value(r,sort)??0)/max*100}%">
-            <small>${value(r,sort)==null?"—":i+1}</small>${head(r.id)}
-            <span><b>${amount(r,sort)}</b><small>${sort==="win_rate"?fmt(r.appearances)+" 場":fmt(r.win_rate,"win_rate")}</small></span>
+        const max=Math.max(1,...rows.map(r=>Math.abs(value(r,keys[0])??0)));
+        list.innerHTML=rows.map((r,i)=>`<div data-id="${r.id}" class="${r.id===pet?"current":""}" style="--score:${Math.abs(value(r,keys[0])??0)/max*100}%">
+            <small>${value(r,sort)==null?"—":i+1}</small>${head(r.id,`<small>出場 ${fmt(r.appearances)}</small>`)}
+            ${keys.map(k=>'<b class="'+k+'">'+amount(r,k)+'</b>').join("")}
             ${button(ids.includes(r.id)?"✓":"＋",'data-add="'+r.id+'" aria-label="比較 '+title(r.id)+'"',ids.includes(r.id))}</div>`).join("")||"<p>沒有符合的精靈，請調整篩選或段位。</p>";
-        if(animate){
-            list.scrollTop=0;
+        if(animate&&!reduced.matches){
             for(const el of list.children){
                 if(el.offsetTop>list.clientHeight)break;
+                for(const n of el.querySelectorAll("b"))n.animate([{opacity:0,translate:"0 5px"},{opacity:1,translate:"0"}],{duration:320});
                 const d=positions.get(el.dataset.id)-el.offsetTop;
                 if(d)el.animate([{transform:"translateY("+Math.max(-450,Math.min(450,d))+"px)"},{transform:"translateY(0)"}],{duration:540,easing:"cubic-bezier(.2,.7,.2,1)"});
             }
@@ -221,15 +238,24 @@ export function initPeak({openPetInfo}){
     function inspect(){
         const {pet,ids,baseline,metric,hours,tier,sample}=state;
         const box=$("#inspect"),tray=$("#tray");
-        tray.hidden=!ids.length;
-        tray.innerHTML=ids.map(id=>button(avatar(id)+title(id)+" ×",'data-add="'+id+'"')).join("")+
-            button("比較 "+ids.length,"data-open")+button("清空","data-clear");
-        box.hidden=!state.open||(!pet&&!ids.length);
-        dock();
-        if(box.hidden)return;
-        const group=[...new Set([pet,...ids].filter(Boolean))];
+        // Preserve the comparison trigger so closing the dialog restores focus.
+        if(tray.dataset.selection!==ids.join(",")){
+            const wasFocused=tray.contains(document.activeElement);
+            const oldWidth=tray.offsetWidth;
+            tray.dataset.selection=ids.join(",");
+            tray.hidden=!ids.length;
+            tray.innerHTML=ids.map(id=>button(avatar(id)+"<span>"+title(id)+"</span> ×",'data-add="'+id+'" aria-label="移除 '+title(id)+'"')).join("")+
+                button("比較 "+ids.length,"data-open")+button("清空","data-clear");
+            if(!reduced.matches&&oldWidth&&ids.length){
+                tray.animate([{scale:String(Math.min(1.08,oldWidth/tray.offsetWidth))},{scale:"1"}],{duration:180,easing:"ease-out"});
+            }
+            if(wasFocused)(ids.length?$("#tray [data-open]"):$("#peak-search")).focus({preventScroll:true});
+        }
+        if(!state.open||(!pet&&!ids.length)){closeDialog(box);return;}
+        const group=(state.comparing||!pet)&&ids.length?ids:[pet];
+        const scroll=box.open?box.scrollTop:0;
         const table=(row,caption)=>`<div><strong>${caption}</strong>${fields.map(k=>`<span>${metrics[k]}<b>${fmt(row?.[k],k)}</b>${row?.[k+"_rank"]?" #"+row[k+"_rank"]:""}</span>`).join("")}</div>`;
-        box.innerHTML=`<div class="line"><h2>精靈分析</h2>${button("收合","data-close")}${button(hours===24?"近 24 小時":"近 7 日","data-window")}${button("跨段比較","data-heat")}</div>
+        box.innerHTML=`<div class="line"><h2 id="analysis-title">${group.length>1?"精靈比較":"精靈分析"}</h2>${button("收合","data-close")}${button(hours===24?"近 24 小時":"近 7 日","data-window")}${button("跨段比較","data-heat")}</div>
             ${group.map(id=>{
                 const row=selectedRows.get(id),recent=row?.recent?.[hours];
                 return `<article><div class="line">${head(id)} #${id} ${esc(types.get(type(id))||"")}
@@ -240,8 +266,9 @@ export function initPeak({openPetInfo}){
                     <small>${!row?"本段未上榜":row.win_rate==null?"星圖缺少有效勝率　":""}${recent?duration(recent)+"　出場名次 "+delta(recent.appearances_rank_change)+"　禁用名次 "+delta(recent.bans_rank_change):" 暫無連續樣本"}</small></article>`;
             }).join("")}
             <div class="line"><h2>累計走勢</h2>${fields.map(k=>button(metrics[k],'data-field="'+k+'"',k===metric)).join("")}</div><div class="pk-chart"></div>`;
-        box.scrollTop=0;
-        const chart=$(".pk-chart"),trend=ids.length?ids:[pet];
+        openDialog(box);
+        box.scrollTop=scroll;
+        const chart=$(".pk-chart"),trend=group;
         if(state.playing){
             chart.textContent="暫停播放可查看走勢";
             return;
@@ -272,12 +299,16 @@ export function initPeak({openPetInfo}){
         setPressed("brush",state.brush);setPressed("pan",!state.brush);
         $("#scale").textContent=state.log?"對數":"線性";
         $("#color").textContent=state.byType?"屬性色":"勝率色";
-        rankList(animate);map.draw();matrix();inspect();save();
+        $("#clear-map").hidden=!state.box;
+        $("#filter").textContent=attr||min||lo||hi||state.box||Object.keys(state.bounds).length?"篩選 •":"篩選";
+        rankList(animate);
+        if($("#advanced").open){map.draw();matrix();}
+        inspect();save();
     }
     function pick(id){
-        state.pet=id;state.open=true;
+        state.pet=id;state.open=true;state.comparing=false;
         highlight();map.draw(true);
-        locate(true);
+
     }
     function highlight(){
         for(const el of root.querySelectorAll("#list .current,#matrix .current")){
@@ -291,22 +322,27 @@ export function initPeak({openPetInfo}){
         }
         inspect();save();
     }
-    function locate(scroll){
+    function locate(){
         const row=$("#list .current");
         if(row)$("#list").scrollTop=row.offsetTop-$("#list").clientHeight/2;
-        if(narrow.matches){
-            $("#inspect").scrollTop=0;
-            const chart=$("#stars").getBoundingClientRect();
-            if(scroll&&(chart.top>innerHeight*.45 || chart.bottom<110))$("#stars").scrollIntoView({block:"start"});
-        }
     }
     function add(id){
         if(state.ids.includes(id))state.ids=state.ids.filter(n=>n!==id);
         else if(state.ids.length===4)return toast("最多可比較 4 隻精靈","error");
         else state.ids.push(id);
-        if(!state.ids.length)state.only=false;
-        state.open=true;
-        render();
+        if(!state.ids.length){
+            state.only=false;
+            if(state.comparing)state.open=false;
+        }
+
+        const plus=$('#list [data-add="'+id+'"]');
+        if(plus){
+            plus.textContent=state.ids.includes(id)?"✓":"＋";
+            plus.setAttribute("aria-pressed",state.ids.includes(id));
+        }
+        $("#only").disabled=!state.ids.length;
+        if($("#advanced").open)matrix();
+        inspect();save();
     }
     function clearBrush(){
         state.bounds={};state.box=null;
@@ -327,6 +363,11 @@ export function initPeak({openPetInfo}){
         boot(target||0,target?null:time);
     }
     const controls={
+        filter:()=>{
+            $("#options").hidden=!$("#options").hidden;
+            $("#filter").setAttribute("aria-expanded",!$("#options").hidden);
+        },
+        "clear-map":()=>{clearBrush();render();},
         refresh:()=>boot(0),prev:()=>move(state.index-1),next:()=>move(state.index+1),latest:()=>move(timeline().length-1),
         stop:()=>move(0),speed:()=>{
             state.speed=state.speed===4?1:state.speed*2;
@@ -343,7 +384,7 @@ export function initPeak({openPetInfo}){
             reset();$("#min").value=10;$("#low").value=55;
             state.sort="appearances";state.desc=false;render(true);
         },
-        group:()=>{state.ids=state.rows.slice(0,4).map(r=>r.id);state.pet=state.ids[0];state.open=true;render();},
+        group:()=>{state.ids=state.rows.slice(0,4).map(r=>r.id);state.comparing=true;state.pet=state.ids[0];state.open=true;render();},
         only:()=>{state.only=!state.only;matrix();},
         pan:()=>{state.brush=false;render();},brush:()=>{state.brush=true;render();},
         plus:()=>map.zoom(1.5),minus:()=>map.zoom(1/1.5),origin:()=>{map.reset();map.draw();},
@@ -353,7 +394,14 @@ export function initPeak({openPetInfo}){
     };
     root.addEventListener("click",e=>{
         const b=e.target.closest("button");
-        if(!b)return;
+        if(!b){
+            const row=e.target.closest("#list>div");
+            if(row){
+                const trigger=row.querySelector("[data-pet]");
+                trigger.focus({preventScroll:true});trigger.click();
+            }
+            return;
+        }
         if(Object.hasOwn(controls,b.id))return controls[b.id]();
         const d=b.dataset;
         if(d.time!=null)return move(+d.time);
@@ -361,21 +409,20 @@ export function initPeak({openPetInfo}){
         if(d.book)return openPetInfo(+d.book);
         if(d.cell!=null){
             const t=+d.cell;
-            state.pet=+d.id;state.open=true;
-            if(t===state.tier){$(".arena").scrollIntoView({block:"start"});return pick(state.pet);}
-            state.targetScroll=true;
+            state.comparing=false;state.pet=+d.id;state.open=true;
+            if(t===state.tier)return pick(state.pet);
+
             state.target=state.other[t].data.snapshot_id;setTier(t);return;
         }
         if(d.pet){
-            if(b.closest("#matrix"))$(".arena").scrollIntoView({block:"start"});
             pick(+d.pet);
-            if(e.detail===0)$("#stars").focus({preventScroll:true});
+
             return;
         }
         if(d.add){
-            const listAction=b.closest("#list");
+            const listAction=b.closest("#list"),trayAction=b.closest("#tray");
             add(+d.add);
-            if(e.detail===0)(listAction?$("#list"):$("#inspect")).querySelector('[data-add="'+d.add+'"]')?.focus({preventScroll:true});
+            if(e.detail===0&&!trayAction)(listAction?$("#list"):$("#inspect")).querySelector('[data-add="'+d.add+'"]')?.focus({preventScroll:true});
             return;
         }
         if(d.sort){
@@ -387,13 +434,17 @@ export function initPeak({openPetInfo}){
         }else if(d.field){state.metric=d.field;matrix();inspect();}
         else if("window" in d){state.hours=state.hours===24?168:24;render();}
         else if("close" in d){state.open=false;inspect();}
-        else if("open" in d){state.open=true;inspect();$("#inspect").scrollIntoView({block:"nearest"});}
+        else if("open" in d){state.comparing=true;state.open=true;inspect();}
         else if("clear" in d){state.ids=[];state.only=false;render();}
         else if("heat" in d){
             state.only=!!state.ids.length;
-            state.open=false;inspect();matrix();$(".heat").scrollIntoView({block:"start"});
+            $("#advanced").open=true;state.open=false;inspect();matrix();$(".heat").scrollIntoView({block:"start"});
         }else return;
-        if(e.detail===0)root.querySelector("button[data-"+Object.keys(d)[0]+'="'+Object.values(d)[0]+'"]')?.focus({preventScroll:true});
+        if(e.detail===0&&!b.isConnected){
+            const key=Object.keys(d)[0];
+            const scope=panel.open?panel:root;
+            [...scope.querySelectorAll("button[data-"+key+"]")].find(el=>el.dataset[key]===d[key]&&el.offsetWidth)?.focus({preventScroll:true});
+        }
     });
     root.addEventListener("input",e=>{
         if(e.target.id==="cursor"){
@@ -411,13 +462,16 @@ export function initPeak({openPetInfo}){
         }
         if(e.target.id==="rank-type")render();
     });
-    root.addEventListener("error",e=>{if(e.target.matches?.(".portrait img"))e.target.remove();},true);
+    root.addEventListener("error",e=>{if(e.target.matches?.(".portrait img,.element"))e.target.remove();},true);
     root.addEventListener("keydown",e=>{
-        if(e.key==="Escape"){state.open=false;inspect();$("#dates").open=false;}
+        if(e.key==="Escape")$("#dates").open=false;
     });
     $("#pk-tier").value=state.tier;
     $("#peak-search").value=url.get("q")||url.get("search")||"";
     for(const k of ["min","low","high"])$("#"+k).value=url.get(k)||"";
     if(url.has("valid")&&!$("#low").value)$("#low").value="0";
+    state.comparing=!state.pet&&!!state.ids.length;
+    state.open=!!state.pet||state.comparing;
+    if(["min","low","high","type"].some(k=>url.has(k)))controls.filter();
     boot();
 }
