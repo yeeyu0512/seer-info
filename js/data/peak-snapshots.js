@@ -20,12 +20,18 @@ export async function snapshot(route, params, fresh = false) {
     const promise = (async () => {
         const res = await fetch(url,{credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(15000)});
         const data = await res.json();
-        if (!res.ok) throw Error(({maintenance:"台服功能維護中",no_snapshot:"目前尚無快照",config_changed:"賽季設定更新中"})[data.code] || "暫時無法讀取榜單");
-        if (route === "compare") {
+        if (res.status===429) throw Error("讀取頻率過高，請稍後重新讀取");
+        if (!res.ok) throw Error(({round_budget:"本輪採集額度不足，尚無此段位快照",daily_budget:"今日採集額度不足，尚無此段位快照",maintenance:"台服功能維護中",no_snapshot:"目前尚無快照",config_changed:"賽季設定更新中"})[data.code] || "暫時無法讀取榜單");
+        if (route === "timeline") {
+            if (data.tier !== Number(params.tier) || !Array.isArray(data.samples) || !data.samples.length ||
+                data.samples.length > 84 || data.samples.some(s => !Number.isSafeInteger(s.id) || !Number.isFinite(s.time)))
+                throw Error("快照時間不符");
+        } else if (route === "compare") {
             if (!Array.isArray(data.tiers) || data.tiers.length !== 6 || data.id !== Number(params.id)) throw Error("段位資料不完整");
         } else if (data.server !== "tw" || data.mode !== "sport" || data.kind !== "pet" || data.period !== "total" ||
             Number(data.tier ?? 0) !== Number(params.tier ?? 0) || !Number.isFinite(Date.parse(data.fetched_at)) ||
             !Array.isArray(data.items) || data.items.some(r => !Number.isSafeInteger(r.id) || r.id <= 0)) throw Error("快照格式不符");
+        if (params.at && data.snapshot_id !== Number(params.at)) throw Error("快照時間不符");
         return data;
     })();
     if (cache.size >= 48) cache.delete(cache.keys().next().value);
