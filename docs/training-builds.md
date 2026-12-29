@@ -98,7 +98,9 @@ publication 為 null 或含 status、public_name、description、published_at、
 
 匿名訪客和會員都能呼叫 Edge Function `public-author-avatars`。請求只帶 author_ids，每批最多 24 個不重複的公開作者 UUID。回應含 items（author_id、url、updated_at）和 expires_in（300 秒）。只接受本站 HTTPS Storage 私有桶 `public-author-avatars` 的簽名路徑。網址僅在記憶體快取，預留 5 秒，過期後按需合併重取。圖片使用 no-referrer，下載失敗保留本站圖示，過期失敗最多補取一次。
 
-第三方頭像登入初始化、儲存個人設定和公開發布時，以空物件呼叫 `sync-public-avatar`。後端驗證身分、取得圖片並按需清理，結果可為 synced、fresh、not_applicable 或 profile_changed。同步失敗不阻擋會員操作。後端限制 64 KiB，每 24 小時刷新，資料庫只存路徑與中繼資料。公開介面不接收第三方帳號或原圖網址。
+第三方頭像在登入初始化、變更來源和公開發布時，以空物件呼叫 `sync-public-avatar`。後端驗證身分、取得圖片並按需清理，結果可為 synced、fresh、not_applicable 或 profile_changed。同步失敗不阻擋會員操作。後端限制 64 KiB，每 24 小時刷新，資料庫只存路徑與中繼資料。公開介面不接收第三方帳號或原圖網址。
+
+已選用 Discord 頭像的會員可從個人設定重新授權。站內核對原會員與綁定身分後更新頭像，同一分頁每 60 秒可發起一次。公開頭像收到 synced 或 fresh 後，同一分頁、同一次登入的頁面初始化在 24 小時內略過重複同步。頭像來源變更會重新請求，公開圖片仍依後端刷新時間更新。只改暱稱時不重傳 Discord 頭像。
 
 載入模擬培養沿用 s 參數及分享副本流程，不帶配置 UUID。
 

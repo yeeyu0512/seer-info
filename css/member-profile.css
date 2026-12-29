@@ -58,7 +58,7 @@
     }
     p { flex: 1 1 140px; margin: 0; color: var(--night-accent, #006675); overflow-wrap: anywhere; }
     p:empty { display: none; }
-    #profile-choose {
+    #profile-choose, #profile-sync {
         width: 100%; min-height: 44px; margin: 10px 0 0; padding: 8px 12px;
         border-radius: 10px; border: 1px solid var(--night-edge, #b5dee4);
         background: var(--night-accent-bg, #e3f6f8); color: var(--night-accent, #006675);

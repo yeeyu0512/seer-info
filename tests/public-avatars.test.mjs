@@ -3,6 +3,21 @@ import assert from "node:assert/strict";
 import {createAvatarReader, syncPublicAvatar} from "../js/account/public-avatars.js";
 
 const origin = "https://project.supabase.co";
+test("Discord sync skips repeat page loads but retries failures and new logins", async t => {
+    const cache = new Map();
+    globalThis.sessionStorage = { getItem: k => cache.get(k) ?? null,
+        setItem: (k,v) => cache.set(k,v), removeItem: k => cache.delete(k) };
+    t.after(() => delete globalThis.sessionStorage);
+    let calls = 0;
+    const client = { functions: { async invoke() {
+        return ++calls === 1 ? {error: true} : {data: {status: "fresh"}};
+    }}};
+    for (let i = 0; i < 5; i++) await syncPublicAvatar(client, "member", false, "login1");
+    assert.equal(calls, 2);
+    await syncPublicAvatar(client, "member", false, "login2");
+    await syncPublicAvatar(client, "member", true, "login2");
+    assert.equal(calls, 4);
+});
 const signed = origin + "/storage/v1/object/sign/public-author-avatars/a.png?token=example";
 
 test("batch distinct authors and merge expired reads", async () => {

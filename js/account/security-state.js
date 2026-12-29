@@ -12,7 +12,7 @@ export function consumeSecurityState(result = false) {
         const { id, action, provider, identity, start, verifier, outcome } = task;
         if (typeof id !== "string" || !uuid.test(id) ||
             !["google", "discord"].includes(provider) ||
-            !["link", "reauth"].includes(action) ||
+            !(["link", "reauth"].includes(action) || (action === "avatar" && provider === "discord")) ||
             (action === "link" ? identity !== undefined : typeof identity !== "string" || !uuid.test(identity)) ||
             !Number.isSafeInteger(start) || start > Date.now() || Date.now() - start >= 600000) return null;
         if (result) return outcomes.includes(outcome) ? task : null;

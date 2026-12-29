@@ -24,6 +24,9 @@ const { mockProfiles, exerciseProfile } = require('./member-profile-smoke.cjs');
             let admin = false, challenge, exchanges = 0, refreshes = 0;
             const memberId = randomUUID();
             const profiles = mockProfiles(memberId);
+            if (origin !== 'https://seerinfo.app') profiles.row = {
+                display_name: '新手賽爾', avatar_type: 'discord', avatar_id: null
+            };
             const errors = [];
             const states = [];
             await page.context().exposeFunction('reportState', state => states.push(state));

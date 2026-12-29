@@ -1,4 +1,5 @@
 import { syncPublicAvatar } from "./public-avatars.js";
+import { isSiteAuthor, refreshSiteAuthor } from "./site-author.js";
 import { toast } from "../shared/toast.js";
 import { cancelSkinImage, loadSkinImage, showImageLoading } from "../lookup/skin-image.js";
 import { createSelectionPicker } from "../shared/selection-picker.js";
@@ -97,7 +98,7 @@ export function createMemberProfile(doc, client, menu, avatar) {
             if (error) throw error;
             if (current === state) {
                 display(state, data ?? initial);
-                if (["google","discord"].includes(data?.avatar_type)) void syncPublicAvatar(client, state.user.id);
+                if (["google","discord"].includes(data?.avatar_type)) syncAvatar(state);
             }
         } catch {
             if (current === state) {
@@ -107,14 +108,29 @@ export function createMemberProfile(doc, client, menu, avatar) {
         }
     }
 
+    function syncAvatar(state, changed = false) {
+        const { id, last_sign_in_at } = state.user;
+        void syncPublicAvatar(client, id, changed, state.profile.avatar_type === "discord" ? last_sign_in_at : null);
+    }
+
     function connect(user) {
         if (!user?.id) return reset();
+        const discord = identityAvatar(user, "discord");
+        if (discord && (!current || discord !== identityAvatar(current.user, "discord"))) {
+            refreshSiteAuthor(user, discord);
+        }
         if (current?.user.id === user.id) {
             const previous = current.user;
             current.user = user;
             if (["google", "discord"].some(type => identityAvatar(previous, type) !== identityAvatar(user, type))) {
                 editor?.clear();
-                if (current.profile) display(current, current.profile);
+                if (current.profile) {
+                    const type = current.profile.avatar_type;
+                    display(current, current.profile);
+                    if (identityAvatar(previous, type) !== identityAvatar(user, type)) syncAvatar(current, true);
+                }
+            } else if (current.profile?.avatar_type === "discord" && previous.last_sign_in_at !== user.last_sign_in_at) {
+                syncAvatar(current);
             }
             return;
         }
@@ -140,16 +156,18 @@ export function createMemberProfile(doc, client, menu, avatar) {
             if (current === state) {
                 const changed = state.profile.avatar_type !== draft.avatar_type;
                 display(state, draft);
-                void syncPublicAvatar(client, state.user.id, changed);
+                if (changed || draft.avatar_type !== "discord") syncAvatar(state, changed);
             }
-        });
+        }, () => api.requestAvatarSync?.());
         if (!current.loading && !current.profile) load(current);
         editor.open(current);
     });
-    return { connect, reset, invalidate(id) { if (current && current.user.id !== id) reset(); } };
+    const api = { connect, reset, hasDiscordAvatar: () => !!current && !!identityAvatar(current.user, "discord"),
+        invalidate(id) { if (current && current.user.id !== id) reset(); } };
+    return api;
 }
 
-function createEditor(avatar, save) {
+function createEditor(avatar, save, syncDiscord) {
     const dialog = document.createElement("dialog");
     dialog.id = "member-profile";
     dialog.className = "changelog-dialog";
@@ -174,6 +192,7 @@ function createEditor(avatar, save) {
                 <option value="skin">皮膚</option>
             </select>
             <button type="button" id="profile-choose" aria-haspopup="dialog" hidden></button>
+            <button type="button" id="profile-sync" aria-haspopup="dialog" hidden>重新同步 Discord 頭像</button>
             <dl><dt>Email</dt><dd></dd><dt>建立日期</dt><dd></dd><dt>登入方式</dt><dd></dd></dl>
         </fieldset>
         </div>
@@ -212,11 +231,20 @@ function createEditor(avatar, save) {
     }
     dialog.addEventListener("close", () => { if (!dialog.open) clear(); });
     get("#profile-close").onclick = cancel.onclick = () => closeDialog(dialog);
+    get("#profile-sync").onclick = () => {
+        if (!state || busy) return;
+        if (input.value !== state.profile.display_name || selected !== state.profile.avatar_id)
+            return message("請先儲存個人設定，再同步頭像。");
+        closeDialog(dialog);
+        syncDiscord();
+    };
 
     async function preview() {
         const version = ++revision;
         const type = draftType = source.value;
         choose.hidden = !fromCatalog(type);
+        get("#profile-sync").hidden = type !== state.profile.avatar_type ||
+            !(isSiteAuthor(state.user) || (type === "discord" && state.user.identities?.some(row => row.provider === "discord")));
         cancel.textContent = "取消";
         message("");
         if (choose.hidden) return paint(photo, identityAvatar(state.user, type));

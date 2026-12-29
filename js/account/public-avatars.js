@@ -1,19 +1,35 @@
 const syncing = new Map();
 
-export function syncPublicAvatar(client, userId, changed = false) {
+export function syncPublicAvatar(client, userId, changed = false, signedAt = null) {
+    const key = "seer-avatar-sync:" + userId;
+    try {
+        if (changed) sessionStorage.removeItem(key);
+        else if (signedAt) {
+            const cached = JSON.parse(sessionStorage.getItem(key));
+            const age = Date.now() - cached?.time;
+            if (cached?.signedAt === signedAt && age >= 0 && age < 86400000) return Promise.resolve();
+        }
+    } catch { /* Storage is optional. */ }
     const active = syncing.get(userId);
     if (active) {
         // A save can change the source while the backend is reading the old profile.
-        if (changed) active.again = true;
+        if (changed) {
+            active.again = true;
+            active.signedAt = signedAt;
+        }
         return active.done;
     }
-    const job = {};
+    const job = { signedAt };
     syncing.set(userId, job);
     job.done = (async () => {
         do {
             job.again = false;
             try {
-                await client.functions.invoke("sync-public-avatar", {body:{}});
+                const { data, error } = await client.functions.invoke("sync-public-avatar", {body:{}});
+                if (!job.again && job.signedAt && !error && !data?.error &&
+                    ["synced", "fresh"].includes(data?.status ?? data?.result ?? data)) {
+                    sessionStorage.setItem(key, JSON.stringify({ signedAt: job.signedAt, time: Date.now() }));
+                }
             } catch {
                 // Best effort. A later login, save or publication can retry.
             }

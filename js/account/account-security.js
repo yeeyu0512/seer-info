@@ -57,6 +57,7 @@ export function createAccountSecurity(doc, client, menu, avatar, profile) {
     }
     dialog.onclose = () => { if (!dialog.open) clear(); };
     trigger.onclick = () => open();
+    profile.requestAvatarSync = () => open(null, true);
     window.addEventListener("pageshow", event => {
         if (event.persisted && dialog.open) {
             sessionStorage.removeItem("seer-security");
@@ -74,7 +75,7 @@ export function createAccountSecurity(doc, client, menu, avatar, profile) {
         if (id && result?.id === id) open(result);
     }
 
-    function open(result) {
+    function open(result, syncAvatar = false) {
         clear();
         menu.open = false;
         avatar.focus();
@@ -223,7 +224,7 @@ export function createAccountSecurity(doc, client, menu, avatar, profile) {
             const attempt = popup = !redirect && prefersPopup(window) ? openOAuthPopup(window) : null;
             const current = await identities();
             const identity = find(provider)?.identity_id;
-            if (action === "link" ? find(provider) : !identity || !await verifyRole()) throw "account_mismatch";
+            if (action === "link" ? find(provider) : !identity || (action === "reauth" && !await verifyRole())) throw "account_mismatch";
             const { securityAuth } = await import("../supabase.js");
             const isolated = await securityAuth(action === "link" ? current : null);
             check();
@@ -256,12 +257,21 @@ export function createAccountSecurity(doc, client, menu, avatar, profile) {
             if (task.outcome !== "success") throw task.outcome;
             const current = await identities();
             if (!find(task.provider)) throw "account_mismatch";
+            if (task.action === "avatar") {
+                if (task.identity !== find("discord")?.identity_id) throw "account_mismatch";
+                const text = profile.hasDiscordAvatar()
+                    ? "已重新取得 Discord 頭像，公開作品可能稍後才更新。"
+                    : "未取得 Discord 頭像，請稍後重試。";
+                show(text);
+                add(panel, "button", "關閉", () => closeDialog(dialog));
+                return;
+            }
             regular = await verifyRole();
             if (task.action === "link") {
                 toast("已完成綁定", "success", "link");
                 return render("已完成綁定。");
             }
-            if (!regular) throw "admin_protected";
+            if (task.action !== "reauth" || !regular) throw "admin_protected";
             const signed = current.user.last_sign_in_at;
             const deadline = Date.parse(signed) + 300000;
             function verify(next) {
@@ -314,7 +324,24 @@ export function createAccountSecurity(doc, client, menu, avatar, profile) {
             confirm.className = "security-destructive";
         }
         panel.disabled = false;
-        run(() => result ? finish(result) : refresh());
+        if (syncAvatar) {
+            show();
+            heading("同步 Discord 頭像", "請登入原本綁定的 Discord 帳號。選錯帳號可能會建立新會員。");
+            const bar = add(panel, "div", "");
+            bar.className = "security-actions";
+            add(bar, "button", "取消", () => closeDialog(dialog));
+            add(bar, "button", "前往 Discord", () => {
+                const key = "seer-avatar-attempt:" + id;
+                const now = Date.now();
+                const elapsed = now - Number(sessionStorage.getItem(key));
+                if (elapsed >= 0 && elapsed < 60000) {
+                    status.textContent = "請等 " + Math.ceil((60000 - elapsed) / 1000) + " 秒後再試。";
+                    return;
+                }
+                sessionStorage.setItem(key, String(now));
+                return authorize("avatar", "discord");
+            });
+        } else run(() => result ? finish(result) : refresh());
     }
     return { connect };
 }
