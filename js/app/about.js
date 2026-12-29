@@ -1,5 +1,8 @@
+import { initSiteAuthor } from "../account/site-author.js";
+
 export function initAbout(root = document.getElementById('about-section')) {
     if (!root) return;
+    initSiteAuthor(root.querySelector(".house-author img"));
     const list = root.querySelector('[role="tablist"]');
     const tabs = [...list.querySelectorAll('[role="tab"]')];
     const mobile = matchMedia('(max-width: 840px)');

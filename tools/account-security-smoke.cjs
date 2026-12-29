@@ -32,11 +32,16 @@ module.exports = async function exerciseSecurity(page, profiles, id, callback) {
         }
         if (path === '/consent') return route.fulfill({ status: 302, headers: { location: callback + url.search } });
         if (path.endsWith('/authorize')) {
+            if (scenario === 'avatar') {
+                assert.equal(url.searchParams.get('provider'), 'discord');
+                return route.fulfill({ status: 302, headers: { location: callback + '?code=avatar' } });
+            }
             assert.equal(url.searchParams.get('provider'), 'google');
             return route.fulfill({ status: 302, headers: { location: callback + '?code=reauth' } });
         }
         if (path.endsWith('/token')) {
             const code = request.postDataJSON().auth_code;
+            if (code === 'avatar') discord.identity_data.avatar_url = 'https://cdn.discordapp.com/avatars/1/new.png';
             if (code === 'link') user.identities = [google, discord];
             if (code) user.last_sign_in_at = new Date(Date.now() - (scenario === 'expired' ? 301000 : 0)).toISOString();
             return route.fulfill({ json: {
@@ -62,6 +67,28 @@ module.exports = async function exerciseSecurity(page, profiles, id, callback) {
     assert.equal(await dialog.getByRole('button', { name: '刪除帳號' }).count(), 0);
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
+    const startSync = async () => {
+        await page.click('#admin-tools summary');
+        await page.click('#profile-settings');
+        await page.waitForSelector('#profile-sync');
+        if (process.env.SECURITY_ONLY) await page.locator('#member-profile').screenshot({path:'tmp/avatar-profile-' + page.viewportSize().width + '.png'});
+        await page.click('#profile-sync');
+        await see('同步 Discord 頭像');
+        if (process.env.SECURITY_ONLY) await dialog.screenshot({path:'tmp/avatar-confirm-' + page.viewportSize().width + '.png'});
+        await click('前往 Discord');
+    };
+    scenario = 'avatar';
+    await startSync();
+    await see('已重新取得 Discord 頭像');
+    await page.waitForSelector('#admin-tools summary img[src$="new.png"]');
+    assert.equal(deletes, 0);
+    await click('關閉');
+    await dialog.waitFor({ state: 'hidden' });
+    await startSync();
+    await see('秒後再試');
+    await click('取消');
+    await dialog.waitFor({ state: 'hidden' });
+    scenario = 'cancel';
     admin = false;
     await open();
     await see('Discord');
