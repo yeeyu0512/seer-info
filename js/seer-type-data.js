@@ -1934,6 +1934,17 @@ export const SEER_TYPE_DATA = {
       ]
     },
     {
+      "id": 134,
+      "name": "遠古 超能",
+      "isDouble": true,
+      "primary": "遠古",
+      "secondary": "超能",
+      "types": [
+        "遠古",
+        "超能"
+      ]
+    },
+    {
       "id": 221,
       "name": "王",
       "isDouble": false,
