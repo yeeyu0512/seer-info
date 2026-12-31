@@ -25,6 +25,20 @@ test("ancient water is selectable, searchable, and included in matchup analysis"
     assert.equal(typeIconUrl(type.id), new URL("../assets/icons/types/133.png", import.meta.url).href);
 });
 
+test("ancient psychic is searchable from either type and supports attack and defense", () => {
+    const type = SEER_TYPE_DATA.combinations.find(item => item.id === 134);
+    assert.deepEqual(type.types, ["遠古", "超能"]);
+    for (const base of type.types) {
+        assert(getRelatedTypeOptions(base).some(option => option.id === 134));
+    }
+    assert(getRelatedTypeOptions(null, "遠古超能").some(option => option.id === 134));
+    const analysis = getTypeMatchupAnalysis(134);
+    assert.equal(analysis.activeType, type);
+    assert.equal(analysis.attackResults.find(result => result.type.name === "戰鬥").multiplier, 1.5);
+    assert.equal(analysis.defenseResults.find(result => result.type.name === "戰鬥").multiplier, 0.75);
+    assert.equal(typeIconUrl(type.id), new URL("../assets/icons/types/134.png", import.meta.url).href);
+});
+
 test("related attribute choices include the single type and every matching dual type", () => {
     assert.deepEqual(getRelatedTypeOptions(null), []);
     for (const base of SEER_TYPE_DATA.singleTypes) {
