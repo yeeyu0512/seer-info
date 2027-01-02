@@ -14,7 +14,7 @@ export function showImageLoading(image) {
 
 export function cancelSkinImage(image) {
     loads.get(image)?.cancel();
-    if (image.getAttribute("src") === placeholder) image.removeAttribute("title");
+    if (image.src === placeholder) image.removeAttribute("title");
     clearImagePresentation(image);
 }
 
