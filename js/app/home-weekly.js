@@ -133,7 +133,7 @@ export async function renderWeekly(grid, summary, lookup, date) {
         const name = converters?.convertToTraditionalChinese(row?.name) || row?.name || "#" + id;
         const item = document.createElement(key === "pets" ? "button" : "a");
         item.className = "weekly-item";
-        item.title = label + " · " + name + " (#" + id + ")";
+        item.title = label + " " + name + " (#" + id + ")";
         item.setAttribute("aria-label", item.title);
         if (key === "pets") {
             item.type = "button";
@@ -161,7 +161,14 @@ export async function renderWeekly(grid, summary, lookup, date) {
             loadMonsterImage(image, key === "pets" ? id : skinImageResourceId(row ?? { id }), {
                 fallback: key === "skins" ? () => weeklySkinFallback(row, catalog?.pets, converters?.convertToSimplifiedChinese) : undefined,
                 onLoaded: () => visual.replaceChildren(image),
-                onUnavailable: () => image.remove()
+                onUnavailable() {
+                    image.remove();
+                    tag.textContent = "待補";
+                    visual.className = "weekly-missing";
+                    visual.setAttribute("aria-hidden", "true");
+                    item.title += "（圖片待補）";
+                    item.setAttribute("aria-label", item.title);
+                }
             });
         }
     }

@@ -16,7 +16,6 @@ fs.mkdirSync(dir,{recursive:true});
  p.on("response",r=>{if(!r.ok()&&r.url().includes("/peak/"))console.log(r.status(),r.url())});
  p.on("pageerror",e=>errors.push(e.message));
  p.on("console",m=>{if(m.type()==="error"&&!m.text().includes("Failed to load resource"))console.log(m.text().slice(0,180))});
- await p.addLocatorHandler(p.locator("#seerapi-status-dialog[open]"),()=>p.click("#seerapi-status-dismiss"));
  if(process.env.PEAK_PORT)await p.route("http://127.0.0.1:8765/**",async r=>r.fulfill({response:await p.request.get(r.request().url().replace(":8765",":"+process.env.PEAK_PORT),{headers:{Origin:new URL(p.url()).origin}})}));
  await p.goto("http://127.0.0.1:"+(process.env.SITE_PORT||5500)+"/peak.html?peakSource=local",{waitUntil:"domcontentloaded"});
  const wait=ms=>p.waitForTimeout(ms), click=s=>p.locator(s).first().click();

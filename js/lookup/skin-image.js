@@ -1,4 +1,7 @@
+import { getWeeklyNewIds } from "../data/weekly-updates.js";
+
 const loads = new WeakMap();
+const placeholder = new URL("../../assets/icons/pet-placeholder.svg", import.meta.url).href;
 
 function clearImagePresentation(image) {
     if (image.hasAttribute?.("data-seer-image-loading")) image.removeAttribute("data-seer-image-loading");
@@ -11,6 +14,7 @@ export function showImageLoading(image) {
 
 export function cancelSkinImage(image) {
     loads.get(image)?.cancel();
+    if (image.getAttribute("src") === placeholder) image.removeAttribute("title");
     clearImagePresentation(image);
 }
 
@@ -22,8 +26,25 @@ export function skinThumbnailPetId(skin) {
     return Number(skin?.id) === 702 ? 164 : null;
 }
 
-export function loadMonsterImage(image, id, { kind, ...options } = {}) {
+export function loadMonsterImage(image, id, { kind = "head", ...options } = {}) {
+    if (options.placeholder && !options.onUnavailable && kind !== "body") {
+        options.onUnavailable = () => {
+            image.title = "圖片暫時無法載入";
+            image.src = placeholder;
+        };
+    }
     loadSkinImage(image, monsterImageUrl(id, kind), options);
+}
+
+export function showMissingPetArt(image, id, show) {
+    const request = loads.get(image);
+    image.hidden = true;
+    show("立繪暫時無法載入");
+    getWeeklyNewIds().then(({ pets }) => {
+        if (request && loads.get(image) === request && image.hidden && pets.has(Number(id))) {
+            show("本週新精靈，立繪待補");
+        }
+    });
 }
 
 // Each image owns its retry and fallback; a failed head must not replace a valid body.

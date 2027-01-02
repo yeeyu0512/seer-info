@@ -29,13 +29,13 @@ export function createTrainingImages({fetchCached, simplified, getSnapshot}) {
         image.hidden = true;
         image.removeAttribute("src");
     }
-    function set(image, {id, skin, kind = "head", onLoaded, onUnavailable, loadingIndicator = Boolean(skin)}) {
+    function set(image, {id, skin, kind = "head", placeholder, onLoaded, onUnavailable, loadingIndicator = Boolean(skin)}) {
         clear(image);
         const token = {}; image.trainingImageToken = token;
         const current = () => image.trainingImageToken === token && image.isConnected;
         const show = (resource, resolveFallback) => {
             if (!current()) return;
-            loadMonsterImage(image, resource, {kind, isCurrent:current, onLoaded, onUnavailable, fallback:resolveFallback, loadingIndicator});
+            loadMonsterImage(image, resource, {kind, placeholder, isCurrent:current, onLoaded, onUnavailable, fallback:resolveFallback, loadingIndicator});
         };
         const resolveFallback = skin && (async () => {
             const resource = await fallback(skin);

@@ -46,8 +46,26 @@ function source({ runAt = now, live, unchanged = false, contentOnly = false, fai
 test('weekly cutoff is exactly Friday 10:00:00 UTC+8, including across year boundaries', () => {
     assert.equal(weekStart(new Date('2026-12-18T01:59:59.999Z')), '2026-12-11T02:00:00.000Z');
     assert.equal(weekStart(new Date('2026-12-18T02:00:00Z')), '2026-12-18T02:00:00.000Z');
-    assert.equal(weekStart(new Date('2027-01-01T01:59:59Z')), '2026-12-25T02:00:00.000Z');
-    assert.equal(weekStart(new Date('2027-01-01T02:00:00Z')), '2027-01-01T02:00:00.000Z');
+});
+
+test('early release replaces the Friday cutoff and excludes mixed December batches', async () => {
+    const start = '2026-12-31T02:00:00.000Z';
+    const before = new Date('2026-12-31T01:59:59.999Z');
+    const end = new Date('2027-01-08T02:00:00Z');
+    assert.equal(weekStart(before), later.toISOString());
+    assert.equal(weekStart(new Date(start)), start);
+    assert.equal(weekStart(new Date('2027-01-01T02:00:00Z')), start);
+    assert.equal(weekStart(new Date(+end - 1)), start);
+    assert.equal(weekStart(end), end.toISOString());
+
+    const runAt = new Date('2026-12-31T07:00:00Z');
+    const report = await buildWeeklyUpdates({ ...catalog, sourceUpdatedAt: runAt.toISOString() },
+        { now: runAt, read: source({ runAt }) });
+    assert.equal(report.baselineAt, '2026-12-31T01:59:59.000Z');
+    const old = { ...report, start: later.toISOString(), baselineAt: now.toISOString() };
+    assert.throws(() => validateWeeklyUpdates(old, runAt), /expired/);
+    validateWeeklyUpdates({ ...old, through: before.toISOString() }, runAt);
+    validateWeeklyUpdates({ ...report, through: new Date(+end - 1).toISOString() }, end);
 });
 
 test('all four resources use verified hashes and paired pinned IDs', async () => {

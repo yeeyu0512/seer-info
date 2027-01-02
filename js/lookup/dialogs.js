@@ -98,6 +98,7 @@ export function createLookupDialogs({
                 thumbnail.loading = "lazy";
                 const isCurrent = () => requestId === seerRelatedSkinsRequestId && !seerRelatedSkinsModal.hidden;
                 loadMonsterImage(thumbnail, getSeerSkinImageResourceId(skin), {
+                    placeholder: true,
                     isCurrent,
                     fallback: async () => {
                         const fallbackPet = await findSeerPetForSkinThumbnailFallback(skin, pet);

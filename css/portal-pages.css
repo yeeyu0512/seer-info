@@ -892,12 +892,7 @@ body[data-page] .primary-main-tabs > #admin-tools > summary {
     h2 { padding-right: 40px; line-height: 1.6; }
     #seer-external-link-description { white-space: normal; }
 }
-#seer-external-link-close, #seerapi-status-dismiss { position: absolute; top: 16px; right: 16px; }
-#seerapi-status-dialog {
-    .seerapi-status-label, #seerapi-status-result { color: var(--night-warning, #935600); }
-    .seerapi-status-label { display: inline-block; padding: 4px 10px; border-radius: 8px; background: var(--night-warning-bg, #fff4d9); }
-    .seerapi-status-actions { display: flex; }
-}
+#seer-external-link-close { position: absolute; top: 16px; right: 16px; }
 #damage-maintenance {
     width: min(360px, calc(100vw - 32px));
     box-sizing: border-box;
