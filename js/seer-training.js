@@ -1,3 +1,4 @@
+import { showMissingPetArt } from "./lookup/skin-image.js";
 import { createTraitPicker } from "./training/trait-picker.js";
 import { createGemPicker } from "./training/gem-picker.js";
 import { createSkillEditor } from "./training/skill-editor.js";
@@ -97,11 +98,12 @@ export function initSeerTraining(root, { fetchSeerJson, convertToTraditionalChin
             trainingArtworkProgress.hide();
             art.hidden = true;
             query("[data-art-placeholder]").hidden = false;
-            placeholderLabel.textContent = "立繪暫時無法取得";
+            if (appearance.skin) placeholderLabel.textContent = "立繪暫時無法取得";
+            else showMissingPetArt(art, pet.id, message => { placeholderLabel.textContent = message; });
         }});
         query("[data-art-placeholder]").hidden = true;
         query("[data-appearance-name]").textContent = selectedSkin ? name(selectedSkin) : "原始外觀";
-        images.set(query(".training-pet img"),appearance);
+        images.set(query(".training-pet img"),{...appearance, placeholder:true});
     }
 
     function activeRace() {

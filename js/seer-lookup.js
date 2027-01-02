@@ -2,7 +2,7 @@ import { mountHeart } from "./account/favorite-ui.js";
 import { trainingPetHref } from "./training/pet-entry.js";
 import { createArtworkProgress } from "./shared/art-progress.js";
 import { createSkinGallery } from "./lookup/skin-gallery.js";
-import { loadSkinImage, cancelSkinImage, loadMonsterImage, monsterImageUrl } from "./lookup/skin-image.js";
+import { cancelSkinImage, loadMonsterImage, showMissingPetArt, monsterImageUrl } from "./lookup/skin-image.js";
 import { findExactSkinThumbnailPet, skinImageResourceId } from "./lookup/skin-thumbnail.js";
 import { createPetResultButton } from "./lookup/pet-result.js";
 import { createWeeklyBadgeMarker } from "./shared/weekly-badge.js";
@@ -766,7 +766,8 @@ export function initSeerLookup(dependencies) {
                 onLoaded: dialogArtworkProgress.hide,
                 onUnavailable() {
                     image.hidden = true;
-                    dialogArtworkProgress.unavailable("暫無立繪");
+                    if (skin) dialogArtworkProgress.unavailable("暫無立繪");
+                    else showMissingPetArt(image, id, dialogArtworkProgress.unavailable);
                 }
             });
         }
@@ -1070,7 +1071,8 @@ export function initSeerLookup(dependencies) {
             const resourceId = getSeerSkinImageResourceId(skin);
             thumbnail.alt = `${convertToTraditionalChinese(skin.name || "皮膚")}縮圖`;
             thumbnail.loading = "lazy";
-            loadSkinImage(thumbnail, `https://newseer.61.com/web/monster/head/${encodeURIComponent(resourceId)}.png`, {
+            loadMonsterImage(thumbnail, resourceId, {
+                placeholder: true,
                 fallback: async () => {
                     const fallbackPet = await findSeerPetForSkinThumbnailFallback(skin, pet);
                     return fallbackPet?.id ? `https://newseer.61.com/web/monster/head/${encodeURIComponent(fallbackPet.id)}.png` : null;
@@ -1195,7 +1197,7 @@ export function initSeerLookup(dependencies) {
         if (!petId || !petName) throw new Error("SeerAPI 回傳未包含精靈 ID 或名稱。");
 
         currentSeerSkinImageFallback = null;
-        loadMonsterImage(seerLookupAvatar, petId);
+        loadMonsterImage(seerLookupAvatar, petId, { placeholder: true });
         seerLookupName.textContent = petName;
         seerLookupIdResult.textContent = `#${petId}`;
         seerPetPreviewForms.hidden = true;
@@ -1218,7 +1220,7 @@ export function initSeerLookup(dependencies) {
                 hideArtProgress();
                 if (animateForm) animatePetFormArt();
             },
-            onUnavailable: showArtUnavailable
+            onUnavailable: () => showMissingPetArt(seerLookupIllustrationImage, petId, showArtUnavailable)
         });
         seerLookupIllustrationImage.alt = `${petName}立繪`;
         seerLookupSkinMoreInfoButton.hidden = true;
@@ -1426,7 +1428,8 @@ export function initSeerLookup(dependencies) {
 
     function loadSeerSkinPreviewImage(image, part, resourceId) {
         const context = currentSeerSkinImageFallback;
-        loadSkinImage(image, `https://newseer.61.com/web/monster/${part}/${encodeURIComponent(resourceId)}.png`, {
+        loadMonsterImage(image, resourceId, {
+            kind: part, placeholder: true,
             ...(part === "body" ? {
                 loadingIndicator: false,
                 onLoaded: hideArtProgress,

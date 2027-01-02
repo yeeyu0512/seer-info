@@ -436,7 +436,7 @@ export function createPetInfoView({ seerPetInfoPanel, seerPetInfoTitle, seerPetI
         seerPetInfoAvatar.hidden = !petId;
         seerPetInfoAvatar.alt = `${petName}縮圖`;
         if (petId) {
-            loadMonsterImage(seerPetInfoAvatar, petId);
+            loadMonsterImage(seerPetInfoAvatar, petId, { placeholder: true });
         } else {
             cancelSkinImage(seerPetInfoAvatar);
             seerPetInfoAvatar.removeAttribute("src");

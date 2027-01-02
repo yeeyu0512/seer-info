@@ -3,11 +3,22 @@ const offset = 8 * 3600000;
 const cutoff = 10 * 3600000;
 export const weeklyKeys = ['pets', 'skins', 'skills', 'mintmarks'];
 
-// Shift the game clock to Friday 10:00 UTC+8 independently of the device time zone.
-export function weekStart(now = new Date()) {
+// Map a scheduled Friday to its earlier release, both at 10:00 UTC+8.
+const earlyReleases = new Map([
+    [Date.parse('2027-01-01T10:00:00+08:00'), Date.parse('2026-12-31T10:00:00+08:00')]
+]);
+const releaseAt = friday => earlyReleases.get(friday) ?? friday;
+
+function weeklyPeriod(now) {
     const local = new Date(+now + offset - cutoff);
     const midnight = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
-    return new Date(midnight - offset + cutoff - ((local.getUTCDay() + 2) % 7) * day).toISOString();
+    let friday = midnight - offset + cutoff - ((local.getUTCDay() + 2) % 7) * day;
+    if (+now >= releaseAt(friday + 7 * day)) friday += 7 * day;
+    return { previous: releaseAt(friday - 7 * day), start: releaseAt(friday), end: releaseAt(friday + 7 * day) };
+}
+
+export function weekStart(now = new Date()) {
+    return new Date(weeklyPeriod(now).start).toISOString();
 }
 
 function validIds(ids) {
@@ -17,12 +28,13 @@ function validIds(ids) {
 
 export function validateWeeklyUpdates(value, now = new Date()) {
     const { start, through, baselineAt, changed } = value || {};
-    const active = Date.parse(weekStart(now));
+    const active = weeklyPeriod(now);
     const reportStart = Date.parse(start);
-    if (value?.schema !== 3 || ![0, 7 * day].includes(active - reportStart)
+    if (value?.schema !== 3 || ![active.start, active.previous].includes(reportStart)
         || ![through, baselineAt].every(s => typeof s === 'string' && Number.isFinite(Date.parse(s)))
         || Date.parse(through) > +now || Date.parse(through) < reportStart
-        || Date.parse(through) >= reportStart + 7 * day || Date.parse(baselineAt) >= reportStart
+        || Date.parse(through) >= (reportStart === active.start ? active.end : active.start)
+        || Date.parse(baselineAt) >= reportStart
         || ![value.sourceCommit, value.baselineCommit].every(s => /^[a-f0-9]{40}$/i.test(s || ''))
         || value.sourceCommit === value.baselineCommit
         || !Array.isArray(changed) || !changed.length || new Set(changed).size !== changed.length
@@ -53,7 +65,7 @@ export async function readWeeklyReport(now, base = new URL('../../data/', import
 
 let cached;
 export function nextBadgeRefresh() {
-    return Math.min(cached?.expires ?? Infinity, Date.parse(cached?.start ?? weekStart()) + 7 * day);
+    return Math.min(cached?.expires ?? Infinity, weeklyPeriod(cached ? new Date(cached.start) : new Date()).end);
 }
 
 export function getWeeklyNewIds() {

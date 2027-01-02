@@ -7,7 +7,7 @@ export function createPetResultButton(pet,typeDetailsById,traditional,{showAdvan
     const visual = document.createElement("span"); visual.className = "seer-lookup-result-thumbnail";
     const thumbnail = document.createElement("img");
     thumbnail.alt = `${traditional(pet.name || "精靈")}頭像`; thumbnail.loading = "lazy";
-    loadMonsterImage(thumbnail,pet.id);
+    loadMonsterImage(thumbnail,pet.id, { placeholder: true });
     visual.append(thumbnail);
     const typeDetails = typeDetailsById.get(String(pet.type?.id || pet.typeId));
     const type = document.createElement("span"); type.className = "seer-lookup-result-type";
